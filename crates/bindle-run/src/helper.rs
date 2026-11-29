@@ -331,6 +331,7 @@ impl Helper {
             Step::RunAsRoot { argv, .. } => self.cmd_owned(&argv),
             Step::RebuildInitramfs => self.cmd(&["mkinitcpio", "-P"]),
             Step::BootstrapAurHelper { .. }
+            | Step::ReplaceWithAur { .. }
             | Step::InstallAur { .. }
             | Step::InstallReleases { .. }
             | Step::RunAsUser { .. } => unreachable!(),

@@ -35,6 +35,8 @@ package_conflicts = ["pkg-old"]  # installed packages `packages` replace: remove
 replace_after_install = false   # true: remove package_conflicts after this module's AUR/release
                                 # install and root commands (e.g. an import that reads them first)
 aur = ["pkg-bin"]               # installed as the user via the AUR helper
+satisfied_by = { "pkg-bin" = ["pkg", "pkg-git"] }   # installed packages that do pkg-bin's job: it is left out
+aur_fallback = { "pkg-bin" = "pkg" }                # repo package installed when pkg-bin can't be built
 enable = ["foo.timer"]          # systemctl enable
 groups = ["docker"]             # usermod -aG for the invoking user
 pacman = { Color = "", ParallelDownloads = "10" }   # [options]; "" = flag
@@ -87,10 +89,23 @@ A category file may hold only modules for a category another file defines:
 
 A module with `aur` or `[[module.release]]` has its `enable` units and
 `root_commands` run after the AUR and release installs, so they can use what
-was installed (scdr's `scdrd.service`, `scdrctl import`). Its
-`package_conflicts` are still removed before installing, unless it sets
-`replace_after_install`: then they go after its root commands and before its
-units (scdr imports ananicy's rules, then removes ananicy, then starts).
+was installed (scdr's `scdrd.service`, `scdrctl import`). A module
+that installs from the AUR never has its `package_conflicts` removed before
+its packages exist: they are built first (`paru -B` on a clone under
+`~/.cache/bindle/aur`), and only when every one has built are the conflicts
+removed (`pacman -Rdd`) and the built packages installed (the
+`replace-with-aur` step). A package that can't be built leaves what it would
+have replaced installed. With `replace_after_install` the conflicts go after
+the module's root commands and before its units instead (scdr imports
+ananicy's rules, then removes ananicy, then starts). A release-only module's
+conflicts are still removed before installing.
+
+`satisfied_by` is for another build of the same program (a source build next
+to a `-bin`, the repo package next to a fork): while one is installed the
+module doesn't install its own, doesn't replace it, and counts as set up.
+`aur_fallback` names the repo package that goes in when the AUR one fails to
+install; it must be one of that package's `satisfied_by`, so the next plan has
+nothing left to do.
 
 ## Release assets
 

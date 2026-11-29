@@ -29,6 +29,7 @@ pub(super) fn steps(
         late_root_cmds,
         late_units,
         late_removed,
+        swapped,
         aur,
         mut releases,
         mounts,
@@ -55,7 +56,18 @@ pub(super) fn steps(
         plan.steps.push(Step::EditPacmanConf { options, enable_repos: repos });
     }
     let late_removed = dedup(late_removed);
-    let removed = dedup(plan.replaced.iter().map(|(_, p)| p.clone()).filter(|p| !late_removed.contains(p)));
+    // What an AUR module swaps for its own package waits for that package to build,
+    // unless a module that installs from the repos needs it gone first.
+    let early: Vec<&String> = plan
+        .replaced
+        .iter()
+        .filter(|r| !swapped.contains(r))
+        .map(|(_, p)| p)
+        .filter(|p| !late_removed.contains(p))
+        .collect();
+    let swapped: Vec<(String, String)> = swapped.into_iter().filter(|(_, p)| !early.contains(&p)).collect();
+    let swap_out = dedup(swapped.iter().map(|(_, p)| p.clone()));
+    let removed = dedup(early.into_iter().cloned());
     if !removed.is_empty() {
         plan.steps.push(Step::RemovePackages { packages: removed });
     }
@@ -99,7 +111,13 @@ pub(super) fn steps(
     if bootstrap {
         plan.steps.push(Step::BootstrapAurHelper { package: builtins::AUR_HELPER.into() });
     }
-    let aur = dedup(aur.into_iter().map(|(_, p)| p).filter(|p| !facts.has_package(p)));
+    let pending: Vec<(String, String)> = aur.into_iter().filter(|(_, p)| !facts.has_package(p)).collect();
+    let swap_in = dedup(pending.iter().filter(|(m, _)| swapped.iter().any(|(s, _)| s == m)).map(|(_, p)| p.clone()));
+    let aur = dedup(pending.into_iter().map(|(_, p)| p).filter(|p| !swap_in.contains(p)));
+    if !swap_out.is_empty() {
+        plan.steps.push(Step::ReplaceWithAur { packages: swap_in, remove: swap_out });
+    }
+    plan.aur_fallback.retain(|p, _| aur.contains(p));
     if !aur.is_empty() {
         plan.steps.push(Step::InstallAur { packages: aur });
     }

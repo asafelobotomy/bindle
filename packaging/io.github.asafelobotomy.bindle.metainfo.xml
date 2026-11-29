@@ -29,6 +29,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.57" date="2026-11-29">
+      <description><p>A package is only removed once its replacement has built, and uQbit keeps or always gets a torrent engine.</p></description>
+    </release>
     <release version="0.1.56" date="2026-11-28">
       <description><p>uQbit's torrent engine installs as a ready-made binary, so a first setup no longer compiles it.</p></description>
     </release>

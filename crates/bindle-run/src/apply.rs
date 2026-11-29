@@ -75,6 +75,7 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
             s,
             Step::InstallPackages { .. }
                 | Step::BootstrapAurHelper { .. }
+                | Step::ReplaceWithAur { .. }
                 | Step::InstallAur { .. }
                 | Step::InstallReleases { .. }
         )
@@ -88,7 +89,8 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
     let log = format!("/var/log/bindle/apply-{}.log", sys::now_id());
     let wants_root = plan.steps.iter().any(|s| {
         s.privileged()
-            || matches!(s, Step::BootstrapAurHelper { .. })
+            || matches!(s, Step::BootstrapAurHelper { .. } | Step::ReplaceWithAur { .. })
+            || matches!(s, Step::InstallAur { packages } if packages.iter().any(|p| plan.aur_fallback.contains_key(p)))
             || matches!(s, Step::InstallReleases { assets }
                 if assets.iter().any(|a| a.kind() == Some(AssetKind::Package)))
     });
@@ -118,7 +120,8 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
                 format!("== (as {}) {}", facts.user, serde_json::to_string(step).unwrap_or_default()),
             );
         }
-        match run_step(step, helper.as_mut(), &aur_helper, opts.yes, fake, progress) {
+        let aur = AurRun { helper: &aur_helper, fallback: &plan.aur_fallback, unattended: opts.yes };
+        match run_step(step, helper.as_mut(), &aur, fake, progress) {
             Err(e) if matches!(step, Step::RunAsUser { .. }) && opts.defer_user.is_some() => {
                 let file = opts.defer_user.as_deref().unwrap_or(std::path::Path::new(""));
                 if let Err(save) = defer(file, step) {
@@ -200,16 +203,22 @@ fn log_line(helper: Option<&mut HelperClient>, line: String) {
 fn run_step(
     step: &Step,
     helper: Option<&mut HelperClient>,
-    aur_helper: &str,
-    unattended: bool,
+    aur: &AurRun,
     fake: bool,
     progress: &mut dyn Progress,
 ) -> Result<Option<String>> {
     if let Step::RunAsUser { argv, manual, .. } = step {
         return user::run_command(argv, manual, fake, &mut |l| progress.note(l));
     }
+    let AurRun { helper: aur_helper, fallback, unattended } = *aur;
     let mut note = |l: &str| progress.note(l);
     match (step, helper) {
+        (Step::ReplaceWithAur { packages, remove }, h) => {
+            crate::aur::replace(aur_helper, packages, remove, unattended, fake, h, progress)
+        }
+        (Step::InstallAur { packages }, h) => {
+            crate::aur::install(aur_helper, packages, fallback, unattended, fake, h, progress)
+        }
         (s, Some(h)) if s.privileged() => {
             root_request(h, &Request::Run { step: s.clone() }, &mut |l| progress.output(l)).map(drop)
         }
@@ -225,10 +234,17 @@ fn run_step(
                 None => Err(anyhow!("no root helper to install release packages")),
             }
         }
-        (Step::InstallAur { packages }, _) => user::install_aur(aur_helper, packages, unattended, fake, &mut note),
         (s, _) => Err(anyhow!("no root helper for {s:?}")),
     }
     .map(|()| None)
+}
+
+/// How this run installs from the AUR.
+struct AurRun<'a> {
+    helper: &'a str,
+    fallback: &'a std::collections::BTreeMap<String, String>,
+    /// AUR helpers skip their review prompts.
+    unattended: bool,
 }
 
 /// Append a user step to the first-login file (one JSON step per line).
@@ -255,7 +271,9 @@ pub fn needs_reboot(plan: &Plan) -> bool {
     use bindle_core::restart::needs_restart;
     plan.steps.iter().any(|s| match s {
         Step::RebuildInitramfs => true,
-        Step::InstallPackages { packages } | Step::InstallAur { packages } => packages.iter().any(|p| needs_restart(p)),
+        Step::InstallPackages { packages } | Step::InstallAur { packages } | Step::ReplaceWithAur { packages, .. } => {
+            packages.iter().any(|p| needs_restart(p))
+        }
         _ => false,
     })
 }
@@ -295,6 +313,10 @@ pub fn snapshot_plan(plan: &Plan, facts: &Facts) -> SnapshotPlan {
                 s.manual.push(format!("removed {} (to restore: pacman -S {0})", packages.join(" ")))
             }
             Step::InstallAur { packages } => s.aur.extend(packages.iter().cloned()),
+            Step::ReplaceWithAur { packages, remove } => {
+                s.aur.extend(packages.iter().cloned());
+                s.manual.push(format!("replaced {} with {}", remove.join(" "), packages.join(" ")));
+            }
             Step::BootstrapAurHelper { package } => s.aur.push(package.clone()),
             Step::InstallReleases { assets } => {
                 for a in assets {

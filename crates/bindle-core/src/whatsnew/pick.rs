@@ -58,6 +58,11 @@ pub fn filter_steps(steps: Vec<Step>, left_out: &BTreeSet<String>) -> Vec<Step> 
                 let packages: Vec<String> = packages.into_iter().filter(|p| !has("aur", p)).collect();
                 (!packages.is_empty()).then_some(Step::InstallAur { packages })
             }
+            // Without its packages there is nothing to make room for.
+            Step::ReplaceWithAur { packages, remove } => {
+                let kept: Vec<String> = packages.iter().filter(|p| !has("aur", p)).cloned().collect();
+                (kept.len() == packages.len()).then_some(Step::ReplaceWithAur { packages: kept, remove })
+            }
             Step::EnableUnits { units } => {
                 let units: Vec<String> = units.into_iter().filter(|u| !has("unit", u)).collect();
                 (!units.is_empty()).then_some(Step::EnableUnits { units })

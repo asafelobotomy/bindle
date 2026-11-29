@@ -81,6 +81,7 @@ pub(super) fn validate(cat: &Catalog) -> Result<()> {
         if let Some((code, _)) = manual.clone().find(|(k, v)| v.is_empty() || !matches!(k.parse::<u8>(), Ok(1..))) {
             bail!("module `{}` has a bad `manual` exit code `{code}` (1-255, with a message)", m.id);
         }
+        check_stand_ins(m)?;
         if m.replace_after_install && (!m.installs_late() || m.package_conflicts.is_empty()) {
             bail!(
                 "module `{}` sets replace_after_install without package_conflicts and an AUR or release install",
@@ -110,6 +111,30 @@ pub(super) fn validate(cat: &Catalog) -> Result<()> {
             if !(u.path.starts_with('/') || user && u.path.starts_with("~/")) {
                 bail!("module `{}` checks non-absolute path `{}`", m.id, u.path);
             }
+        }
+    }
+    Ok(())
+}
+
+/// `satisfied_by` and `aur_fallback` name the module's own packages, and a
+/// fallback is a stand-in for its package, so the plan made after a fallback
+/// install has nothing left to do.
+fn check_stand_ins(m: &Module) -> Result<()> {
+    let bad = |n: &String| n.is_empty() || n.starts_with('-') || n.contains(char::is_whitespace);
+    for (package, others) in &m.satisfied_by {
+        if !m.packages.contains(package) && !m.aur.contains(package) {
+            bail!("module `{}`: satisfied_by names `{package}`, which it doesn't install", m.id);
+        }
+        if let Some(o) = others.iter().find(|o| bad(o) || *o == package || m.package_conflicts.contains(o)) {
+            bail!("module `{}`: `{o}` can't stand in for `{package}`", m.id);
+        }
+    }
+    for (package, fallback) in &m.aur_fallback {
+        if !m.aur.contains(package) {
+            bail!("module `{}`: aur_fallback names `{package}`, which it doesn't install from the AUR", m.id);
+        }
+        if !m.satisfied_by.get(package).is_some_and(|o| o.contains(fallback)) {
+            bail!("module `{}`: aur_fallback `{fallback}` must be in satisfied_by for `{package}`", m.id);
         }
     }
     Ok(())
@@ -237,6 +262,9 @@ mod tests {
             (module("a", "") + &module("a", ""), "duplicate module id"),
             (module("", ""), "empty id"),
             (module("a", "packages = [\"--root=/\"]"), "invalid name"),
+            (module("a", "packages = [\"p\"]\nsatisfied_by = { q = [\"r\"] }"), "which it doesn't install"),
+            (module("a", "packages = [\"p\"]\nsatisfied_by = { p = [\"p\"] }"), "can't stand in"),
+            (module("a", "packages = [\"p\"]\naur_fallback = { p = \"r\" }"), "doesn't install from the AUR"),
             (module("a", "packages = [\"\"]"), "invalid name"),
             (module("a", "enable = [\"x y\"]"), "invalid name"),
             (module("a", "pacman = { Color = \"x\\n[evil]\" }"), "pacman option"),

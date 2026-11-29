@@ -108,7 +108,7 @@ fn apply_once(plan: &Plan, facts: &Facts, opts: &Options, ask: bool) -> Result<(
     let total = report.total;
     if let Some((i, e)) = report.failed {
         println!("  ✗ {e:#}");
-        let left_out = e.downcast_ref::<bindle_run::AurLeftOut>().map(|l| l.0.clone()).unwrap_or_default();
+        let left_out = e.downcast_ref::<bindle_run::AurLeftOut>().map(|l| l.packages.clone()).unwrap_or_default();
         let stop = Stopped { step: i + 1, total, log: report.log, snapshot: report.snapshot.is_some(), left_out };
         return Ok((Outcome::Failed, Some(stop)));
     }

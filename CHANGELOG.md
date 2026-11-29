@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.57 — 2026-11-29
+
+- **Bindle no longer removes a package before its replacement exists.** When a module installed from the AUR replaced an installed package, Bindle removed the old one first and built the new one afterwards. If the build failed, both were gone: that is how a system lost uQbit's engine when `qbittorrent-enhanced-nox-bin` failed its checksums. The replacement is now built first; only when it has built is the old package removed and the new one installed. A replacement that can't be built leaves the old package in place, and the rest of the setup carries on.
+- **uQbit keeps the engine you have.** An installed `qbittorrent-enhanced-nox` (the source build) or Arch's `qbittorrent-nox` already gives uQbit what it runs, so Bindle no longer swaps it for the prebuilt binary. 0.1.56 did, which gained nothing on a system that had already built it.
+- **uQbit always gets an engine.** The prebuilt engine is a third-party AUR package, and one of its source files changed upstream without its checksum being updated. When it can't be built, Bindle installs Arch's own `qbittorrent-nox` in its place and says so. uQbit works the same with it; only the Enhanced fork's own extras (banning leeching clients) are absent. If your system lost its engine to 0.1.56, run Bindle again (`bindle whats-new` or bindleUP) to get one.
+
 ## 0.1.56 — 2026-11-28
 
 - **uQbit's engine no longer compiles during setup.** The uQbit module built qBittorrent Enhanced Edition's headless engine from source (`qbittorrent-enhanced-nox`), the longest step of a first setup and the likeliest to fail. It now installs `qbittorrent-enhanced-nox-bin`, the Enhanced project's own release binary of the same engine, in seconds. On a system that has the source build, Bindle swaps it for the binary the next time it applies (bindleUP does this); torrents and settings are untouched, as they live in uQbit's own profile.

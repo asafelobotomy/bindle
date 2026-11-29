@@ -36,6 +36,11 @@ pub fn json(p: &Plan, catalog: &Catalog) -> Value {
             Step::InstallReleases { assets } => {
                 install.extend(assets.iter().map(|a| row(&a.name, format!("from {} on GitHub", a.repo))))
             }
+            Step::ReplaceWithAur { packages, remove } => {
+                install.extend(packages.iter().map(|k| row(k, "from the AUR")));
+                let why = "replaced once its replacement has built";
+                change.extend(remove.iter().map(|k| row(format!("remove {k}"), why)));
+            }
             Step::RemovePackages { packages } => {
                 change.extend(packages.iter().map(|k| row(format!("remove {k}"), "replaced by what you chose")))
             }

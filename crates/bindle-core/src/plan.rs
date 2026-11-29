@@ -101,6 +101,14 @@ pub enum Step {
     BootstrapAurHelper {
         package: String,
     },
+    /// AUR packages that take the place of installed ones: built first, and
+    /// only once every one of them has built are `remove` taken out
+    /// (`pacman -Rdd`) and the built packages installed. A package that cannot
+    /// be built leaves what it would have replaced in place.
+    ReplaceWithAur {
+        packages: Vec<String>,
+        remove: Vec<String>,
+    },
     InstallAur {
         packages: Vec<String>,
     },
@@ -123,6 +131,7 @@ impl Step {
         !matches!(
             self,
             Step::BootstrapAurHelper { .. }
+                | Step::ReplaceWithAur { .. }
                 | Step::InstallAur { .. }
                 | Step::InstallReleases { .. }
                 | Step::RunAsUser { .. }
@@ -146,6 +155,10 @@ pub struct Plan {
     /// What each module puts on this system, resolved (recorded at apply).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub contents: BTreeMap<String, content::Content>,
+    /// AUR package → the repo package to install when it cannot be built
+    /// (`aur_fallback` of the planned modules).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub aur_fallback: BTreeMap<String, String>,
     /// Modules this plan retires (What's new clean-ups): their record is dropped.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forget: Vec<String>,

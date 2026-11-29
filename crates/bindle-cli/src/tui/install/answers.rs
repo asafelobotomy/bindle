@@ -78,7 +78,7 @@ impl Wizard<'_> {
         for step in &plan.steps {
             let pkgs = match step {
                 PlanStep::BootstrapAurHelper { package } => std::slice::from_ref(package),
-                PlanStep::InstallAur { packages } => packages.as_slice(),
+                PlanStep::InstallAur { packages } | PlanStep::ReplaceWithAur { packages, .. } => packages.as_slice(),
                 _ => continue,
             };
             out.extend(pkgs.iter().filter(|p| !out.contains(p)).cloned().collect::<Vec<_>>());

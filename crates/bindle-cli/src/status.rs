@@ -60,9 +60,9 @@ pub fn group_steps(catalog: &Catalog, steps: &[Step]) -> Vec<Group> {
     };
     for step in steps {
         match step {
-            Step::InstallPackages { packages: p } | Step::InstallAur { packages: p } => {
-                packages.extend(p.iter().cloned())
-            }
+            Step::InstallPackages { packages: p }
+            | Step::InstallAur { packages: p }
+            | Step::ReplaceWithAur { packages: p, .. } => packages.extend(p.iter().cloned()),
             Step::BootstrapAurHelper { package } => packages.push(package.clone()),
             Step::InstallReleases { assets } => packages.extend(assets.iter().map(|a| a.name.clone())),
             Step::WriteFile { module: m, .. } => {
