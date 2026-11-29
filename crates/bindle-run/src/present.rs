@@ -130,6 +130,12 @@ pub fn describe(step: &Step) -> String {
             format!("download and install from GitHub (checksum-pinned): {}", names.join(", "))
         }
         Step::BootstrapAurHelper { package } => format!("build and install {package} from the AUR"),
+        Step::ReplaceWithAur { packages, remove } if packages.is_empty() => {
+            format!("remove {} (replaced by the modules above)", remove.join(" "))
+        }
+        Step::ReplaceWithAur { packages, remove } => {
+            format!("build {} from the AUR; once built, it replaces {}", packages.join(" "), remove.join(" "))
+        }
         Step::InstallAur { packages } => format!("paru -S --needed {}", packages.join(" ")),
     }
 }

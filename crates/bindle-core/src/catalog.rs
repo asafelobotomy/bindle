@@ -224,6 +224,16 @@ pub struct Module {
     pub replace_after_install: bool,
     #[serde(default)]
     pub aur: Vec<String>,
+    /// Package of `packages` or `aur` → installed packages that do its job
+    /// (another build of the same program): while one of them is installed
+    /// the module leaves its own package out and counts as set up.
+    #[serde(default)]
+    pub satisfied_by: BTreeMap<String, Vec<String>>,
+    /// AUR package → the repo package installed in its place when it cannot
+    /// be built (a source that moved, a failing checksum). The repo package
+    /// is one of its `satisfied_by`.
+    #[serde(default)]
+    pub aur_fallback: BTreeMap<String, String>,
     /// Pinned GitHub release assets (`[[module.release]]`).
     #[serde(default, rename = "release")]
     pub releases: Vec<ReleaseAsset>,
@@ -258,6 +268,15 @@ impl Module {
     /// removal and `enable` run after that install (see `plan::resolve`).
     pub fn installs_late(&self) -> bool {
         !self.aur.is_empty() || !self.releases.is_empty()
+    }
+
+    /// The installed package that does `package`'s job here (`satisfied_by`),
+    /// when `package` itself is not installed.
+    pub fn stand_in(&self, package: &str, facts: &crate::detect::Facts) -> Option<&str> {
+        if facts.has_package(package) {
+            return None;
+        }
+        self.satisfied_by.get(package)?.iter().map(String::as_str).find(|p| facts.has_package(p))
     }
 }
 

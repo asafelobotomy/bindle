@@ -56,11 +56,7 @@ pub fn build_aur(package: &str, fake: bool, note: &mut dyn FnMut(&str)) -> Resul
     if package != AUR_HELPER {
         bail!("only {AUR_HELPER} is bootstrapped from the AUR, not `{package}`");
     }
-    let cache = env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
-        .context("no cache directory")?
-        .join("bindle/aur");
+    let cache = aur_cache()?;
     let dir = cache.join(package);
     if fake {
         note(&format!("would build {package} from https://aur.archlinux.org/{package}.git"));
@@ -95,6 +91,51 @@ pub fn build_aur(package: &str, fake: bool, note: &mut dyn FnMut(&str)) -> Resul
     let files = package_files(&String::from_utf8_lossy(&out.stdout), package);
     if files.is_empty() {
         bail!("makepkg produced no package for {package}");
+    }
+    Ok(files)
+}
+
+fn aur_cache() -> Result<PathBuf> {
+    Ok(env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+        .context("no cache directory")?
+        .join("bindle/aur"))
+}
+
+/// Build `package` from the AUR without installing it; returns the package
+/// files. paru builds a cloned PKGBUILD with `-B` and brings its dependencies
+/// (AUR ones too); any other helper leaves it to makepkg.
+pub(crate) fn build_package(
+    helper: &str,
+    package: &str,
+    unattended: bool,
+    note: &mut dyn FnMut(&str),
+) -> Result<Vec<String>> {
+    if !valid_name(package) {
+        bail!("invalid package name `{package}`");
+    }
+    let cache = aur_cache()?;
+    let dir = cache.join(package);
+    fs::create_dir_all(&cache)?;
+    clone_aur(package, &dir, note)?;
+    let mut cmd = Command::new(if helper == "paru" { "paru" } else { "makepkg" });
+    if helper == "paru" {
+        cmd.arg("-B");
+        if unattended {
+            cmd.arg("--noconfirm");
+        }
+        cmd.arg(&dir);
+    } else {
+        cmd.args(["--syncdeps", "--needed", "--noconfirm"]).current_dir(&dir);
+    }
+    if !cmd.status().with_context(|| format!("start the build of {package}"))?.success() {
+        bail!("{package} could not be built from the AUR (its PKGBUILD: {})", dir.join("PKGBUILD").display());
+    }
+    let out = Command::new("makepkg").arg("--packagelist").current_dir(&dir).output()?;
+    let files = package_files(&String::from_utf8_lossy(&out.stdout), package);
+    if files.is_empty() {
+        bail!("the build of {package} produced no package");
     }
     Ok(files)
 }
@@ -208,18 +249,26 @@ fn install_aur_with(base: &[String], packages: &[String], run: &mut RunFn, note:
     match failed.as_slice() {
         [] => Ok(()),
         f if f.len() == packages.len() => bail!("no AUR package could be installed: {}", f.join(", ")),
-        f => Err(AurLeftOut(f.iter().map(|p| p.to_string()).collect()).into()),
+        f => Err(AurLeftOut { packages: f.iter().map(|p| p.to_string()).collect(), kept: Vec::new() }.into()),
     }
 }
 
 /// Some of an AUR step's packages are in and these are not: a frontend can carry on
 /// with the rest of the setup (`bindle_core::plan::without_packages`).
 #[derive(Debug)]
-pub struct AurLeftOut(pub Vec<String>);
+pub struct AurLeftOut {
+    pub packages: Vec<String>,
+    /// Installed packages they were to replace: nothing was removed.
+    pub kept: Vec<String>,
+}
 
 impl std::fmt::Display for AurLeftOut {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "these AUR packages could not be installed: {} (the others are in)", self.0.join(", "))
+        let names = self.packages.join(", ");
+        if self.kept.is_empty() {
+            return write!(f, "these AUR packages could not be installed: {names} (the others are in)");
+        }
+        write!(f, "these AUR packages could not be built: {names}; {} was not removed", self.kept.join(", "))
     }
 }
 

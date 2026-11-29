@@ -1,5 +1,6 @@
 //! Unit tests for the `package_conflicts` rule: what one chosen module
-//! replaces, no other module of the plan installs.
+//! replaces, no other module of the plan installs; an AUR module's swap waits
+//! for its package to build; and a stand-in (`satisfied_by`) is left alone.
 
 use super::*;
 
@@ -65,4 +66,63 @@ fn an_installed_conflict_is_neither_noted_nor_installed() {
     assert!(!installs(&p).contains(&"mako".to_string()));
     assert!(p.replaced.contains(&("noti-fi".into(), "mako".into())));
     assert!(!p.notes.iter().any(|(_, n)| n.contains("not installing `mako`")), "{:?}", p.notes);
+}
+
+fn replacing(include: &[&str], f: &Facts) -> Plan {
+    let sel = Selection {
+        include: include.iter().map(|s| s.to_string()).collect(),
+        replace_conflicts: true,
+        ..Default::default()
+    };
+    resolve(&Catalog::arch().unwrap(), f, &sel, &|_| None).unwrap()
+}
+
+fn with(installed: &[&str]) -> Facts {
+    let mut f = sway();
+    f.installed.extend(installed.iter().map(|s| s.to_string()));
+    f.aur_helper = Some("paru".into());
+    f
+}
+
+#[test]
+fn an_aur_swap_removes_nothing_before_its_package_has_built() {
+    let p = replacing(&["qbittorrent-enhanced"], &with(&["qbittorrent"]));
+    assert!(!p.steps.iter().any(|s| matches!(s, Step::RemovePackages { .. })), "{:?}", p.steps);
+    let swap =
+        Step::ReplaceWithAur { packages: vec!["qbittorrent-enhanced".into()], remove: vec!["qbittorrent".into()] };
+    assert!(p.steps.contains(&swap), "{:?}", p.steps);
+    assert!(!installs(&p).contains(&"qbittorrent-enhanced".to_string()));
+    assert!(p.replaced.contains(&("qbittorrent-enhanced".into(), "qbittorrent".into())));
+}
+
+#[test]
+fn a_conflict_left_after_the_aur_package_is_in_is_just_removed() {
+    let p = replacing(&["qbittorrent-enhanced"], &with(&["qbittorrent", "qbittorrent-enhanced"]));
+    assert!(p.steps.contains(&Step::RemovePackages { packages: vec!["qbittorrent".into()] }), "{:?}", p.steps);
+    assert!(!p.steps.iter().any(|s| matches!(s, Step::ReplaceWithAur { .. })));
+}
+
+#[test]
+fn uqbit_keeps_an_engine_that_is_already_installed() {
+    for engine in ["qbittorrent-enhanced-nox", "qbittorrent-nox"] {
+        let p = replacing(&["uqbit"], &with(&[engine]));
+        assert!(p.replaced.is_empty(), "{:?}", p.replaced);
+        assert!(!p.steps.iter().any(|s| matches!(s, Step::RemovePackages { .. } | Step::ReplaceWithAur { .. })));
+        let pkgs = installs(&p);
+        assert!(pkgs.contains(&"uqbit".to_string()) && !pkgs.contains(&"qbittorrent-enhanced-nox-bin".to_string()));
+        assert!(p.aur_fallback.is_empty(), "{:?}", p.aur_fallback);
+        // What is recorded for the module is what this system has.
+        assert!(p.contents["uqbit"].packages.contains(&engine.to_string()), "{:?}", p.contents["uqbit"]);
+        assert!(!p.contents["uqbit"].aur.contains(&"qbittorrent-enhanced-nox-bin".to_string()));
+    }
+}
+
+#[test]
+fn uqbit_without_an_engine_installs_the_binary_with_a_repo_fallback() {
+    let p = replacing(&["uqbit"], &with(&["uqbit"]));
+    assert_eq!(
+        installs(&p).iter().filter(|p| p.contains("qbittorrent")).collect::<Vec<_>>(),
+        ["qbittorrent-enhanced-nox-bin"]
+    );
+    assert_eq!(p.aur_fallback.get("qbittorrent-enhanced-nox-bin").map(String::as_str), Some("qbittorrent-nox"));
 }

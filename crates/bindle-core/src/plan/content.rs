@@ -50,8 +50,12 @@ pub fn of(m: &Module, e: Option<&Expansion>, facts: &Facts) -> Content {
     let mut commands: Vec<String> =
         m.root_commands.iter().filter(holds).map(|c| format!("# {}", c.argv.join(" "))).collect();
     commands.extend(m.user_commands.iter().filter(holds).map(|c| format!("$ {}", c.argv.join(" "))));
-    let mut packages = m.packages.clone();
-    let mut aur = m.aur.clone();
+    // What stands in for a package here (`satisfied_by`) is this system's content.
+    let here = |p: &String| m.stand_in(p, facts).map_or_else(|| p.clone(), String::from);
+    let mut packages: Vec<String> = m.packages.iter().map(here).collect();
+    let (stood_in, mut aur): (Vec<String>, Vec<String>) =
+        m.aur.iter().cloned().partition(|p| m.stand_in(p, facts).is_some());
+    packages.extend(stood_in.iter().map(here));
     let mut units = m.enable.clone();
     if let Some(e) = e {
         packages.extend(e.packages.iter().cloned());

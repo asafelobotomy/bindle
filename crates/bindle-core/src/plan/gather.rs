@@ -28,6 +28,9 @@ pub(super) struct Parts {
     pub late_root_cmds: Vec<(String, Vec<String>)>,
     pub late_units: Vec<String>,
     pub late_removed: Vec<String>,
+    /// (module, installed package) an AUR module replaces with a package that
+    /// clashes with it: removed only once that module's packages have built.
+    pub swapped: Vec<(String, String)>,
     pub aur: Vec<(String, String)>,
     pub releases: Vec<ReleaseAsset>,
     pub mounts: Vec<Entry>,
@@ -54,12 +57,16 @@ pub(super) fn collect(
                 m.package_conflicts.iter().filter(|p| facts.installed.contains(*p)).cloned().collect();
             if late && m.replace_after_install {
                 p.late_removed.extend(installed.iter().cloned());
+            } else if m.aur.iter().any(|a| !facts.has_package(a) && m.stand_in(a, facts).is_none()) {
+                p.swapped.extend(installed.iter().map(|x| (id.clone(), x.clone())));
             }
             plan.replaced.extend(installed.into_iter().map(|p| (id.clone(), p)));
         }
         p.options.extend(m.pacman.clone());
         p.repos.extend(m.repos.iter().filter(|r| !(r.as_str() == "multilib" && facts.multilib_enabled)).cloned());
-        p.packages.extend(m.packages.iter().map(|x| (id.clone(), x.clone())));
+        // A package another build of the same program stands in for stays out.
+        let wanted = |x: &&String| m.stand_in(x, facts).is_none();
+        p.packages.extend(m.packages.iter().filter(wanted).map(|x| (id.clone(), x.clone())));
         p.files.extend(m.files.iter().map(|f| (id.clone(), f.clone())));
         if late { &mut p.late_units } else { &mut p.units }.extend(m.enable.iter().cloned());
         p.groups.extend(m.groups.iter().cloned());
@@ -71,7 +78,8 @@ pub(super) fn collect(
             if early { &mut p.root_cmds } else { &mut p.late_root_cmds }.push((id.clone(), c.argv.clone()));
         }
         p.user_cmds.extend(m.user_commands.iter().filter(pending).map(|c| (id.clone(), c.clone())));
-        p.aur.extend(m.aur.iter().map(|x| (id.clone(), x.clone())));
+        p.aur.extend(m.aur.iter().filter(wanted).map(|x| (id.clone(), x.clone())));
+        plan.aur_fallback.extend(m.aur_fallback.iter().map(|(k, v)| (k.clone(), v.clone())));
         p.releases.extend(m.releases.iter().map(|r| ReleaseAsset { title: m.name.clone(), ..r.clone() }));
         plan.notes.extend(m.notes.iter().map(|n| (id.clone(), n.clone())));
         let expansion = m.builtin.as_ref().map(|b| builtins::expand(b, ctx));
