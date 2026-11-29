@@ -21,9 +21,14 @@ starts and there is something in it, until you are done with this version:
 (s), or applying, stops it opening by itself until a newer Bindle. "Hide"
 (h) removes one item for good, remembered by its content, so a later Bindle
 that changes it again shows it again (`~/.local/state/bindle/whats-new.json`;
-`--all` shows hidden items). It also opens after bindleup updates Bindle
-itself (asked on a terminal, otherwise a notification with Review), and from
-bindleup's "Bindle setup" stage and the update window's What's new button.
+`--all` shows hidden items).
+
+**bindleUP applies it.** Every `bindleup` run ends with the "Bindle setup"
+stage, which applies the items ticked by default (what `bindle whats-new
+--yes` applies) with the run's one password and no question, so What's new
+never has to be run by hand after an update. Only the optional items stay
+for `bindle whats-new` (or the update window's What's new button), where
+you pick them.
 
 ## Release notes popup
 
@@ -45,8 +50,8 @@ X.Y.Z" saying what the *release itself* brings, shown once per version.
   silently, so the first update after it shows its notes.
 - **Where**: `bindle-gui` and the update window (`bindle-gui --upgrade`,
   after bindleup replaced Bindle: `BINDLE_UPGRADED`) as a popup; the terminal
-  wizard (`bindle`) and bindleup on a terminal print it, then offer What's
-  new; without a terminal, bindleup's notification (`bindle whats-new
+  wizard (`bindle`) prints it, then offers What's new; bindleup on a terminal
+  prints it (it has applied What's new already); without a terminal, bindleup's notification (`bindle whats-new
   --notify`) carries the highlight titles. A notification nobody answers
   leaves the notes for the next window or terminal.
 - **Actions**: "Open What's new" starts the existing review (nothing is

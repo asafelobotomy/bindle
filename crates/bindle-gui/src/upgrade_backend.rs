@@ -209,7 +209,9 @@ impl UpgradeBackend {
         }
         let Some(u) = self.rust().upgrade.as_ref() else { return };
         let (plans, answers) = (u.plans(), u.answers());
-        let new_features = u.probe().after.setup.whats_new.len();
+        // The run applies the ticked items itself: only the optional ones are left to pick.
+        let setup = &u.probe().after.setup;
+        let new_features = setup.whats_new.len().saturating_sub(setup.ticked.len());
         let o = u.run_options();
         let before = u.probe().after.clone();
         let dry_run = self.rust().dry_run || self.screenshots();

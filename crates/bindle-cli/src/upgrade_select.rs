@@ -112,6 +112,26 @@ pub fn ask(mut choices: Vec<Choice>, input: &mut dyn BufRead, out: &mut dyn Writ
     }
 }
 
+/// `--check --notify`: a notification when there is work; its Update
+/// button opens the update window (or bindleup in a terminal).
+pub fn notify(plans: &[StagePlan]) -> anyhow::Result<()> {
+    let work: Vec<String> =
+        plans.iter().filter(|p| p.runs()).map(|p| format!("{}: {}", p.stage.title(), p.summary)).collect();
+    if work.is_empty() {
+        return Ok(());
+    }
+    let summary =
+        if work.len() == 1 { "An update is ready".to_string() } else { format!("{} updates are ready", work.len()) };
+    let body = work.iter().take(4).cloned().collect::<Vec<_>>().join("\n");
+    if crate::notify::show(&summary, &body, &[("update", "Update"), ("later", "Later")])?.as_deref() == Some("update") {
+        let exe = std::env::current_exe()?;
+        let args: &[&str] =
+            if crate::gui::available().is_some() { &["upgrade", "--gui"] } else { &["in-terminal", "upgrade"] };
+        std::process::Command::new(exe).args(args).spawn()?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

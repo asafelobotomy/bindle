@@ -12,13 +12,15 @@ use anyhow::{Error, Result, anyhow};
 use bindle_core::catalog::AssetKind;
 use bindle_core::{Facts, Plan, Step};
 
+use crate::aur::AurRun;
 use crate::client::{HelperClient, Launch};
 use crate::protocol::{Request, SnapshotPlan};
 use crate::{release, sys, user};
 
 #[derive(Default)]
 pub struct Options {
-    /// Unattended: AUR helpers skip their review prompts.
+    /// Agreed to already: a frontend doesn't ask before applying. (AUR helpers
+    /// never show their build-file review during an apply, with or without it.)
     pub yes: bool,
     /// Run unprivileged against this directory, recording commands only.
     pub sandbox: Option<PathBuf>,
@@ -69,35 +71,62 @@ pub struct Report {
 /// Run `plan`. Errors are setup failures (no root helper, no snapshot), when
 /// nothing has changed; a failed step is reported in [`Report::failed`].
 pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progress) -> Result<Report> {
-    let fake = opts.sandbox.is_some();
-    let downloads = plan.steps.iter().any(|s| {
-        matches!(
-            s,
-            Step::InstallPackages { .. }
-                | Step::BootstrapAurHelper { .. }
-                | Step::ReplaceWithAur { .. }
-                | Step::InstallAur { .. }
-                | Step::InstallReleases { .. }
-        )
-    });
-    if downloads
-        && !fake
-        && let Some((what, todo)) = crate::net::problem()
-    {
-        return Err(anyhow!("{what} {todo} Then run Bindle again; nothing was changed."));
-    }
+    crate::net::check_plan(plan, opts.sandbox.is_some())?;
     let log = format!("/var/log/bindle/apply-{}.log", sys::now_id());
-    let wants_root = plan.steps.iter().any(|s| {
+    let mut helper = if wants_root(plan, opts) {
+        Some(HelperClient::launch(opts.sandbox.as_deref(), &log, &opts.launch)?)
+    } else {
+        None
+    };
+    let report = run_steps(plan, facts, opts, progress, helper.as_mut(), &log);
+    if let Some(h) = helper {
+        h.quit();
+    }
+    report
+}
+
+/// Run `plan` inside a run that already has its root helper (bindleUP): no
+/// second password, and the steps are logged in that run's log (`log`).
+pub fn run_in(
+    plan: &Plan,
+    facts: &Facts,
+    opts: &Options,
+    progress: &mut dyn Progress,
+    helper: &mut HelperClient,
+    log: &str,
+) -> Result<Report> {
+    crate::net::check_plan(plan, opts.sandbox.is_some())?;
+    run_steps(plan, facts, opts, progress, Some(helper), log)
+}
+
+/// The plan has a step for the root helper. AUR installs count: the AUR
+/// helper's pacman calls go through it, so the run asks for one password
+/// instead of one per package.
+fn wants_root(plan: &Plan, opts: &Options) -> bool {
+    plan.steps.iter().any(|s| {
         s.privileged()
             || matches!(s, Step::BootstrapAurHelper { .. } | Step::ReplaceWithAur { .. })
+            || matches!(s, Step::InstallAur { .. } if opts.sandbox.is_none())
             || matches!(s, Step::InstallAur { packages } if packages.iter().any(|p| plan.aur_fallback.contains_key(p)))
             || matches!(s, Step::InstallReleases { assets }
                 if assets.iter().any(|a| a.kind() == Some(AssetKind::Package)))
-    });
-    let mut helper =
-        if wants_root { Some(HelperClient::launch(opts.sandbox.as_deref(), &log, &opts.launch)?) } else { None };
+    })
+}
 
-    let snapshot = match helper.as_mut() {
+fn run_steps(
+    plan: &Plan,
+    facts: &Facts,
+    opts: &Options,
+    progress: &mut dyn Progress,
+    mut helper: Option<&mut HelperClient>,
+    log: &str,
+) -> Result<Report> {
+    let fake = opts.sandbox.is_some();
+    let shim = match &opts.launch.exe {
+        Some(exe) => exe.clone(),
+        None => std::env::current_exe()?,
+    };
+    let snapshot = match helper.as_deref_mut() {
         Some(h) => root_request(h, &Request::Snapshot { plan: Box::new(snapshot_plan(plan, facts)) }, &mut |l| {
             progress.output(l)
         })
@@ -116,19 +145,20 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
         progress.step(i, total, step);
         if !step.privileged() {
             log_line(
-                helper.as_mut(),
+                helper.as_deref_mut(),
                 format!("== (as {}) {}", facts.user, serde_json::to_string(step).unwrap_or_default()),
             );
         }
-        let aur = AurRun { helper: &aur_helper, fallback: &plan.aur_fallback, unattended: opts.yes };
-        match run_step(step, helper.as_mut(), &aur, fake, progress) {
+        // Nobody reviews build files mid-apply: the plan named the packages and was agreed to.
+        let aur = AurRun { helper: &aur_helper, fallback: &plan.aur_fallback, unattended: true, exe: &shim };
+        match run_step(step, helper.as_deref_mut(), &aur, fake, progress) {
             Err(e) if matches!(step, Step::RunAsUser { .. }) && opts.defer_user.is_some() => {
                 let file = opts.defer_user.as_deref().unwrap_or(std::path::Path::new(""));
                 if let Err(save) = defer(file, step) {
                     failed = Some((i, e.context(format!("and it couldn't be saved for first login: {save:#}"))));
                     break;
                 }
-                log_line(helper.as_mut(), format!("deferred to first login: {e:#}"));
+                log_line(helper.as_deref_mut(), format!("deferred to first login: {e:#}"));
                 progress.note(&format!("{e:#}; it runs again at first login"));
             }
             Ok(None) => {}
@@ -143,21 +173,20 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
             Err(e) => {
                 // The helper logs its own failures; these never reach it.
                 if !step.privileged() {
-                    log_line(helper.as_mut(), format!("ERROR: {e:#}"));
+                    log_line(helper.as_deref_mut(), format!("ERROR: {e:#}"));
                 }
-                log_line(helper.as_mut(), format!("stopped at step {}/{total}", i + 1));
+                log_line(helper.as_deref_mut(), format!("stopped at step {}/{total}", i + 1));
                 failed = Some((i, e));
                 break;
             }
         }
     }
-    if let Some(mut h) = helper {
+    if let Some(h) = helper {
         if failed.is_none()
             && let Some(id) = &snapshot
         {
-            root_request(&mut h, &Request::Complete { id: id.clone() }, &mut |l| progress.output(l))?;
+            root_request(h, &Request::Complete { id: id.clone() }, &mut |l| progress.output(l))?;
         }
-        h.quit();
     } else if failed.is_none() && !fake {
         // No root helper, no snapshot: the user's own ledger keeps the record.
         if let Err(e) = record_user_apply(plan) {
@@ -175,7 +204,7 @@ pub fn run(plan: &Plan, facts: &Facts, opts: &Options, progress: &mut dyn Progre
         total,
         failed,
         snapshot,
-        log: sys::host(&opts.root(), &log),
+        log: sys::host(&opts.root(), log),
         needs_reboot: needs_reboot(plan),
         relogin: plan.steps.iter().any(|s| matches!(s, Step::AddToGroups { .. })),
         manual,
@@ -210,15 +239,10 @@ fn run_step(
     if let Step::RunAsUser { argv, manual, .. } = step {
         return user::run_command(argv, manual, fake, &mut |l| progress.note(l));
     }
-    let AurRun { helper: aur_helper, fallback, unattended } = *aur;
     let mut note = |l: &str| progress.note(l);
     match (step, helper) {
-        (Step::ReplaceWithAur { packages, remove }, h) => {
-            crate::aur::replace(aur_helper, packages, remove, unattended, fake, h, progress)
-        }
-        (Step::InstallAur { packages }, h) => {
-            crate::aur::install(aur_helper, packages, fallback, unattended, fake, h, progress)
-        }
+        (Step::ReplaceWithAur { packages, remove }, h) => crate::aur::replace(packages, remove, aur, fake, h, progress),
+        (Step::InstallAur { packages }, h) => crate::aur::install(packages, aur, fake, h, progress),
         (s, Some(h)) if s.privileged() => {
             root_request(h, &Request::Run { step: s.clone() }, &mut |l| progress.output(l)).map(drop)
         }
@@ -237,14 +261,6 @@ fn run_step(
         (s, _) => Err(anyhow!("no root helper for {s:?}")),
     }
     .map(|()| None)
-}
-
-/// How this run installs from the AUR.
-struct AurRun<'a> {
-    helper: &'a str,
-    fallback: &'a std::collections::BTreeMap<String, String>,
-    /// AUR helpers skip their review prompts.
-    unattended: bool,
 }
 
 /// Append a user step to the first-login file (one JSON step per line).

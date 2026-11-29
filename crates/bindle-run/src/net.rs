@@ -35,6 +35,28 @@ fn diagnose(resolved: Option<bool>, by_address: impl Fn() -> bool) -> Option<(&'
     }
 }
 
+/// A plan that downloads needs the network: say so before anything changes.
+pub fn check_plan(plan: &bindle_core::Plan, fake: bool) -> anyhow::Result<()> {
+    use bindle_core::Step;
+    let downloads = plan.steps.iter().any(|s| {
+        matches!(
+            s,
+            Step::InstallPackages { .. }
+                | Step::BootstrapAurHelper { .. }
+                | Step::ReplaceWithAur { .. }
+                | Step::InstallAur { .. }
+                | Step::InstallReleases { .. }
+        )
+    });
+    if downloads
+        && !fake
+        && let Some((what, todo)) = problem()
+    {
+        return Err(anyhow::anyhow!("{what} {todo} Then run Bindle again; nothing was changed."));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

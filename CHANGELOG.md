@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.58 — 2026-11-29
+
+- **bindleUP applies What's new itself.** `bindle whats-new` no longer has to be run after an update: the run's last stage applies the new and changed modules of this Bindle (what `bindle whats-new --yes` applies), with a Bindle snapshot first so `bindle undo` reverts it. Only optional extras are left for `bindle whats-new`, where you pick them.
+- **bindleUP asks nothing.** No list to confirm at the start, no y/n question, no pacman or paru prompt, no build-file review and no pager. Every question is answered yes: packages that conflict with a new one are removed as pacman proposes, firmware updates are installed, orphaned packages are removed. `bindleup --choose` brings the list back. Three safety stops stay: Arch news that asks for a manual step, a big upgrade on low battery, and a failed snapshot hold the package upgrade and say so at the end, without asking.
+- **One password for the whole run.** The password is asked once at the start and covers every root step to the end. paru's own password prompts (run0 or sudo, one per package) are gone from What's new and `bindle apply` too: its pacman calls go through the run's root helper. When Bindle updates itself mid-run, the new Bindle takes the running helper over instead of asking again.
+- **A newer Bindle from the AUR goes first.** When Bindle is installed as a package and the AUR has a newer one, bindleUP updates it before anything else and carries on as the new Bindle, so its new modules and fixes apply in the same run.
+
 ## 0.1.57 — 2026-11-29
 
 - **Bindle no longer removes a package before its replacement exists.** When a module installed from the AUR replaced an installed package, Bindle removed the old one first and built the new one afterwards. If the build failed, both were gone: that is how a system lost uQbit's engine when `qbittorrent-enhanced-nox-bin` failed its checksums. The replacement is now built first; only when it has built is the old package removed and the new one installed. A replacement that can't be built leaves the old package in place, and the rest of the setup carries on.

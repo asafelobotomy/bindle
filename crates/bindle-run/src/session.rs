@@ -4,14 +4,12 @@
 //! asking again, and dry runs that only print. Shared by bindleup and
 //! the recovery tools.
 
-use std::io::{BufRead, BufReader, Read};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use bindle_core::Step;
 
-use crate::bridge::Bridge;
 use crate::client::{HelperClient, Launch};
 use crate::protocol::Request;
 use crate::sys;
@@ -72,7 +70,34 @@ impl<'a> Session<'a> {
         }
         self.start(line)?;
         let helper = self.helper.as_mut().expect("started above");
-        helper.request(req, line).map(drop)
+        match helper.request(req, line) {
+            // A helper from the older Bindle doesn't know this request: a helper of this version does.
+            Err(e) if helper.adopted() && e.to_string().starts_with("bad request") => {
+                self.quit();
+                self.start(line)?;
+                self.helper.as_mut().expect("started above").request(req, line).map(drop)
+            }
+            done => done.map(drop),
+        }
+    }
+
+    /// Take over the root helper the Bindle before this one left running
+    /// (it replaced itself mid-run): the run goes on without a second password.
+    pub fn adopt(&mut self) {
+        if self.helper.is_none() && !self.rehearsal() {
+            self.helper = HelperClient::adopt();
+        }
+    }
+
+    /// The helper's log file (under /var/log/bindle/).
+    pub fn log(&self) -> &str {
+        &self.log
+    }
+
+    /// Leave the helper running for the Bindle this process becomes next:
+    /// the value for [`crate::client::HANDOVER_ENV`], if a helper runs.
+    pub fn hand_over(&mut self) -> Option<String> {
+        self.helper.take().and_then(HelperClient::hand_over)
     }
 
     /// Start the root helper now (the password is asked here, once), so the
@@ -101,93 +126,16 @@ impl<'a> Session<'a> {
 
     /// An AUR helper (on the terminal, or line by line without one) whose
     /// `sudo pacman …` calls go to this run's root helper (see
-    /// [`crate::bridge`]): no password while it builds and installs. Other
+    /// [`crate::elevated`]): no password while it builds and installs. Other
     /// commands and a rehearsal behave as [`Session::user`].
     pub fn user_elevated(&mut self, argv: &[String], tty: Option<&str>, line: &mut dyn FnMut(&str)) -> Result<()> {
-        let known = argv.first().is_some_and(|p| matches!(p.as_str(), "paru" | "yay"));
-        if !known || self.rehearsal() {
+        if !crate::elevated::known(argv) || self.rehearsal() {
             return self.user(argv, tty.is_some(), line);
         }
         self.start(line)?;
         let exe = self.shim_exe()?;
-        let bridge = Bridge::start(&exe)?;
-        let shown = sys::shell_words(argv);
-        if let Some(h) = self.helper.as_mut() {
-            let _ = h.request(
-                &Request::Log { line: format!("(as the user, its pacman calls as root) $ {shown}") },
-                &mut |_| {},
-            );
-        }
-        let mut child = Command::new(&argv[0]);
-        child.args(["--sudo", &bridge.shim()]).args(&argv[1..]).envs(bridge.env());
-        if let Some(flags) = parallel_make() {
-            child.env("MAKEFLAGS", flags);
-        }
-        // Without a terminal (the window, uQ Settings) the helper's output comes line by line,
-        // and its pacman calls run through the root helper without one (they carry --noconfirm).
-        let (tx, rx) = std::sync::mpsc::channel::<String>();
-        if tty.is_none() {
-            child.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        }
-        let mut child = child.spawn().with_context(|| format!("start `{}`", argv[0]))?;
-        let readers: Vec<_> = [
-            child.stdout.take().map(|s| Box::new(s) as Box<dyn Read + Send>),
-            child.stderr.take().map(|s| Box::new(s) as Box<dyn Read + Send>),
-        ]
-        .into_iter()
-        .flatten()
-        .map(|stream| {
-            let tx = tx.clone();
-            std::thread::spawn(move || {
-                let mut reader = BufReader::new(stream);
-                let mut buf = Vec::new();
-                while matches!(reader.read_until(b'\n', &mut buf), Ok(n) if n > 0) {
-                    let _ = tx.send(String::from_utf8_lossy(&buf).trim_end_matches(['\n', '\r']).to_string());
-                    buf.clear();
-                }
-            })
-        })
-        .collect();
-        drop(tx);
-        let mut cause = Cause::default();
-        let status = loop {
-            bridge.poll(&mut |pacman| {
-                // pacman (as root) ignores Ctrl-C mid-transaction; so does this side.
-                sys::ignore_interrupts(true);
-                let req = match tty {
-                    Some(tty) => Request::Interactive { argv: pacman, tty: tty.to_string() },
-                    None => Request::Run { step: Step::RunAsRoot { module: "bindleup".into(), argv: pacman } },
-                };
-                let done = match self.helper.as_mut() {
-                    Some(h) => h.request(&req, &mut |l| line(l)),
-                    None => Err(anyhow::anyhow!("the root helper isn't running")),
-                };
-                sys::ignore_interrupts(false);
-                done.map(drop)
-            });
-            while let Ok(l) = rx.try_recv() {
-                cause.see(&l);
-                line(&l);
-            }
-            if let Some(s) = child.try_wait()? {
-                break s;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        };
-        for r in readers {
-            let _ = r.join();
-        }
-        while let Ok(l) = rx.try_recv() {
-            cause.see(&l);
-            line(&l);
-        }
-        if !status.success() {
-            match cause.get() {
-                Some(why) => bail!("`{shown}` failed ({status}): {why}"),
-                None => bail!("`{shown}` failed ({status})"),
-            }
-        }
-        Ok(())
+        let helper = self.helper.as_mut().context("the root helper isn't running")?;
+        crate::elevated::run(helper, &exe, argv, tty, line)
     }
 
     /// The `bindle` program the AUR helper's `sudo` shim runs: the one the
@@ -228,96 +176,6 @@ impl<'a> Session<'a> {
         if let Some(h) = self.helper.take() {
             h.quit();
         }
-    }
-}
-
-/// `-jN` for the AUR builds when neither the environment nor makepkg.conf
-/// chose: makepkg builds on one core by default.
-fn parallel_make() -> Option<String> {
-    if std::env::var_os("MAKEFLAGS").is_some() {
-        return None;
-    }
-    let conf = std::fs::read_to_string("/etc/makepkg.conf").unwrap_or_default();
-    if conf.lines().any(|l| l.trim_start().starts_with("MAKEFLAGS=")) {
-        return None;
-    }
-    let n = std::thread::available_parallelism().map_or(1, |n| n.get());
-    (n > 1).then(|| format!("-j{n}"))
-}
-
-/// Why an AUR helper failed, from its output (only seen without a terminal):
-/// makepkg's first `==> ERROR:` (which step of which build), else the
-/// helper's last `error:` line.
-#[derive(Default)]
-struct Cause {
-    makepkg: Option<String>,
-    helper: Option<String>,
-}
-
-impl Cause {
-    fn see(&mut self, line: &str) {
-        let plain = strip_ansi(line);
-        let t = plain.trim();
-        if let Some(rest) = t.strip_prefix("==> ERROR:") {
-            self.makepkg.get_or_insert_with(|| rest.trim().to_string());
-        } else if let Some(rest) = t.strip_prefix("error:") {
-            self.helper = Some(rest.trim().to_string());
-        }
-    }
-
-    fn get(&self) -> Option<String> {
-        match (&self.makepkg, &self.helper) {
-            (Some(m), Some(h)) => Some(format!("{h} ({m})")),
-            (Some(one), None) | (None, Some(one)) => Some(one.clone()),
-            (None, None) => None,
-        }
-    }
-}
-
-/// Terminal colour codes (`ESC [ … letter`) out of a line.
-fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c == '\u{1b}' {
-            if chars.next() == Some('[') {
-                for c in chars.by_ref() {
-                    if c.is_ascii_alphabetic() {
-                        break;
-                    }
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-#[cfg(test)]
-mod cause_tests {
-    use super::Cause;
-
-    #[test]
-    fn names_the_failed_build_step_and_package() {
-        let mut c = Cause::default();
-        for l in [
-            "==> Starting check()...",
-            "\u{1b}[1;31m==> ERROR:\u{1b}[0m A failure occurred in check().",
-            "    Aborting...",
-            "==> ERROR: Makepkg was unable to build kyko.",
-            "\u{1b}[1;31merror:\u{1b}[0m packages failed to build: kyko-1.3.2-1",
-        ] {
-            c.see(l);
-        }
-        assert_eq!(c.get().as_deref(), Some("packages failed to build: kyko-1.3.2-1 (A failure occurred in check().)"));
-    }
-
-    #[test]
-    fn nothing_recognised_says_nothing() {
-        let mut c = Cause::default();
-        c.see("building kyko...");
-        assert_eq!(c.get(), None);
     }
 }
 

@@ -7,6 +7,7 @@ pub mod apply;
 mod aur;
 pub mod bridge;
 pub mod client;
+pub mod elevated;
 pub mod helper;
 pub mod net;
 pub mod pacman_check;

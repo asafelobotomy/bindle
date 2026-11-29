@@ -3,6 +3,7 @@
 //! package with a repo stand-in (`aur_fallback`) falls back to it.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, anyhow};
@@ -13,17 +14,48 @@ use crate::client::HelperClient;
 use crate::protocol::Request;
 use crate::user::{self, AurLeftOut};
 
+/// The run's root helper and the `bindle` program an AUR helper's `sudo`
+/// shim runs: with these the AUR helper's pacman calls need no password of
+/// their own ([`crate::elevated`]).
+pub struct Elevated<'a> {
+    pub helper: &'a mut HelperClient,
+    pub exe: &'a Path,
+}
+
+/// An AUR helper command: through the run's root helper when there is one
+/// (`root`), else on its own (it then asks for the password itself).
+pub(crate) fn run_aur(argv: &[String], root: Option<Elevated>, fake: bool, note: &mut dyn FnMut(&str)) -> Result<()> {
+    // From the live ISO sudo already lets this run in without a password: the helper uses it.
+    let granted = std::env::var_os(crate::client::GRANTED_SUDO).is_some_and(|v| v == "1");
+    match root {
+        Some(e) if !fake && !granted && crate::elevated::known(argv) => {
+            crate::elevated::run(e.helper, e.exe, argv, crate::tty::own_tty_mine().as_deref(), note)
+        }
+        _ => user::run(argv, fake, note),
+    }
+}
+
+/// How this run installs from the AUR.
+pub(crate) struct AurRun<'a> {
+    pub helper: &'a str,
+    pub fallback: &'a BTreeMap<String, String>,
+    /// AUR helpers skip their review prompts.
+    pub unattended: bool,
+    /// The `bindle` program the AUR helper's `sudo` shim runs.
+    pub exe: &'a Path,
+}
+
 /// Build every one of `packages`; only then remove `remove` and install what
 /// was built. One that cannot be built stops the step with nothing removed.
 pub(crate) fn replace(
-    aur_helper: &str,
     packages: &[String],
     remove: &[String],
-    unattended: bool,
+    run: &AurRun,
     fake: bool,
     helper: Option<&mut HelperClient>,
     progress: &mut dyn Progress,
 ) -> Result<()> {
+    let (aur_helper, unattended) = (run.helper, run.unattended);
     let old = remove.join(" ");
     if fake {
         progress.note(&format!("would build {} from the AUR, then swap for {old}", packages.join(" ")));
@@ -33,7 +65,8 @@ pub(crate) fn replace(
     let (mut files, mut failed) = (Vec::new(), Vec::new());
     for p in packages {
         progress.note(&format!("building {p} before {old} is removed"));
-        match user::build_package(aur_helper, p, unattended, &mut |l| progress.note(l)) {
+        let root = Elevated { helper: &mut *h, exe: run.exe };
+        match user::build_package(aur_helper, p, unattended, Some(root), &mut |l| progress.note(l)) {
             Ok(built) => files.extend(built),
             Err(e) => {
                 progress.note(&format!("{e:#}"));
@@ -58,15 +91,15 @@ pub(crate) fn replace(
 /// has a repo stand-in in `fallback` gets that instead, through the root
 /// helper; the step fails only for what is still missing after that.
 pub(crate) fn install(
-    aur_helper: &str,
     packages: &[String],
-    fallback: &BTreeMap<String, String>,
-    unattended: bool,
+    run: &AurRun,
     fake: bool,
-    helper: Option<&mut HelperClient>,
+    mut helper: Option<&mut HelperClient>,
     progress: &mut dyn Progress,
 ) -> Result<()> {
-    let Err(e) = user::install_aur(aur_helper, packages, unattended, fake, &mut |l| progress.note(l)) else {
+    let fallback = run.fallback;
+    let root = helper.as_deref_mut().map(|h| Elevated { helper: h, exe: run.exe });
+    let Err(e) = user::install_aur(run.helper, packages, run.unattended, fake, root, &mut |l| progress.note(l)) else {
         return Ok(());
     };
     let (repo, rest) = split_failed(packages, fallback, &installed);

@@ -23,6 +23,14 @@ pub fn own_tty() -> Option<String> {
 }
 
 /// `/dev/pts/N` or `/dev/ttyN`, nothing else.
+/// [`own_tty`], when the terminal device belongs to this user: the root
+/// helper runs a command on a terminal only for its owner.
+pub fn own_tty_mine() -> Option<String> {
+    // SAFETY: getuid has no preconditions and cannot fail.
+    let me = unsafe { libc::getuid() };
+    own_tty().filter(|p| fs::metadata(p).is_ok_and(|m| m.uid() == me))
+}
+
 pub fn valid_path(path: &str) -> bool {
     let num = |s: &str| !s.is_empty() && s.len() <= 6 && s.chars().all(|c| c.is_ascii_digit());
     path.strip_prefix("/dev/pts/").is_some_and(num) || path.strip_prefix("/dev/tty").is_some_and(num)

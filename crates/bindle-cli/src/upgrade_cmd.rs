@@ -10,7 +10,7 @@ use anyhow::{Result, bail};
 use bindle_core::Catalog;
 use bindle_run::client::Launch;
 use bindle_upgrade::plan::{Options, after_plans, plan};
-use bindle_upgrade::run::{RunOpts, Ui, run};
+use bindle_upgrade::run::{RunOpts, Ui, run_handing_over};
 use bindle_upgrade::{Stage, StagePlan, Todo, prefs, probe, report, selfupdate};
 use clap::Args;
 
@@ -19,10 +19,15 @@ pub struct UpgradeArgs {
     /// Only report what can be updated; change nothing, ask for no password.
     #[arg(long, short)]
     check: bool,
-    /// Answer every question yes (unattended). Upgrades are still held when
-    /// unread Arch news asks for a manual step.
+    /// Unattended, as a script runs it: like the default, but firmware
+    /// updates and orphaned packages are only reported (see --firmware,
+    /// --remove-orphans).
     #[arg(long, short)]
     yes: bool,
+    /// First show the list of what would update and let you switch items
+    /// off; pacman then asks its own questions. Without it nothing is asked.
+    #[arg(long, conflicts_with_all = ["check", "yes", "json", "ndjson", "gui"])]
+    choose: bool,
     /// Leave out stages (comma-separated): bindle, news, preflight, snapshot,
     /// mirrors, pacman, aur, releases, flatpak, firmware, rebuild, uq,
     /// pacnew, orphans, services, setup, reboot.
@@ -103,6 +108,13 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         return crate::gui::upgrade(a.dry_run, a.sandbox.as_deref());
     }
     let rehearsal = a.dry_run || a.sandbox.is_some();
+    // Plain `bindleup` asks nothing: everything it found is updated, as if every
+    // item of the list had been left on (`--choose` brings the list back).
+    if !a.yes && !a.choose && !a.check {
+        a.yes = true;
+        a.firmware = true;
+        a.remove_orphans = true;
+    }
     if bindle_run::sys::is_root() && !a.check && !rehearsal {
         bail!("run bindleup as your user: it asks for the password when it needs to, and AUR builds refuse root");
     }
@@ -114,7 +126,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         firmware: a.firmware,
         remove_orphans: a.remove_orphans,
         ignore_news: a.ignore_news,
-        interactive: !a.yes && tty.is_some(),
+        interactive: a.choose && tty.is_some(),
         windowed: a.ndjson,
         on_battery: a.on_battery,
         prefs,
@@ -152,7 +164,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     }
     if a.check {
         if a.notify {
-            return notify(&plans);
+            return crate::upgrade_select::notify(&plans);
         }
         if a.json {
             println!("{}", serde_json::to_string_pretty(&plans)?);
@@ -188,7 +200,11 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     let mut printer = Printer;
     let mut stream = upgrade_stream::Stream;
     let ui: &mut dyn Ui = if a.ndjson { &mut stream } else { &mut printer };
-    let results = run(plans, &mut after, &run_opts, ui);
+    let taken_over = std::env::var_os(selfupdate::UPDATED_ENV).is_some();
+    if !rehearsal && !a.ndjson && !taken_over && plans.iter().any(StagePlan::runs) {
+        println!("\nThe password is asked once; then it runs by itself. Problems are listed at the end.");
+    }
+    let (results, handed) = run_handing_over(plans, &mut after, &run_opts, ui, true);
     // Nothing typed into this terminal during the unattended run (a password meant for the
     // dialog) may reach the shell, or the next Bindle after a self-update.
     bindle_run::tty::discard_typeahead();
@@ -205,7 +221,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         } else {
             println!("\nBindle updated itself; the new one goes on.");
         }
-        return relaunch(&exe, relaunch_args);
+        return relaunch(&exe, relaunch_args, handed);
     }
     if a.ndjson {
         let failed = report::any_failed(&results);
@@ -218,9 +234,8 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     println!("\nbindleup finished:");
     report::table(&results, rehearsal).iter().for_each(|l| println!("{l}"));
     // The Bindle that just replaced the old one: what it brings is next.
-    let items = probe.after.setup.whats_new.len();
-    if std::env::var_os(selfupdate::UPDATED_ENV).is_some() && !rehearsal {
-        whats_new_next(run_opts.tty.is_some() && !a.yes, &exe, items);
+    if taken_over && !rehearsal {
+        whats_new_next(run_opts.tty.is_some(), &exe, &probe.after.setup);
     }
     if report::any_failed(&results) {
         std::process::exit(1);
@@ -266,7 +281,6 @@ fn choose(
     }
     opts.yes = true;
     opts.interactive = false;
-    println!("\nThe password is asked once; then it runs by itself. Problems are listed at the end.");
     let ids = |set: &BTreeSet<Stage>| set.iter().map(|s| s.id()).collect::<Vec<_>>().join(",");
     let mut args: Vec<std::ffi::OsString> = vec!["upgrade".into(), "--yes".into()];
     if !opts.skip.is_empty() {
@@ -288,21 +302,15 @@ fn choose(
     Some(args)
 }
 
-/// After a self-update: the release notes once, then What's new. On a
-/// terminal: print the notes and offer the review; otherwise a notification
-/// (from its own process, so this run can end) with the summary.
-fn whats_new_next(interactive: bool, exe: &std::path::Path, items: usize) {
-    if interactive {
-        let notes = crate::relnotes_cmd::show_pending();
-        if items > 0
-            && crate::apply::confirm(
-                if notes { "Open What's new now?" } else { "\nReview what's new in this Bindle now?" },
-                true,
-            )
-        {
-            let _ = std::process::Command::new(exe).arg("whats-new").status();
-        } else if items > 0 {
-            println!("Any time: bindle whats-new");
+/// After Bindle replaced itself: its release notes, once. The run already
+/// applied What's new; only the optional items are left to pick. Without a
+/// terminal: a notification (from its own process, so this run can end).
+fn whats_new_next(terminal: bool, exe: &std::path::Path, setup: &bindle_upgrade::setup::Setup) {
+    let optional = setup.whats_new.len().saturating_sub(setup.ticked.len());
+    if terminal {
+        crate::relnotes_cmd::show_pending();
+        if optional > 0 {
+            println!("{optional} optional item(s) in What's new: bindle whats-new");
         }
         return;
     }
@@ -312,7 +320,7 @@ fn whats_new_next(interactive: bool, exe: &std::path::Path, items: usize) {
 
 /// Run the rest with the new Bindle (same path, new file), the same
 /// arguments, and `UPDATED_ENV` set so it doesn't update itself again.
-fn relaunch(exe: &std::path::Path, chosen: Option<Vec<std::ffi::OsString>>) -> Result<()> {
+fn relaunch(exe: &std::path::Path, chosen: Option<Vec<std::ffi::OsString>>, handed: Option<String>) -> Result<()> {
     use std::os::unix::process::CommandExt;
     // After the one question, the new Bindle gets the answers as flags, so it doesn't ask again.
     let mut args: Vec<std::ffi::OsString> = chosen.unwrap_or_else(|| std::env::args_os().skip(1).collect());
@@ -321,28 +329,14 @@ fn relaunch(exe: &std::path::Path, chosen: Option<Vec<std::ffi::OsString>>) -> R
     }
     // An AppImage was replaced at its own path, not at the mounted binary's.
     let target = std::env::var_os("APPIMAGE").map(PathBuf::from).unwrap_or_else(|| exe.to_path_buf());
-    let err = std::process::Command::new(&target).args(args).env(selfupdate::UPDATED_ENV, "1").exec();
+    let mut cmd = std::process::Command::new(&target);
+    cmd.args(args).env(selfupdate::UPDATED_ENV, "1");
+    // The root helper stays for the new Bindle: the password was asked once.
+    if let Some(helper) = handed {
+        cmd.env(bindle_run::client::HANDOVER_ENV, helper);
+    }
+    let err = cmd.exec();
     Err(anyhow::anyhow!("couldn't start the new Bindle ({}): {err}", target.display()))
-}
-
-/// `--check --notify`: a notification when there is work; its Update
-/// button opens the update window (or bindleup in a terminal).
-fn notify(plans: &[StagePlan]) -> Result<()> {
-    let work: Vec<String> =
-        plans.iter().filter(|p| p.runs()).map(|p| format!("{}: {}", p.stage.title(), p.summary)).collect();
-    if work.is_empty() {
-        return Ok(());
-    }
-    let summary =
-        if work.len() == 1 { "An update is ready".to_string() } else { format!("{} updates are ready", work.len()) };
-    let body = work.iter().take(4).cloned().collect::<Vec<_>>().join("\n");
-    if crate::notify::show(&summary, &body, &[("update", "Update"), ("later", "Later")])?.as_deref() == Some("update") {
-        let exe = std::env::current_exe()?;
-        let args: &[&str] =
-            if crate::gui::available().is_some() { &["upgrade", "--gui"] } else { &["in-terminal", "upgrade"] };
-        std::process::Command::new(exe).args(args).spawn()?;
-    }
-    Ok(())
 }
 
 struct Printer;

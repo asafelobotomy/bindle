@@ -66,6 +66,9 @@ pub enum Action {
     SelfUpdate { tag: String, location: Location },
     /// `uqctl setup --apps --json` as the user, reporting each file.
     UqSetup,
+    /// Apply the What's new items ticked by default (new, changed and
+    /// retired modules of this Bindle), through the run's root helper.
+    WhatsNew,
     /// snapper's "pre" snapshot of / for the whole run (the helper takes the
     /// "post" when the run ends), with snap-pac's own snapshots paused.
     RunSnapshot,
@@ -75,7 +78,11 @@ impl Action {
     /// Runs through the root helper, so the run asks for the password.
     pub fn needs_root(&self) -> bool {
         match self {
-            Action::Root(_) | Action::RootTerminal(_) | Action::UserElevated(_) | Action::RunSnapshot => true,
+            Action::Root(_)
+            | Action::RootTerminal(_)
+            | Action::UserElevated(_)
+            | Action::RunSnapshot
+            | Action::WhatsNew => true,
             Action::Releases(assets) => {
                 assets.iter().any(|r| r.kind() == Some(bindle_core::catalog::AssetKind::Package))
             }
@@ -172,7 +179,7 @@ fn user(argv: &[&str]) -> Action {
 /// now; [`after_plans`] makes them again once the upgrades ran.
 pub fn plan(p: &Probe, o: &Options) -> Vec<StagePlan> {
     let (pre, holds) = preflight(p, o);
-    let mut plans = vec![bindle(&p.bindle), news(p, o), pre];
+    let mut plans = vec![bindle(p, o), news(p, o), pre];
     plans.extend([StagePlan::new(Stage::Snapshot, Todo::Nothing, ""), mirrors(p, o)]);
     plans.push(pacman(p, o));
     plans.push(aur(p, o));
@@ -195,7 +202,7 @@ pub fn after_plans(before: &After, now: &After, updated: &[String], o: &Options,
         pacfiles(&now.pacfiles),
         orphans(&now.orphans, o),
         services(before, now, pending),
-        setup(&now.setup),
+        setup(&now.setup, pending),
         reboot(now, updated, pending),
     ];
     plans.into_iter().map(|pl| unchecked(pl, &now.unchecked)).map(|pl| turned_off(pl, o)).collect()

@@ -104,6 +104,7 @@ pub fn probe() -> Probe {
                     (Kind::Updated, "Printing (CUPS)".into()),
                     (Kind::Optional, "Tab completion".into()),
                 ],
+                ticked: vec!["Spell checking".into(), "Printing (CUPS)".into()],
                 drift: vec![],
             },
             ..Default::default()

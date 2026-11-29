@@ -135,7 +135,7 @@ fn broken_aur_packages_are_rebuilt() {
     // The window and uQ Settings rebuild too, without a terminal or a build-file review.
     let w = &after_plans(&now, &now, &[], &Options { windowed: true, ..Default::default() }, false)[0];
     assert!(matches!(&w.todo, Todo::Run(a) if a == &[Action::UserElevated(
-        ["paru", "-S", "--rebuild", "--noconfirm", "--skipreview", "--", "python-foo"].map(String::from).to_vec()
+        ["paru", "-S", "--rebuild", "--noconfirm", "--skipreview", "--useask", "--", "python-foo"].map(String::from).to_vec()
     )]));
     let check = &after_plans(&now, &now, &[], &Options::default(), true)[0];
     assert_eq!(check.summary, "1 AUR package needs a rebuild (python-foo): paru rebuilds them after the upgrade");
@@ -201,19 +201,29 @@ fn only_newly_failed_services_are_news() {
 }
 
 #[test]
-fn new_features_and_drift_are_reported_not_installed() {
-    let now = After {
-        setup: Setup {
-            known: true,
-            whats_new: vec![(bindle_core::whatsnew::Kind::New, "Spell checking".into())],
-            drift: vec!["/etc/x changed since Bindle wrote it".into()],
-        },
-        ..after()
+fn ticked_whats_new_items_are_applied_by_the_run_and_optional_ones_reported() {
+    use bindle_core::whatsnew::Kind;
+    let setup = |ticked: &[&str]| Setup {
+        known: true,
+        whats_new: vec![(Kind::New, "Spell checking".into()), (Kind::Optional, "Bash completion".into())],
+        ticked: ticked.iter().map(|s| s.to_string()).collect(),
+        drift: vec!["/etc/x changed since Bindle wrote it".into()],
     };
+    let now = After { setup: setup(&["Spell checking"]), ..after() };
+    let s = &after_plans(&now, &now, &[], &Options::default(), false)[5];
+    assert_eq!(s.todo, Todo::Run(vec![Action::WhatsNew]));
+    assert!(s.needs_root(), "the password is asked at the start for it");
+    assert!(s.ask.is_none(), "nothing is asked");
+    assert_eq!(
+        s.summary,
+        "applying 1 item from What's new; 1 optional item in What's new: pick them with `bindle whats-new`; 1 change since Bindle set it up"
+    );
+    assert_eq!(s.details[0], "new: Spell checking");
+    // Only optional items: nothing is applied without a pick.
+    let now = After { setup: setup(&[]), ..after() };
     let s = &after_plans(&now, &now, &[], &Options::default(), false)[5];
     assert_eq!(s.todo, Todo::Report);
-    assert_eq!(s.summary, "1 item in What's new: review them with `bindle whats-new`; 1 change since Bindle set it up");
-    assert_eq!(s.details[0], "new: Spell checking");
+    assert!(s.summary.starts_with("2 optional items in What's new"));
 }
 
 #[test]

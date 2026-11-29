@@ -10,6 +10,7 @@ use anyhow::{Context, Result, bail};
 
 use bindle_core::builtins::{AUR_HELPER, AUR_HELPER_COMMIT, AUR_HELPER_PKGBUILD_SHA256};
 
+use crate::aur::{Elevated, run_aur};
 use crate::sys::{shell_words, valid_name};
 
 pub(crate) fn run(argv: &[String], fake: bool, note: &mut dyn FnMut(&str)) -> Result<()> {
@@ -110,6 +111,7 @@ pub(crate) fn build_package(
     helper: &str,
     package: &str,
     unattended: bool,
+    root: Option<Elevated>,
     note: &mut dyn FnMut(&str),
 ) -> Result<Vec<String>> {
     if !valid_name(package) {
@@ -119,17 +121,19 @@ pub(crate) fn build_package(
     let dir = cache.join(package);
     fs::create_dir_all(&cache)?;
     clone_aur(package, &dir, note)?;
-    let mut cmd = Command::new(if helper == "paru" { "paru" } else { "makepkg" });
-    if helper == "paru" {
-        cmd.arg("-B");
+    let built = if helper == "paru" {
+        let mut argv: Vec<String> = vec!["paru".into(), "-B".into()];
         if unattended {
-            cmd.arg("--noconfirm");
+            argv.extend(["--noconfirm".into(), "--skipreview".into()]);
         }
-        cmd.arg(&dir);
+        argv.push(dir.to_string_lossy().into_owned());
+        run_aur(&argv, root, false, note).is_ok()
     } else {
+        let mut cmd = Command::new("makepkg");
         cmd.args(["--syncdeps", "--needed", "--noconfirm"]).current_dir(&dir);
-    }
-    if !cmd.status().with_context(|| format!("start the build of {package}"))?.success() {
+        cmd.status().with_context(|| format!("start the build of {package}"))?.success()
+    };
+    if !built {
         bail!("{package} could not be built from the AUR (its PKGBUILD: {})", dir.join("PKGBUILD").display());
     }
     let out = Command::new("makepkg").arg("--packagelist").current_dir(&dir).output()?;
@@ -195,21 +199,25 @@ pub(super) fn file_sha256(path: &Path) -> Result<String> {
     Ok(text.split_whitespace().next().unwrap_or_default().to_string())
 }
 
-/// Install AUR packages with the user's AUR helper (it asks sudo itself).
-/// Interactive runs let the helper show PKGBUILDs for review; `--yes` runs
-/// can't answer prompts, so they skip the review.
+/// Install AUR packages with the user's AUR helper; its pacman calls go
+/// through `root` when the run has a root helper. `unattended`: no build-file
+/// review and no questions.
 pub fn install_aur(
     helper: &str,
     packages: &[String],
     unattended: bool,
     fake: bool,
+    mut root: Option<Elevated>,
     note: &mut dyn FnMut(&str),
 ) -> Result<()> {
     if let Some(p) = packages.iter().find(|p| !valid_name(p)) {
         bail!("invalid package name `{p}`");
     }
     let base = aur_argv(helper, unattended);
-    let mut run_one = |argv: &[String], note: &mut dyn FnMut(&str)| run(argv, fake, note);
+    let mut run_one = |argv: &[String], note: &mut dyn FnMut(&str)| {
+        let root = root.as_mut().map(|e| Elevated { helper: &mut *e.helper, exe: e.exe });
+        run_aur(argv, root, fake, note)
+    };
     install_aur_with(&base, packages, &mut run_one, note)
 }
 
@@ -282,7 +290,7 @@ fn aur_argv(helper: &str, unattended: bool) -> Vec<String> {
     let args: &[&str] = match (helper, unattended) {
         ("yay", true) => &["yay", "-S", "--needed", "--noconfirm", "--answerdiff", "None", "--answerclean", "None"],
         ("yay", false) => &["yay", "-S", "--needed"],
-        (_, true) => &["paru", "-S", "--needed", "--noconfirm", "--skipreview"],
+        (_, true) => &["paru", "-S", "--needed", "--noconfirm", "--skipreview", "--useask"],
         (_, false) => &["paru", "-S", "--needed"],
     };
     args.iter().map(|s| s.to_string()).collect()

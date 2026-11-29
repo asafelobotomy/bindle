@@ -92,11 +92,7 @@ pub(super) fn rebuild(now: &After, updated: &[String], o: &Options, pending: boo
     }
     let mut argv = vec![helper, "-S", "--rebuild"];
     if o.yes || o.windowed {
-        argv.extend(if helper == "yay" {
-            &["--noconfirm", "--answerdiff", "None"][..]
-        } else {
-            &["--noconfirm", "--skipreview"][..]
-        });
+        argv.extend(super::pkgs::aur_quiet(helper));
     }
     argv.push("--");
     argv.extend(foreign.iter().map(String::as_str));
