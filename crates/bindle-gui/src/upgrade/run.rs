@@ -252,7 +252,7 @@ mod tests {
         assert_eq!(end.stages.iter().find(|s| s.id == "orphans").unwrap().detail, "switched off");
         assert_eq!(end.state, "done");
         assert!(end.rehearsal);
-        assert!(end.log.iter().any(|l| l == "would run as root: pacman -Syu --noconfirm"));
+        assert!(end.log.iter().any(|l| l == "would run as root: pacman -Syu --noconfirm --ask 20"));
         assert_eq!(end.reboot.as_deref(), Some("recommended: updated linux, mesa"));
         assert!(seen > 5);
     }
