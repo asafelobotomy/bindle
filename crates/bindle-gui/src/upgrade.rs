@@ -195,7 +195,7 @@ impl Upgrade {
             "stages": rows,
             "news": news,
             "work": work,
-            "newFeatures": self.probe.after.setup.whats_new.len(),
+            "newFeatures": self.probe.after.setup.whats_new.len().saturating_sub(self.probe.after.setup.ticked.len()),
             "password": run.iter().any(StagePlan::needs_root),
             "reboot": reboot,
             "restartBlocked": restart_blocked,

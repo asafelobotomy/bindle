@@ -44,14 +44,30 @@ pub(super) fn pacman(p: &Probe, o: &Options) -> StagePlan {
     pl
 }
 
-/// `pacman -Syu`: on the terminal it answers its own questions with the
-/// user; unattended it takes pacman's default answers (`--noconfirm`), and a
-/// question whose default is "no" (a conflict) fails the stage.
+/// pacman's questions whose unattended answer is "no" and that a run
+/// answers "yes" instead (`--ask`, a sum of libalpm's question types):
+/// remove a package that conflicts with one being installed (4), and leave
+/// out packages whose dependencies can't be met yet (16). pacman still
+/// refuses a removal that would break another installed package.
+pub(crate) const PACMAN_ASK: &str = "20";
+
+/// `pacman -Syu`: with `--choose` at a terminal it answers its own questions
+/// with the user; otherwise nobody is asked: `--noconfirm` takes pacman's
+/// "yes" defaults and `--ask` turns its "no" defaults into "yes".
 fn upgrade(o: &Options) -> Action {
     if o.interactive {
         Action::RootTerminal(vec!["pacman".into(), "-Syu".into()])
     } else {
-        root(&["pacman", "-Syu", "--noconfirm"])
+        root(&["pacman", "-Syu", "--noconfirm", "--ask", PACMAN_ASK])
+    }
+}
+
+/// What makes an AUR helper ask nothing: no build-file review, no pager, its
+/// questions answered, conflicts resolved through pacman's `--ask`.
+pub(crate) fn aur_quiet(helper: &str) -> &'static [&'static str] {
+    match helper {
+        "yay" => &["--noconfirm", "--answerdiff", "None", "--answerclean", "None", "--answeredit", "None", "--useask"],
+        _ => &["--noconfirm", "--skipreview", "--useask"],
     }
 }
 
@@ -79,11 +95,7 @@ pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
         return StagePlan::new(s, Todo::Report, summary).details(details);
     }
     // Nobody reviews build files in the window or an unattended run.
-    let quiet: &[&str] = match (o.yes || o.windowed, helper.as_str()) {
-        (false, _) => &[],
-        (true, "yay") => &["--noconfirm", "--answerdiff", "None", "--answerclean", "None"],
-        (true, _) => &["--noconfirm", "--skipreview"],
-    };
+    let quiet: &[&str] = if o.yes || o.windowed { aur_quiet(helper) } else { &[] };
     let actions = match &verdict.waves {
         // One run of everything, held ones left out.
         None => {
@@ -253,7 +265,8 @@ fn firmware_updates(p: &Probe, o: &Options) -> StagePlan {
             let action = if o.interactive && !o.yes {
                 Action::RootTerminal(vec!["fwupdmgr".into(), "update".into()])
             } else {
-                root(&["fwupdmgr", "update", "-y"])
+                // Never restarts by itself: the Reboot stage says when one is due.
+                root(&["fwupdmgr", "update", "-y", "--no-reboot-check"])
             };
             StagePlan::new(s, Todo::Run(vec![action]), plural(l.len(), "firmware update", "firmware updates"))
                 .details(l.clone())

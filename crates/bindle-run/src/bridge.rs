@@ -42,7 +42,13 @@ pub struct Bridge {
 impl Bridge {
     /// `exe`: the `bindle` program the shim runs.
     pub fn start(exe: &Path) -> Result<Self> {
-        let base = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).context("no XDG_RUNTIME_DIR")?;
+        // A directory only this user can create in: never a guessable path in /tmp.
+        let base = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|d| d.is_dir())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache/bindle")))
+            .context("neither XDG_RUNTIME_DIR nor HOME is set")?;
+        fs::create_dir_all(&base)?;
         let token = random_token()?;
         let dir = base.join(format!("bindle-elev-{}-{}", std::process::id(), &token[..8]));
         let _ = fs::remove_dir_all(&dir);

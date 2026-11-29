@@ -30,14 +30,21 @@ pub(super) fn services(before: &After, now: &After, pending: bool) -> StagePlan 
 }
 
 /// What's new (this Bindle compared with what earlier versions set up),
-/// and what changed since Bindle set it up. Reported only: `bindle
-/// whats-new` or the window reviews and applies.
-pub(super) fn setup(st: &Setup) -> StagePlan {
+/// and what changed since Bindle set it up. The items ticked by default are
+/// applied by the run itself, with no question; the optional ones and the
+/// drift are reported.
+pub(super) fn setup(st: &Setup, pending: bool) -> StagePlan {
     let s = Stage::Setup;
+    let optional = st.whats_new.len().saturating_sub(st.ticked.len());
     let mut parts = vec![];
-    if !st.whats_new.is_empty() {
-        let n = plural(st.whats_new.len(), "item", "items");
-        parts.push(format!("{n} in What's new: review them with `bindle whats-new`"));
+    if !st.ticked.is_empty() {
+        let n = plural(st.ticked.len(), "item", "items");
+        let verb = if pending { "applies" } else { "applying" };
+        parts.push(format!("{verb} {n} from What's new"));
+    }
+    if optional > 0 {
+        let n = plural(optional, "optional item", "optional items");
+        parts.push(format!("{n} in What's new: pick them with `bindle whats-new`"));
     }
     if !st.drift.is_empty() {
         parts.push(format!("{} since Bindle set it up", plural(st.drift.len(), "change", "changes")));
@@ -55,7 +62,8 @@ pub(super) fn setup(st: &Setup) -> StagePlan {
     };
     let mut details: Vec<String> = st.whats_new.iter().map(|(k, name)| format!("{}: {name}", word(*k))).collect();
     details.extend(st.drift.iter().cloned());
-    StagePlan::new(s, Todo::Report, parts.join("; ")).details(details)
+    let todo = if st.ticked.is_empty() { Todo::Report } else { Todo::Run(vec![Action::WhatsNew]) };
+    StagePlan::new(s, todo, parts.join("; ")).details(details)
 }
 
 pub use bindle_core::restart::needs_restart;

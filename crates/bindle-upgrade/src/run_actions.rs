@@ -53,6 +53,7 @@ impl Exec<'_> {
             }
             Action::SelfUpdate { tag, location } => self.self_update(tag, location),
             Action::UqSetup => self.uq_setup(),
+            Action::WhatsNew => self.whats_new(),
         }
     }
 
@@ -121,6 +122,28 @@ impl Exec<'_> {
             Location::Elsewhere(path) => bail!("{path} isn't a Bindle this can replace"),
         }
         self.ui.line(&format!("Bindle {tag} is installed; it goes on from here."));
+        Ok(())
+    }
+
+    /// What's new, applied through this run's root helper: the same
+    /// password, no question.
+    fn whats_new(&mut self) -> Result<()> {
+        if self.rehearsal() {
+            self.ui.line("would apply the ticked What's new items (`bindle whats-new --list` shows them)");
+            return Ok(());
+        }
+        let ui = &mut *self.ui;
+        self.session.start(&mut |l| ui.line(l))?;
+        let log = self.session.log().to_string();
+        let helper = self.session.helper().context("the root helper isn't running")?;
+        let done = crate::setup::apply(helper, &self.opts.launch, &log, &mut |l| ui.line(l))?;
+        for todo in &done.manual {
+            self.ui.line(&format!("needs a manual step: {todo}"));
+        }
+        self.ui.line(&match done.items {
+            0 => "nothing left to apply".to_string(),
+            n => format!("applied {n} What's new item(s)"),
+        });
         Ok(())
     }
 

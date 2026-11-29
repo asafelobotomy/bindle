@@ -81,17 +81,35 @@ impl BootView {
 /// and the files in /boot when the root helper could list them (/boot is
 /// often root-only).
 pub fn run(plans: Vec<StagePlan>, after: &mut Closing, opts: &RunOpts, ui: &mut dyn Ui) -> Vec<StageResult> {
+    let (results, handed) = run_handing_over(plans, after, opts, ui, false);
+    debug_assert!(handed.is_none());
+    results
+}
+
+/// [`run`]; when Bindle replaced itself and `hand_over` is set, the root
+/// helper is left running for the new Bindle and the value to give it as
+/// `bindle_run::client::HANDOVER_ENV` is returned: no second password.
+pub fn run_handing_over(
+    plans: Vec<StagePlan>,
+    after: &mut Closing,
+    opts: &RunOpts,
+    ui: &mut dyn Ui,
+    hand_over: bool,
+) -> (Vec<StageResult>, Option<String>) {
     let log = format!("/var/log/bindle/upgrade-{}.log", sys::now_id());
     let session = Session::new(log, opts.dry_run, opts.sandbox.clone(), &opts.launch);
     let mut ex = Exec { opts, ui, session, blocked: BTreeMap::new(), updated: vec![], run_snapshot: false };
     let total = Stage::ALL.len();
     let mut results: Vec<StageResult> = vec![];
     let rehearsal = opts.dry_run || opts.sandbox.is_some();
+    if !rehearsal {
+        // The Bindle this one replaced mid-run left its root helper running.
+        ex.session.adopt();
+    }
     // Ask for the password once, now, when anything this run does needs it,
-    // so the rest goes on unattended. (A run that replaces Bindle first asks
-    // in the new Bindle, which does the rest.)
-    let self_update = plans.iter().any(|p| p.stage == Stage::Bindle && p.runs());
-    if !rehearsal && !self_update && plans.iter().any(StagePlan::needs_root) {
+    // so the rest goes on unattended; the Bindle that replaces this one
+    // mid-run takes the helper over.
+    if !rehearsal && plans.iter().any(StagePlan::needs_root) {
         let ui = &mut *ex.ui;
         if let Err(e) = ex.session.start(&mut |l| ui.line(l)) {
             ex.ui.line(&format!("✗ {e:#}"));
@@ -107,8 +125,9 @@ pub fn run(plans: Vec<StagePlan>, after: &mut Closing, opts: &RunOpts, ui: &mut 
         results.push(ex.stage(plan, results.len(), total));
     }
     if relaunch(&results, rehearsal) {
+        let handed = if hand_over { ex.session.hand_over() } else { None };
         ex.session.quit();
-        return results;
+        return (results, handed);
     }
     let updated = ex.updated.clone();
     let boot = BootView { files: ex.boot_files(), ukis: ex.boot_images() };
@@ -141,7 +160,7 @@ pub fn run(plans: Vec<StagePlan>, after: &mut Closing, opts: &RunOpts, ui: &mut 
         }
     }
     ex.session.quit();
-    results
+    (results, None)
 }
 
 /// The packages a Rebuilds plan rebuilds: what follows `--` in its command.

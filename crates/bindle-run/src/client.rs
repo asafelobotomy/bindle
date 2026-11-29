@@ -3,19 +3,73 @@
 use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
 use crate::protocol::{Event, Request, VERSION};
 
 pub struct HelperClient {
-    child: Child,
-    stdin: ChildStdin,
-    stdout: BufReader<ChildStdout>,
+    proc: Proc,
+    stdin: fs::File,
+    stdout: BufReader<fs::File>,
     private_copy: Option<PathBuf>,
+    /// Taken over from the Bindle this one replaced mid-run: it may be an
+    /// older version that doesn't know every request.
+    adopted: bool,
+}
+
+/// The helper's process: started here, or by the Bindle this one replaced
+/// (the same process id, so still this process's child).
+enum Proc {
+    Child(Child),
+    Adopted(libc::pid_t),
+}
+
+impl Proc {
+    fn wait(&mut self) {
+        match self {
+            Proc::Child(c) => {
+                let _ = c.wait();
+            }
+            // SAFETY: waitpid on a pid with a null status pointer has no memory preconditions.
+            Proc::Adopted(pid) => unsafe {
+                libc::waitpid(*pid, std::ptr::null_mut(), 0);
+            },
+        }
+    }
+
+    fn pid(&self) -> libc::pid_t {
+        match self {
+            Proc::Child(c) => c.id() as libc::pid_t,
+            Proc::Adopted(pid) => *pid,
+        }
+    }
+}
+
+/// A running helper handed to the Bindle that replaces this one mid-run
+/// (`pid:stdin fd:stdout fd`), so the run asks for the password once.
+pub const HANDOVER_ENV: &str = "BINDLE_HELPER_HANDOVER";
+
+fn set_cloexec(fd: i32, on: bool) -> bool {
+    // SAFETY: fcntl on a file descriptor number; a bad one only returns an error.
+    unsafe {
+        let flags = libc::fcntl(fd, libc::F_GETFD);
+        flags >= 0
+            && libc::fcntl(fd, libc::F_SETFD, if on { flags | libc::FD_CLOEXEC } else { flags & !libc::FD_CLOEXEC })
+                == 0
+    }
+}
+
+fn is_pipe(fd: i32) -> bool {
+    // SAFETY: fstat fills a zeroed stat for a descriptor number; a bad one returns an error.
+    unsafe {
+        let mut st: libc::stat = std::mem::zeroed();
+        libc::fstat(fd, &mut st) == 0 && (st.st_mode & libc::S_IFMT) == libc::S_IFIFO
+    }
 }
 
 fn on_path(prog: &str) -> bool {
@@ -152,13 +206,13 @@ impl HelperClient {
                 }
             }));
         }
-        let stdin = child.stdin.take().context("helper stdin")?;
-        let stdout = BufReader::new(child.stdout.take().context("helper stdout")?);
-        let mut client = Self { child, stdin, stdout, private_copy };
+        let stdin = fs::File::from(OwnedFd::from(child.stdin.take().context("helper stdin")?));
+        let stdout = BufReader::new(fs::File::from(OwnedFd::from(child.stdout.take().context("helper stdout")?)));
+        let mut client = Self { proc: Proc::Child(child), stdin, stdout, private_copy, adopted: false };
         let greeting = client.next_event().map_err(|e| {
             // The pipe closed: pkexec refused or found no agent. Its message
             // arrives on stderr just before it exits.
-            let _ = client.child.wait();
+            client.proc.wait();
             if let Some(r) = reader.take() {
                 let _ = r.join(); // stderr closed with the process: read it all
             }
@@ -207,7 +261,65 @@ impl HelperClient {
 
     pub fn quit(mut self) {
         let _ = writeln!(self.stdin, "{}", serde_json::to_string(&Request::Quit).unwrap_or_default());
-        let _ = self.child.wait();
+        self.proc.wait();
+    }
+
+    /// Keep the helper running for the Bindle this process is about to
+    /// become (`exec`): the value to give it as [`HANDOVER_ENV`]. None when
+    /// the pipes can't be kept open; the helper is then told to quit.
+    pub fn hand_over(self) -> Option<String> {
+        let (i, o) = (self.stdin.as_raw_fd(), self.stdout.get_ref().as_raw_fd());
+        if !self.stdout.buffer().is_empty() || !set_cloexec(i, false) || !set_cloexec(o, false) {
+            self.quit();
+            return None;
+        }
+        let value = format!("{}:{i}:{o}", self.proc.pid());
+        // The pipes stay open across exec; nothing here may close them.
+        std::mem::forget(self);
+        Some(value)
+    }
+
+    /// The helper the Bindle before this one left running ([`HANDOVER_ENV`]),
+    /// if it answers. The variable is taken out of the environment either way.
+    pub fn adopt() -> Option<Self> {
+        let value = env::var(HANDOVER_ENV).ok()?;
+        // SAFETY: called at the start of a run, before this process starts threads that read the environment.
+        unsafe { env::remove_var(HANDOVER_ENV) };
+        let mut parts = value.split(':').map(str::parse::<i32>);
+        let (Some(Ok(pid)), Some(Ok(i)), Some(Ok(o)), None) = (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            return None;
+        };
+        // SAFETY: waitpid with WNOHANG and a null status only asks whether `pid` is a live child.
+        let alive = pid > 1 && unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) } == 0;
+        if !alive
+            || i < 3
+            || o < 3
+            || i == o
+            || !is_pipe(i)
+            || !is_pipe(o)
+            || !set_cloexec(i, true)
+            || !set_cloexec(o, true)
+        {
+            return None;
+        }
+        // SAFETY: both are open pipe ends this process inherited for this purpose and owns from here on.
+        let (stdin, stdout) = unsafe { (fs::File::from_raw_fd(i), fs::File::from_raw_fd(o)) };
+        let mut client =
+            Self { proc: Proc::Adopted(pid), stdin, stdout: BufReader::new(stdout), private_copy: None, adopted: true };
+        let line = "the run goes on with the Bindle that replaced the one that started it".to_string();
+        match client.request(&Request::Log { line }, &mut |_| {}) {
+            Ok(_) => Some(client),
+            Err(_) => {
+                client.quit();
+                None
+            }
+        }
+    }
+
+    /// Taken over from an earlier Bindle ([`HelperClient::adopt`]).
+    pub fn adopted(&self) -> bool {
+        self.adopted
     }
 }
 

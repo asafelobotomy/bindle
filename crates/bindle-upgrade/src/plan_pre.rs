@@ -4,14 +4,18 @@
 
 use super::{Action, Options, StagePlan, Todo, needs_restart, plural};
 use crate::probe::Probe;
-use crate::selfupdate::{Location, SelfState, newer};
+use crate::selfupdate::{Location, newer};
 use crate::stage::Stage;
 use crate::system::efi;
 
 const UPGRADES: [Stage; 3] = [Stage::Pacman, Stage::Aur, Stage::Releases];
 
-pub(super) fn bindle(s: &SelfState) -> StagePlan {
+pub(super) fn bindle(p: &Probe, o: &Options) -> StagePlan {
+    let s = &p.bindle;
     let st = Stage::Bindle;
+    if let Some(first) = package_first(p, o) {
+        return first;
+    }
     let tag = match &s.latest {
         _ if s.just_updated => return StagePlan::new(st, Todo::Nothing, format!("updated to {} just now", s.running)),
         None => return StagePlan::new(st, Todo::Nothing, "not checked"),
@@ -36,6 +40,37 @@ pub(super) fn bindle(s: &SelfState) -> StagePlan {
         }
         None => StagePlan::new(st, Todo::Report, out),
     }
+}
+
+/// Bindle installed as a package with a newer one on the AUR: that update
+/// goes first, and the new Bindle does the rest of the run (its modules,
+/// What's new and checks apply at once, with the same root helper). Not when
+/// its partner versions make it wait for another package.
+fn package_first(p: &Probe, o: &Options) -> Option<StagePlan> {
+    let s = &p.bindle;
+    let packaged = matches!(&s.location, Some(Location::Elsewhere(path))
+        if path.starts_with("/usr/") && !path.starts_with("/usr/local/"));
+    let helper = p.aur_helper.as_deref()?;
+    let list = p.aur.as_ref().ok()?;
+    let update = list.iter().find(|u| u.name == "bindle")?;
+    if s.just_updated || !packaged || !o.enabled(Stage::Aur) {
+        return None;
+    }
+    let verdict = crate::compat::check(&p.aur_compat, list);
+    let waits = verdict.held.iter().any(|h| h.name == "bindle")
+        || verdict.waves.as_ref().is_some_and(|w| w.first().is_none_or(|f| f.names != ["bindle"]));
+    if waits {
+        return None;
+    }
+    let mut argv = vec![helper.to_string(), "-S".into(), "--needed".into()];
+    argv.extend(super::pkgs::aur_quiet(helper).iter().map(|a| a.to_string()));
+    argv.extend(["--".to_string(), "bindle".into()]);
+    let summary =
+        format!("Bindle {} → {} from the AUR first; the new one does the rest of the run", update.old, update.new);
+    let mut pl = StagePlan::new(Stage::Bindle, Todo::Run(vec![Action::UserElevated(argv)]), summary);
+    pl.packages = vec!["bindle".into()];
+    pl.upgrades = vec![update.clone()];
+    Some(pl)
 }
 
 /// The checks, and the stages each finding holds back (with why).

@@ -67,7 +67,7 @@ to do unasked.
 | root command | root | as declared in the catalog |
 | initramfs | root | `mkinitcpio -P` |
 | AUR helper bootstrap | you, then root | `git clone` at a pinned commit + PKGBUILD checksum + `makepkg`, then `pacman -U` of root-owned copies |
-| AUR packages | you | `paru -S --needed -- …` (you review PKGBUILDs); with `--yes`: `--noconfirm --skipreview`. If that run fails, each package gets its own run (one more try each), so one that cannot build or install doesn't keep the rest out; the step still fails, naming only those |
+| AUR packages | you, pacman through the root helper | `paru -S --needed --noconfirm --skipreview --useask -- …`: no build-file review and no question (the plan named the packages and you agreed to it). paru's `sudo pacman` calls go to the apply's own root helper (`--sudo <shim>`, see [UPGRADE.md](UPGRADE.md#its-own-command-built-like-bindle-apply)), so an apply asks for the password once, whatever paru.conf names as `Sudo`. If that run fails, each package gets its own run (one more try each), so one that cannot build or install doesn't keep the rest out; the step still fails, naming only those |
 | release assets | you, then root | `curl --proto =https` + sha256 pin; packages via `pacman -U` (root-owned copies), AppImages to `~/.local/bin` |
 | user command | you | as declared |
 
@@ -127,7 +127,7 @@ builds `paru-bin` only from the AUR commit pinned in
 PKGBUILD whose sha256 differs from `AUR_HELPER_PKGBUILD_SHA256`; that PKGBUILD's
 own `sha256sums` pin the release binary. To bump: read the new PKGBUILD, then
 update both constants together. Other AUR packages go through paru/yay as you,
-which show the PKGBUILDs for review unless you passed `--yes`.
+without their build-file review: Bindle's plan is the review.
 
 ## Testing without root
 

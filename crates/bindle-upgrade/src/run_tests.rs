@@ -51,7 +51,7 @@ fn a_dry_run_prints_commands_and_reports_each_stage() {
     assert_eq!(results.len(), Stage::ALL.len());
     assert_eq!(outcome(&results, Stage::Pacman), Outcome::Done);
     assert_eq!(outcome(&results, Stage::Flatpak), Outcome::Done);
-    assert!(ui.lines.contains(&"would run as root: pacman -Syu --noconfirm".to_string()));
+    assert!(ui.lines.contains(&"would run as root: pacman -Syu --noconfirm --ask 20".to_string()));
     assert!(ui.lines.contains(&"would run: flatpak update --user -y --noninteractive".to_string()));
     assert!(ui.lines.contains(&"would run as root: flatpak update --system -y --noninteractive".to_string()));
     assert_eq!(seen, ["linux"], "the closing stages hear what was upgraded");

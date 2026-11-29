@@ -23,6 +23,7 @@ fn shown(a: &Action) -> String {
         Action::Optional { question, action, .. } => format!("{question} {}", shown(action)),
         Action::SelfUpdate { tag, .. } => format!("self-update: {tag}"),
         Action::UqSetup => "uq setup".into(),
+        Action::WhatsNew => "whats new".into(),
         Action::RunSnapshot => "run snapshot".into(),
     }
 }
@@ -39,6 +40,32 @@ fn news_item(title: &str, d: i64) -> NewsItem {
 }
 
 #[test]
+fn a_packaged_bindle_updates_from_the_aur_first_and_hands_over() {
+    use crate::selfupdate::{Location, SelfState};
+    let state = |path: &str, just_updated| SelfState {
+        running: "0.1.57".into(),
+        latest: None,
+        location: Some(Location::Elsewhere(path.into())),
+        just_updated,
+    };
+    let probe = |path: &str, just| Probe {
+        bindle: state(path, just),
+        aur_helper: Some("paru".into()),
+        aur: Ok(vec![up("bindle"), up("kyko")]),
+        ..Default::default()
+    };
+    let b = get(&plan(&probe("/usr/lib/bindle/bindle", false), &Options::default()), Stage::Bindle).clone();
+    assert_eq!(argvs(&b), ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask -- bindle"]);
+    assert!(b.needs_root() && b.ask.is_none());
+    // Not a build tree, not the Bindle that just took over, not with the AUR turned off.
+    for p in [probe("/home/me/bindle/target/debug/bindle", false), probe("/usr/bin/bindle", true)] {
+        assert!(!get(&plan(&p, &Options::default()), Stage::Bindle).runs());
+    }
+    let off = Options { skip: [Stage::Aur].into(), ..Default::default() };
+    assert!(!get(&plan(&probe("/usr/bin/bindle", false), &off), Stage::Bindle).runs());
+}
+
+#[test]
 fn an_up_to_date_system_runs_nothing() {
     let plans = plan(&Probe::default(), &Options::default());
     assert_eq!(plans.len(), Stage::ALL.len());
@@ -51,7 +78,7 @@ fn package_upgrades_are_shown_and_asked() {
     let p = Probe { pacman: Ok(vec![up("linux"), up("firefox")]), ..Default::default() };
     let plans = plan(&p, &Options::default());
     let pac = get(&plans, Stage::Pacman);
-    assert_eq!(argvs(pac), ["root: pacman -Syu --noconfirm"]);
+    assert_eq!(argvs(pac), ["root: pacman -Syu --noconfirm --ask 20"]);
     assert_eq!(pac.summary, "2 packages to upgrade");
     assert_eq!(pac.details[0], "linux 1-1 → 2-1");
     assert!(pac.ask.as_ref().unwrap().1);
@@ -166,7 +193,7 @@ fn aur_uses_the_installed_helper() {
     let p = Probe { aur_helper: Some("paru".into()), aur: Ok(vec![up("kyko-bin")]), ..Default::default() };
     assert_eq!(argvs(get(&plan(&p, &Options::default()), Stage::Aur)), ["user, pacman as root: paru -Sua"]);
     let yes = plan(&p, &Options { yes: true, ..Default::default() });
-    assert_eq!(argvs(get(&yes, Stage::Aur)), ["user, pacman as root: paru -Sua --noconfirm --skipreview"]);
+    assert_eq!(argvs(get(&yes, Stage::Aur)), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask"]);
     assert!(matches!(get(&plan(&Probe::default(), &Options::default()), Stage::Aur).todo, Todo::Skip(_)));
 }
 
@@ -174,7 +201,7 @@ fn aur_uses_the_installed_helper() {
 fn the_window_updates_the_aur_without_a_review() {
     let p = Probe { aur_helper: Some("paru".into()), aur: Ok(vec![up("kyko-bin")]), ..Default::default() };
     let aur = get(&plan(&p, &Options { windowed: true, ..Default::default() }), Stage::Aur).clone();
-    assert_eq!(argvs(&aur), ["user, pacman as root: paru -Sua --noconfirm --skipreview"]);
+    assert_eq!(argvs(&aur), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask"]);
 }
 
 #[test]
@@ -184,7 +211,7 @@ fn firmware_is_reported_unless_asked_for() {
     assert_eq!(report.todo, Todo::Report);
     assert!(report.summary.contains("--firmware"));
     let run = plan(&p, &Options { firmware: true, yes: true, ..Default::default() });
-    assert_eq!(argvs(get(&run, Stage::Firmware)), ["root: fwupdmgr update -y"]);
+    assert_eq!(argvs(get(&run, Stage::Firmware)), ["root: fwupdmgr update -y --no-reboot-check"]);
 }
 
 #[test]

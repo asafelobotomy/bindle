@@ -29,6 +29,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.58" date="2026-11-29">
+      <description><p>bindleUP applies What's new itself, asks nothing, and needs the password once for the whole run.</p></description>
+    </release>
     <release version="0.1.57" date="2026-11-29">
       <description><p>A package is only removed once its replacement has built, and uQbit keeps or always gets a torrent engine.</p></description>
     </release>

@@ -1,8 +1,9 @@
 //! Bindle's own setup, looked at again: "What's new" (modules this Bindle
 //! would add, change or retire compared with what earlier versions set up,
 //! from `bindle_run::whatsnew`), files Bindle wrote that changed since by
-//! hand, and drives in Bindle's fstab block that aren't there. Only
-//! reported: `bindle whats-new` (or the window) reviews and applies.
+//! hand, and drives in Bindle's fstab block that aren't there. bindleUP
+//! applies the What's new items ticked by default ([`apply`]); the optional
+//! ones wait for `bindle whats-new`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -17,6 +18,9 @@ pub struct Setup {
     pub known: bool,
     /// What's new: (kind, name) of each item.
     pub whats_new: Vec<(Kind, String)>,
+    /// The names of the items ticked by default: a run applies these.
+    #[serde(default)]
+    pub ticked: Vec<String>,
     /// What changed since Bindle set it up, one line each.
     pub drift: Vec<String>,
 }
@@ -67,7 +71,83 @@ pub fn look() -> Setup {
     if let Ok(p) = bindle_core::plan::resolve(&catalog, &facts, &sel, &current) {
         drift.extend(changed_files(&p.steps, &unchanged));
     }
-    Setup { known: true, whats_new: wn.items.iter().map(|i| (i.kind, i.name.clone())).collect(), drift }
+    Setup {
+        known: true,
+        whats_new: wn.items.iter().map(|i| (i.kind, i.name.clone())).collect(),
+        ticked: wn.items.iter().filter(|i| i.ticked).map(|i| i.name.clone()).collect(),
+        drift,
+    }
+}
+
+/// What applying What's new did.
+pub struct Applied {
+    /// Items applied.
+    pub items: usize,
+    /// What the user still has to do (from the steps), one line each.
+    pub manual: Vec<String>,
+}
+
+/// Apply the What's new items ticked by default, as `bindle whats-new --yes`
+/// does, through the run's own root helper (`helper`, logging to `log`): no
+/// second password and no question. The saved selection and the "seen this
+/// version" mark follow, so What's new doesn't open by itself for it again.
+pub fn apply(
+    helper: &mut bindle_run::client::HelperClient,
+    launch: &bindle_run::client::Launch,
+    log: &str,
+    line: &mut dyn FnMut(&str),
+) -> anyhow::Result<Applied> {
+    use bindle_run::{selection, whatsnew, whatsnew_state};
+    let catalog = Catalog::arch()?;
+    let facts = Facts::detect();
+    let root = Path::new("/");
+    let Some((wn, full)) = whatsnew::look(&catalog, &facts, root, false)? else {
+        return Ok(Applied { items: 0, manual: vec![] });
+    };
+    let picks = whatsnew::default_picks(&wn);
+    if picks.items.is_empty() {
+        return Ok(Applied { items: 0, manual: vec![] });
+    }
+    let plan = whatsnew::plan_choice(&catalog, &facts, root, &wn, &full, &picks)?;
+    bindle_run::present::plan_lines(&plan).iter().for_each(|l| line(l));
+    let opts = bindle_run::apply::Options { yes: true, launch: launch.clone(), ..Default::default() };
+    let mut progress = Lines { line, total: 0 };
+    let report = bindle_run::apply::run_in(&plan, &facts, &opts, &mut progress, helper, log)?;
+    if let Some((i, e)) = report.failed {
+        let undo = if report.snapshot.is_some() { "; `bindle undo` reverts what it changed" } else { "" };
+        anyhow::bail!("What's new stopped at step {}/{}: {e:#}{undo}", i + 1, report.total);
+    }
+    if let (Some((sel, _)), Some(path)) = (whatsnew::saved(), selection::default_path()) {
+        selection::save(&whatsnew::selection_after(&sel, &wn, &picks), &path)?;
+    }
+    whatsnew_state::skip_this_version()?;
+    let mut manual: Vec<String> = report.manual.iter().map(|(m, todo)| format!("{m}: {todo}")).collect();
+    if report.relogin {
+        manual.push("log out and back in for the new group memberships".into());
+    }
+    Ok(Applied { items: picks.items.len(), manual })
+}
+
+/// An apply's progress as the run's lines.
+struct Lines<'a> {
+    line: &'a mut dyn FnMut(&str),
+    total: usize,
+}
+
+impl bindle_run::apply::Progress for Lines<'_> {
+    fn snapshot(&mut self, id: &str) {
+        (self.line)(&format!("snapshot {id} saved: `bindle undo` reverts What's new"));
+    }
+    fn step(&mut self, index: usize, total: usize, step: &Step) {
+        self.total = total;
+        (self.line)(&format!("[{}/{total}] {}", index + 1, bindle_run::present::describe(step)));
+    }
+    fn output(&mut self, line: &str) {
+        (self.line)(line);
+    }
+    fn note(&mut self, line: &str) {
+        (self.line)(line);
+    }
 }
 
 #[cfg(test)]
