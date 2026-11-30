@@ -29,7 +29,9 @@ Fresh-install setup wizard for Linux (Arch first). Rust workspace; TUI-first; Ap
 Bindle sets a system up, bindleUP updates it, bindaru (its own repository) installs and removes
 single packages: `docs/FAMILY.md` is the map, and a change that moves a job updates it. Two rules
 follow from it: nothing Bindle does by itself brings back a package the user removed
-(`whatsnew::pick::removed_since`), and no store or package-search feature belongs here.
+(`whatsnew::pick::removed_since`), and no store or package-search feature belongs here. The
+helper's lock (`bindle-run` `LOCK`) is shared with bindaru's helper, and `scripts/check-family.sh`
+(the `family` workflow) checks the points where the two repositories meet: change both sides together.
 
 ## Verify
 

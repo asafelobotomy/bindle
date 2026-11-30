@@ -71,10 +71,45 @@ pub(crate) fn aur_quiet(helper: &str) -> &'static [&'static str] {
     }
 }
 
+/// No paru or yay: bindleUP builds the updates itself with makepkg, partners
+/// first where their versions ask for an order (`bindle_run::aur_native`).
+fn aur_native(p: &Probe) -> StagePlan {
+    let s = Stage::Aur;
+    let list = match &p.aur {
+        Ok(l) if l.is_empty() => return StagePlan::new(s, Todo::Nothing, "up to date"),
+        Ok(l) => l,
+        Err(e) if e == "not checked" => return no_aur_helper(),
+        Err(e) => return StagePlan::new(s, Todo::Report, format!("couldn't check the AUR ({e})")),
+    };
+    let verdict = crate::compat::check(&p.aur_compat, list);
+    let held: Vec<&str> = verdict.held.iter().map(|h| h.name.as_str()).collect();
+    let mut names: Vec<String> = verdict.waves.iter().flatten().flat_map(|w| w.names.iter().cloned()).collect();
+    let rest: Vec<String> = list.iter().map(|u| u.name.clone()).filter(|n| !names.contains(n)).collect();
+    names.extend(rest);
+    names.retain(|n| !held.contains(&n.as_str()));
+    let going: Vec<&Update> = list.iter().filter(|u| names.contains(&u.name)).collect();
+    let mut details: Vec<String> = going.iter().map(|u| format!("{} {} → {}", u.name, u.old, u.new)).collect();
+    details.extend(verdict.held.iter().map(|h| format!("held back: {}", h.reason)));
+    if names.is_empty() {
+        let n = plural(held.len(), "AUR package", "AUR packages");
+        return StagePlan::new(s, Todo::Report, format!("{n} held back until a partner is ready")).details(details);
+    }
+    let n = plural(names.len(), "AUR package", "AUR packages");
+    let summary = format!("{n} to upgrade, built here with makepkg (no paru or yay installed)");
+    let mut pl = StagePlan::new(s, Todo::Run(vec![Action::AurBuild(names.clone())]), summary).details(details);
+    pl.packages = names;
+    pl.upgrades = going.into_iter().cloned().collect();
+    pl
+}
+
+fn no_aur_helper() -> StagePlan {
+    StagePlan::new(Stage::Aur, Todo::Skip("no AUR helper".into()), "no AUR helper installed")
+}
+
 pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
     let s = Stage::Aur;
     let Some(helper) = &p.aur_helper else {
-        return StagePlan::new(s, Todo::Skip("no AUR helper".into()), "no AUR helper installed");
+        return if p.aur_native { aur_native(p) } else { no_aur_helper() };
     };
     let list = match &p.aur {
         Ok(l) if l.is_empty() => return StagePlan::new(s, Todo::Nothing, "up to date"),

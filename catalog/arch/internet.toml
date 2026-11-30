@@ -218,7 +218,11 @@ group = "Downloads"
 name = "uQbit (torrents)"
 description = "Downloads and seeds torrents with qBittorrent Enhanced Edition's engine in the background (no qBittorrent window), in a window that follows the uQ theme; opens magnet links and .torrent files, searches with qBittorrent's search plugins, and keeps torrents private (encryption, a blocklist, optional VPN-only). By asafelobotomy."
 requires = ["aur-helper"]
-packages = ["python"]
+# clamav: uQbit 0.7.0 scans finished downloads with oysterAV, or with ClamAV when oysterAV isn't
+# installed, so a scanner is always there (the oysterAV module brings the same package). Its
+# signature updater runs, as in that module: without signatures a scan can't tell anything.
+packages = ["python", "clamav"]
+enable = ["clamav-freshclam.service"]
 aur = ["qbittorrent-enhanced-nox-bin", "uqbit"]
 satisfied_by = { "qbittorrent-enhanced-nox-bin" = ["qbittorrent-enhanced-nox", "qbittorrent-nox"] }
 aur_fallback = { "qbittorrent-enhanced-nox-bin" = "qbittorrent-nox" }

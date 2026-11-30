@@ -9,9 +9,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     container: archlinux:base-devel
     steps:
       # multilib: the gaming modules use it, and Bindle enables it on the target.
@@ -81,6 +86,7 @@ jobs:
     # The desktop wizard (Qt 6 + Kirigami): clippy, tests, and every screen
     # rendered offscreen in each uQ theme fixture.
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     container: archlinux:base-devel
     steps:
       - run: pacman -Syu --noconfirm --needed rust git qt6-base qt6-declarative kirigami ttf-dejavu
@@ -113,6 +119,7 @@ jobs:
   msrv:
     # rust-version in Cargo.toml is a promise; build with exactly that toolchain.
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     container: archlinux:base-devel
     steps:
       - run: pacman -Syu --noconfirm --needed rustup git

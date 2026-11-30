@@ -1,0 +1,25 @@
+# Bindle (with bindleUP) and bindaru meet at a few fixed points: the helpers' shared lock, the
+# password policy, the launchers each opens of the other, uQ's kits, where AUR recipes come from.
+# scripts/check-family.sh compares this repository with the other one's main branch, on every
+# change here and once a week (for a change made there).
+name: family
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  agree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: asafelobotomy/bindaru
+          path: .family/bindaru
+          persist-credentials: false
+      - run: scripts/check-family.sh .family/bindaru

@@ -107,7 +107,7 @@ pub fn run(
 
 /// `-jN` for the AUR builds when neither the environment nor makepkg.conf
 /// chose: makepkg builds on one core by default.
-fn parallel_make() -> Option<String> {
+pub(crate) fn parallel_make() -> Option<String> {
     if std::env::var_os("MAKEFLAGS").is_some() {
         return None;
     }

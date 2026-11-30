@@ -21,6 +21,9 @@ pub fn gather(
     note: &mut dyn FnMut(&str),
 ) -> Probe {
     let aur_helper = ["paru", "yay"].into_iter().find(|h| on_path(h)).map(String::from);
+    // Without paru or yay, makepkg is enough to update what came from the AUR.
+    let aur_native = aur_helper.is_none() && on_path("makepkg") && on_path("git");
+    let aur_checked = aur_helper.is_some() || aur_native;
     fn off<T>() -> Listed<T> {
         Err("not checked".to_string())
     }
@@ -29,7 +32,7 @@ pub fn gather(
         (Stage::Bindle, true, "Checking for a new Bindle"),
         (Stage::News, true, "Reading the Arch news"),
         (Stage::Pacman, true, "Checking for package updates"),
-        (Stage::Aur, aur_helper.is_some(), "Checking the AUR"),
+        (Stage::Aur, aur_checked, "Checking the AUR"),
         (Stage::Flatpak, on_path("flatpak"), "Checking Flatpak"),
         (Stage::Firmware, on_path("fwupdmgr"), "Checking firmware (fwupd)"),
     ] {
@@ -45,8 +48,8 @@ pub fn gather(
         });
         let pacman = on(s, enabled(Stage::Pacman), pacman_updates);
         let helper = aur_helper.clone().unwrap_or_default();
-        let aur = on(s, has(Stage::Aur, aur_helper.is_some()), move || {
-            let list = aur_updates(&helper);
+        let aur = on(s, has(Stage::Aur, aur_checked), move || {
+            let list = if aur_native { crate::compat_probe::foreign_updates() } else { aur_updates(&helper) };
             let facts = list.as_ref().map(|l| crate::compat_probe::gather(l)).unwrap_or_default();
             (list, facts)
         });
@@ -84,6 +87,7 @@ pub fn gather(
             aur: aur_list,
             aur_compat,
             aur_helper,
+            aur_native,
             flatpak: join(flatpak),
             firmware,
             firmware_age,
