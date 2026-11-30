@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.61 — 2026-11-30
+
+The five things the audit of Bindle, bindleUP and bindaru left as they were, now addressed (with bindaru 0.1.13).
+
+- **bindleUP updates AUR packages without paru or yay.** A system with no AUR helper (put together by hand, or with AUR packages installed in bindaru, which needs none) had its AUR stage skipped, so those packages never updated. bindleUP now checks them against the AUR itself and builds the newer ones with makepkg: what a build needs comes from the repositories through the run's root helper, as dependencies the Orphans stage clears. One password, nothing new left installed. A package that needs another AUR package which isn't installed is named and left as it is.
+- **Bindle, bindleUP and bindaru never change packages at the same time.** bindaru's helper now takes the lock Bindle's helper holds. Whichever starts second stops at once and says the other is at work.
+- **uQbit's downloads always have a scanner.** uQbit 0.7.0 scans finished downloads with oysterAV, or with ClamAV when oysterAV isn't installed. The uQbit module now installs ClamAV and starts its signature updates, so the scan works whichever you chose.
+- `scripts/check-family.sh` and the `family` workflow compare the points where Bindle and bindaru meet (uQ kit versions, the lock, the password policy, the launchers each opens of the other, where AUR recipes come from) on every change and weekly. `docs/FAMILY.md` has the new sections.
+
 ## 0.1.60 — 2026-11-30
 
 From an audit of Bindle, bindleUP and bindaru as a set: each keeps to its own job, and they hand work to each other. The map is in `docs/FAMILY.md`.

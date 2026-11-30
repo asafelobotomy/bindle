@@ -55,6 +55,9 @@ pub enum Action {
     /// An AUR helper as the user, on the terminal; the pacman calls it
     /// would `sudo` go to the run's root helper (no further password).
     UserElevated(Vec<String>),
+    /// AUR packages built here with makepkg (no AUR helper installed), what
+    /// they need and the built files going through the root helper.
+    AurBuild(Vec<String>),
     /// These, one after the other (a failure stops the rest).
     Each(Vec<Action>),
     /// Download, check against the pin, install (packages through the helper).
@@ -81,6 +84,7 @@ impl Action {
             Action::Root(_)
             | Action::RootTerminal(_)
             | Action::UserElevated(_)
+            | Action::AurBuild(_)
             | Action::RunSnapshot
             | Action::WhatsNew => true,
             Action::Releases(assets) => {

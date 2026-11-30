@@ -242,3 +242,17 @@ mod in_the_plan {
         assert!(pl.details.iter().any(|d| d.contains("couldn't check partner versions (curl failed)")));
     }
 }
+
+#[test]
+fn foreign_packages_are_checked_against_the_aur_without_a_helper() {
+    use crate::compat_probe::{candidates, newer, parse_foreign};
+    let installed = parse_foreign("downgrade 11.4.0-1\nmine 1-1\nheld 1-1\nsame 2-1\n", "held\n");
+    assert_eq!(installed.len(), 3, "IgnorePkg names are left out");
+    let aur = candidates(
+        r#"{"type":"multiinfo","results":[{"Name":"downgrade","Version":"11.5.0-1"},{"Name":"same","Version":"2-1"},{"Name":"held","Version":"9-1"}]}"#,
+    )
+    .unwrap();
+    let ups = newer(&installed, &aur);
+    assert_eq!(ups.len(), 1, "only what the AUR has newer; `mine` isn't on the AUR");
+    assert_eq!((ups[0].name.as_str(), ups[0].new.as_str()), ("downgrade", "11.5.0-1"));
+}

@@ -127,3 +127,45 @@ pub fn gather(updates: &[Update]) -> Facts {
         Err(why) => Facts { problem: Some(why), ..Facts::default() },
     }
 }
+
+/// Installed foreign packages the AUR has a newer version of, without an AUR
+/// helper: `pacman -Qm` against the AUR's info API. Packages pacman.conf
+/// ignores (`IgnorePkg`) and ones the AUR doesn't have are left out.
+pub fn foreign_updates() -> Result<Vec<Update>, String> {
+    let ignored = run(&["pacman-conf", "IgnorePkg"]).unwrap_or_default();
+    let foreign = parse_foreign(&run(&["pacman", "-Qm"]).unwrap_or_default(), &ignored);
+    let mut out = Vec::new();
+    for chunk in foreign.chunks(100) {
+        let names: Vec<&str> = chunk.iter().map(|(n, _)| n.as_str()).collect();
+        let url = info_url(&names);
+        let json = run(&["curl", "-fsS", "--max-time", "20", "--proto", "=https", "--tlsv1.2", &url])
+            .map_err(|_| "the AUR didn't answer".to_string())?;
+        out.extend(newer(chunk, &candidates(&json)?));
+    }
+    Ok(out)
+}
+
+/// `name version` lines of `pacman -Qm`, without the ignored names.
+pub fn parse_foreign(qm: &str, ignored: &str) -> Vec<(String, String)> {
+    let skip: Vec<&str> = ignored.split_whitespace().collect();
+    qm.lines()
+        .filter_map(|l| l.split_once(' '))
+        .filter(|(n, _)| !skip.contains(n))
+        .map(|(n, v)| (n.to_string(), v.trim().to_string()))
+        .collect()
+}
+
+/// The installed packages whose AUR version is newer, in pacman's order.
+pub fn newer(installed: &[(String, String)], aur: &BTreeMap<String, Pkg>) -> Vec<Update> {
+    installed
+        .iter()
+        .filter_map(|(name, old)| {
+            let new = &aur.get(name)?.version;
+            (crate::vercmp::vercmp(new, old) == std::cmp::Ordering::Greater).then(|| Update {
+                name: name.clone(),
+                old: old.clone(),
+                new: new.clone(),
+            })
+        })
+        .collect()
+}

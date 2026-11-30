@@ -5,6 +5,7 @@
 
 pub mod apply;
 mod aur;
+pub mod aur_native;
 pub mod bridge;
 pub mod client;
 pub mod elevated;

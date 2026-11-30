@@ -46,6 +46,9 @@ pub struct Probe {
     /// `paru` or `yay`, when installed.
     pub aur_helper: Option<String>,
     pub aur: Listed<Update>,
+    /// No AUR helper, but makepkg: `aur` was checked against the AUR's own
+    /// list, and bindleUP builds the updates itself.
+    pub aur_native: bool,
     /// The AUR updates' partner versions (`compat`).
     pub aur_compat: crate::compat::Facts,
     /// None: Flatpak isn't installed.
@@ -123,6 +126,7 @@ impl Default for Probe {
             pacman: Ok(vec![]),
             aur_helper: None,
             aur: Ok(vec![]),
+            aur_native: false,
             aur_compat: Default::default(),
             flatpak: None,
             firmware: None,
@@ -141,7 +145,7 @@ impl Default for Probe {
 }
 
 /// Exit code, stdout, stderr; an error when it can't start.
-fn capture(argv: &[&str]) -> Result<(i32, String, String), String> {
+pub(crate) fn capture(argv: &[&str]) -> Result<(i32, String, String), String> {
     let (prog, args) = argv.split_first().ok_or("empty command")?;
     let out =
         Command::new(prog).args(args).stdin(Stdio::null()).output().map_err(|e| format!("can't run {prog}: {e}"))?;
@@ -153,7 +157,7 @@ pub fn on_path(prog: &str) -> bool {
     env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(prog).is_file()))
 }
 
-fn first_line(s: &str) -> String {
+pub(crate) fn first_line(s: &str) -> String {
     s.lines().find(|l| !l.trim().is_empty()).unwrap_or("no output").trim().to_string()
 }
 
