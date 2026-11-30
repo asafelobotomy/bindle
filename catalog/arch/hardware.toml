@@ -56,6 +56,19 @@ profiles = ["desktop", "gaming", "developer"]
 # PipeWire, WirePlumber and the portals ask RealtimeKit for realtime threads; without it every
 # session logs "RTKit error: ServiceUnknown" and audio runs at normal priority (crackles under load).
 packages = ["rtkit"]
+# xdg-desktop-portal reads RealtimeKit's limits once, when it starts. In a session that began
+# before rtkit was installed it read nothing and keeps answering 0 for the realtime time limit,
+# while its requests now reach the new rtkit and succeed: every PipeWire client (a video or music
+# player) sets a limit of 0 and is killed by the kernel the moment its audio thread turns
+# realtime. Restarting the portal makes it read the real limits. Only done while it answers 0.
+user_commands = [{ argv = ["sh", "-c", '''
+[ -n "$XDG_RUNTIME_DIR" ] || exit 0
+command -v busctl >/dev/null && systemctl --user is-active -q xdg-desktop-portal.service || exit 0
+limit=$(busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop \
+    org.freedesktop.portal.Realtime RTTimeUSecMax 2>/dev/null) || exit 0
+[ "$limit" = "x 0" ] || exit 0
+systemctl --user restart xdg-desktop-portal.service
+'''] }]
 
 [[module]]
 id = "bluetooth"
