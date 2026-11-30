@@ -120,6 +120,16 @@ function firstLine(text) {
     return lines.length > 1 ? lines[0].replace(/[\s;\\]+$/, "") + " …" : text;
 }
 
+/// "You removed vlc and mpv since (in bindaru or with pacman). Bindle leaves them out.", "" for none.
+function removedLine(names) {
+    const n = Array.isArray(names) ? names.filter(x => typeof x === "string") : [];
+    if (n.length === 0)
+        return "";
+    const shown = n.slice(0, 6);
+    const what = n.length > 6 ? shown.join(", ") + " and " + (n.length - 6) + " more" : (shown.length === 1 ? shown[0] : shown.slice(0, -1).join(", ") + " and " + shown[shown.length - 1]);
+    return "You removed " + what + " since (in bindaru or with pacman). Bindle leaves " + (n.length === 1 ? "it" : "them") + " out.";
+}
+
 /// What the missing steps amount to: [{kind, label, detail}], `detail` the first names of its items.
 function groupsOf(v) {
     if (!Array.isArray(v))
@@ -131,12 +141,13 @@ function groupsOf(v) {
     });
 }
 
-/// `bindle status --json` as {has, profile, lastApplied, with, without, missing, groups, error, problem}.
+/// `bindle status --json` as {has, profile, lastApplied, with, without, missing, groups, removed, error,
+/// problem}. `removed`: what Bindle installed that the person took off since (not a missing piece).
 function setupView(result) {
     const p = problemOf(result, "this system's setup");
     if (p === null)
         return null;
-    const none = { has: false, profile: "", lastApplied: 0, with: [], without: [], missing: [], groups: [], error: "", problem: p };
+    const none = { has: false, profile: "", lastApplied: 0, with: [], without: [], missing: [], groups: [], removed: [], error: "", problem: p };
     const o = result && result.output;
     if (p !== "" || !o || typeof o !== "object")
         return p !== "" ? none : Object.assign(none, { problem: "bindle gave a status this page doesn't understand." });
@@ -148,6 +159,7 @@ function setupView(result) {
         with: list(o.with),
         without: list(o.without),
         missing: list(o.missing).map(firstLine),
+        removed: list(o.removed),
         groups: groupsOf(o.groups),
         error: str(o.error, "", MESSAGE_LIMIT),
         problem: ""

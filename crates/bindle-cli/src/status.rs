@@ -2,10 +2,12 @@
 //! what of it isn't in place any more. uQ Settings' "Re-run setup" page reads
 //! the JSON form (`uq/pages/bindle/`).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use anyhow::Result;
+use bindle_core::whatsnew::pick;
 use bindle_core::{Catalog, Facts, Selection, Step, plan};
 use bindle_run::selection;
 use serde::Serialize;
@@ -27,6 +29,9 @@ pub struct Status {
     pub missing: Vec<String>,
     /// The same steps grouped by what they do, for a page that shows a summary first.
     pub groups: Vec<Group>,
+    /// Packages Bindle installed that you removed since (with bindaru or pacman): not
+    /// missing pieces, though applying the selection again would install them again.
+    pub removed: Vec<String>,
     /// The saved selection couldn't be read or planned.
     pub error: Option<String>,
 }
@@ -147,6 +152,7 @@ pub fn collect(
     facts: &Facts,
     path: Option<PathBuf>,
     current: &dyn Fn(&str) -> Option<String>,
+    removed: &BTreeSet<String>,
 ) -> Status {
     let mut st = Status {
         selection: None,
@@ -156,6 +162,7 @@ pub fn collect(
         last_applied: None,
         missing: vec![],
         groups: vec![],
+        removed: vec![],
         error: None,
     };
     let Some(path) = path else { return st };
@@ -179,7 +186,10 @@ pub fn collect(
     let sel = Selection { replace_conflicts: true, ..sel };
     match plan::resolve(catalog, facts, &sel, current) {
         Ok(p) => {
-            let steps: Vec<Step> = p.steps.into_iter().filter(|s| !runs_every_time(catalog, s)).collect();
+            let back: BTreeSet<String> = pick::installs(&p.steps).intersection(removed).cloned().collect();
+            st.removed = pick::names(&back);
+            let steps: Vec<Step> =
+                pick::filter_steps(p.steps, &back).into_iter().filter(|s| !runs_every_time(catalog, s)).collect();
             st.missing = steps.iter().map(print::describe).collect();
             st.groups = group_steps(catalog, &steps);
         }
@@ -189,7 +199,9 @@ pub fn collect(
 }
 
 pub fn run(catalog: &Catalog, facts: &Facts, json: bool, system: &Path) -> Result<()> {
-    let st = collect(catalog, facts, saved(system), &|p| std::fs::read_to_string(p).ok());
+    let record = bindle_run::whatsnew::record(Path::new("/"));
+    let removed = bindle_run::whatsnew::removed_by_user(&record, facts);
+    let st = collect(catalog, facts, saved(system), &|p| std::fs::read_to_string(p).ok(), &removed);
     if json {
         println!("{}", serde_json::to_string_pretty(&st)?);
         return Ok(());
@@ -221,6 +233,10 @@ fn text(st: &Status) -> Vec<String> {
         }
         out.push("`bindle status --json` lists every step.".into());
     }
+    if !st.removed.is_empty() {
+        out.push(format!("You removed since: {}.", st.removed.join(", ")));
+        out.push("  Bindle leaves them out; applying your setup again would install them again.".into());
+    }
     out
 }
 
@@ -231,7 +247,7 @@ mod tests {
     #[test]
     fn nothing_saved_is_not_an_error() {
         let catalog = Catalog::arch().unwrap();
-        let st = collect(&catalog, &Facts::default(), None, &|_| None);
+        let st = collect(&catalog, &Facts::default(), None, &|_| None, &BTreeSet::new());
         assert_eq!(st.selection, None);
         assert!(st.missing.is_empty() && st.error.is_none());
     }
@@ -259,7 +275,7 @@ mod tests {
         let path = dir.join("selection.toml");
         std::fs::write(&path, "profile = \"minimal\"\nwith = [\"fstrim\"]\n").unwrap();
         let catalog = Catalog::arch().unwrap();
-        let st = collect(&catalog, &Facts::default(), Some(path.clone()), &|_| None);
+        let st = collect(&catalog, &Facts::default(), Some(path.clone()), &|_| None, &BTreeSet::new());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(st.profile.as_deref(), Some("minimal"));
         assert_eq!(st.with, ["fstrim"]);
@@ -290,6 +306,7 @@ mod tests {
                     items: vec!["A friendlier terminal shell".into()],
                 },
             ],
+            removed: vec![],
             error: None,
         };
         let out = text(&st);
@@ -308,12 +325,32 @@ mod tests {
     }
 
     #[test]
+    fn what_you_removed_since_is_not_a_missing_piece() {
+        let dir = std::env::temp_dir().join(format!("bindle-status-removed-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("selection.toml");
+        std::fs::write(&path, "profile = \"minimal\"\nwith = [\"gimp\"]\n").unwrap();
+        let catalog = Catalog::arch().unwrap();
+        let all = collect(&catalog, &Facts::default(), Some(path.clone()), &|_| None, &BTreeSet::new());
+        assert!(all.groups.iter().any(|g| g.kind == "packages" && g.items.contains(&"gimp".to_string())));
+        let removed: BTreeSet<String> = ["package:gimp".to_string(), "package:not-planned".to_string()].into();
+        let st = collect(&catalog, &Facts::default(), Some(path), &|_| None, &removed);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(st.removed, ["gimp"], "only what applying again would bring back");
+        assert!(st.groups.iter().all(|g| !g.items.contains(&"gimp".to_string())));
+        assert!(st.missing.iter().all(|l| !l.split_whitespace().any(|w| w == "gimp")), "{:?}", st.missing);
+        let lines = text(&Status { missing: vec![], groups: vec![], ..st });
+        assert_eq!(lines[2], "Everything it set up is still in place.");
+        assert_eq!(lines[3], "You removed since: gimp.");
+    }
+
+    #[test]
     fn a_broken_selection_is_reported() {
         let dir = std::env::temp_dir().join(format!("bindle-status-bad-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("selection.toml");
         std::fs::write(&path, "profile = \"no-such-profile\"\n").unwrap();
-        let st = collect(&Catalog::arch().unwrap(), &Facts::default(), Some(path), &|_| None);
+        let st = collect(&Catalog::arch().unwrap(), &Facts::default(), Some(path), &|_| None, &BTreeSet::new());
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(st.error.as_deref().is_some_and(|e| e.contains("no-such-profile")));
     }

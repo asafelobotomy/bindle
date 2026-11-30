@@ -146,6 +146,14 @@ ColumnLayout {
             }
         }
         UqLabel {
+            objectName: "removed-by-you"
+            visible: tab.ready && tab.view.error === "" && tab.view.removed.length > 0
+            text: tab.ready ? Logic.removedLine(tab.view.removed) : ""
+            opacity: 0.7
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        UqLabel {
             visible: tab.ready && tab.view.missing.length > 0
             text: "Pick apps again and finish in Bindle's window to put them back."
             opacity: 0.7

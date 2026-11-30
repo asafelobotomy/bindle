@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.60 — 2026-11-30
+
+From an audit of Bindle, bindleUP and bindaru as a set: each keeps to its own job, and they hand work to each other. The map is in `docs/FAMILY.md`.
+
+- **What you remove stays removed.** A package Bindle installed that you later took off, in bindaru or with pacman, was reported as a missing piece, and came back by itself the next time bindleUP applied a change to its module. Bindle now treats it as your choice: `bindle status` and Settings › Bindle list it under "You removed", and What's new leaves it out and says so. Applying your setup again by hand still installs it.
+- **bindleUP is in the app menu.** The updater had a bar icon, a notification and a command, but no launcher of its own. "bindleUP" now opens the update window (or bindleup in a terminal where the window can't start), and bindaru's "Open bindleUP" uses it from uQ Settings.
+
 ## 0.1.59 — 2026-11-30
 
 - **Video and music players no longer close the moment sound starts after Bindle installs RealtimeKit.** Since 0.1.54 Bindle (and so bindleUP) installs rtkit on systems that lacked it. The desktop portal reads RealtimeKit's limits once, when it starts, and in a session that began before rtkit was there it kept telling apps the realtime time limit is 0. Every app that plays sound through PipeWire itself (reelo, mpv) set that limit and was killed by the kernel as soon as its audio thread went realtime: the window closed about a second after opening, with nothing in the log but `status=9/KILL`. The RealtimeKit module now restarts the portal when it answers 0, so the fix needs no logout. If this is happening to you now, logging out and in (or `systemctl --user restart xdg-desktop-portal`) also ends it.

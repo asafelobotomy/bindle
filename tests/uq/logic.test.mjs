@@ -136,6 +136,13 @@ test("setupView reads the status and refuses what it can't trust", () => {
   assert.equal(g.groups.length, 1);
   assert.equal(g.groups[0].detail, "p0, p1, p2, p3, p4, p5, p6, p7 and 4 more");
   assert.deepEqual(L.setupView({ code: 0, output: { selection: "/x", missing: [] } }).groups, []);
+  // What the person removed since (bindaru, pacman) is said once, apart from the missing pieces.
+  assert.deepEqual(L.setupView({ code: 0, output: { selection: "/x", missing: [] } }).removed, []);
+  assert.deepEqual(L.setupView({ code: 0, output: { selection: "/x", missing: [], removed: ["vlc", 4, "mpv"] } }).removed, ["vlc", "mpv"]);
+  assert.equal(L.removedLine([]), "");
+  assert.equal(L.removedLine(["vlc"]), "You removed vlc since (in bindaru or with pacman). Bindle leaves it out.");
+  assert.equal(L.removedLine(["vlc", "mpv", "gimp"]), "You removed vlc, mpv and gimp since (in bindaru or with pacman). Bindle leaves them out.");
+  assert.match(L.removedLine(["a", "b", "c", "d", "e", "f", "g", "h"]), /^You removed a, b, c, d, e, f and 2 more since/);
   assert.equal(L.setupView({ code: 0, output: { selection: null, profile: null, with: [], without: [], missing: [] } }).has, false);
   assert.match(L.setupView({ error: "boom" }).problem, /^Couldn't read this system's setup: boom$/);
   assert.match(L.setupView({ code: 0, output: "text" }).problem, /doesn't understand/);

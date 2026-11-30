@@ -63,6 +63,19 @@ Icon=bindle
 Terminal=false
 Categories=System;
 DESKTOP
+  # bindleUP in the app menu: the update window, or bindleup in a terminal where it can't start.
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/bindleup.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=bindleUP
+GenericName=System update
+Comment=Update the whole system in one run
+Exec=bindleup --gui --detach
+Icon=bindle
+Terminal=false
+Categories=System;
+Keywords=update;upgrade;pacman;aur;flatpak;firmware;
+DESKTOP
   install -Dm644 -t "$pkgdir/usr/share/metainfo" packaging/io.github.asafelobotomy.bindle.metainfo.xml
   install -Dm644 branding/bindle.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/bindle.svg"
   local png n

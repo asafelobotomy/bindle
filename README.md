@@ -29,7 +29,7 @@ The AppImage, for an existing install, is on the
 
 ## Status
 
-**Status:** 0.1.59, hardening (Phase 1.5). The live-ISO installer, detection,
+**Status:** 0.1.60, hardening (Phase 1.5). The live-ISO installer, detection,
 planning, apply (with snapshots and undo), first-login autostart, the desktop
 window, bindo, bindleup and What's new work. Installs and applies are
 verified in VMs for every archinstall desktop through `bindle iso`
@@ -76,6 +76,7 @@ without it, run `./Bindle-*.AppImage --appimage-extract-and-run`.
 - [The desktop window](docs/GUI.md)
 - [bindo: recipes](docs/BINDO.md)
 - [bindleup: updating everything](docs/UPGRADE.md)
+- [Bindle, bindleUP and bindaru: who does what](docs/FAMILY.md)
 - [What's new after upgrading Bindle](docs/UPGRADE-PATH.md)
 - [End-to-end VM test](docs/VM-TEST.md)
 - [Catalog format](docs/CATALOG.md)
