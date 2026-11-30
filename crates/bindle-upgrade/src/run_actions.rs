@@ -37,6 +37,10 @@ impl Exec<'_> {
                 let ui = &mut *self.ui;
                 self.session.user_elevated(argv, self.opts.tty.as_deref(), &mut |l| ui.line(l))
             }
+            Action::AurBuild(names) => {
+                let ui = &mut *self.ui;
+                bindle_run::aur_native::update(&mut self.session, names, self.opts.tty.is_some(), &mut |l| ui.line(l))
+            }
             Action::Each(actions) => actions.iter().try_for_each(|a| self.action(a)),
             Action::Releases(assets) => {
                 let fake = self.rehearsal();

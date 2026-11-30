@@ -38,7 +38,16 @@ none does another's. This page is the map; change it when a job moves.
 - **bindleUP clears up after bindaru.** What an AUR build needed is
   installed as a dependency, so bindleUP's Orphans stage removes it. AUR
   packages installed in bindaru are updated by bindleUP's AUR stage like
-  any other (this needs paru or yay: Bindle's AUR helper module).
+  any other: with paru or yay when one is installed, and by bindleUP itself
+  with makepkg when none is (bindaru needs no helper, so its packages must
+  not depend on one to stay current).
+- **One of them changes packages at a time.** Each has its own root helper
+  and its own password prompt, once per run: merging them would tie two
+  repositories' releases together. What they share is the lock.
+  Bindle's helper holds `/var/lib/bindle/lock` for an apply, an undo or a
+  whole bindleUP run; bindaru's helper takes the same lock for an install
+  or removal. Whichever starts second stops at once and says the other is
+  at work, instead of meeting pacman's database lock halfway through.
 - **Bindle respects what you removed.** A package Bindle installed that is
   gone was removed by you, in bindaru or with pacman. `bindle status` and
   Settings › Bindle list it under "You removed", not as a missing piece,
@@ -52,9 +61,40 @@ none does another's. This page is the map; change it when a job moves.
   bindaru keeps multilib on while packages from it are installed, and
   restores its `Include` line if a `bindle undo` took pacman.conf back to
   before it.
+- **bindaru doesn't take the family apart by accident.** It refuses to
+  remove `base` or the only kernel. Removing `uq`, `bindle` or `bindaru`
+  is allowed, and the confirmation says first what goes with it (the
+  desktop; bindleUP, so no more updates; the store itself). With Bindle
+  gone, bindaru's messages name `pacman -Syu` where they named bindleUP.
 - **Each opens the others, never copies them.** Settings › Bindle has "Open
   bindaru"; bindaru's sidebar and failures have "Open bindleUP"; the bar
   icon and the update notification open bindleUP.
+
+## Building from the AUR
+
+Two engines, on purpose: Bindle's setups and bindleUP use paru (or yay),
+which resolves AUR-on-AUR dependencies and whole update runs; bindaru
+builds one reviewed recipe with makepkg. Where they do the same thing
+they do it the same way:
+
+| | Bindle, bindleUP | bindaru |
+|---|---|---|
+| Recipe from | the AUR, again, then Arch's GitHub copy of it | the same, in the same order |
+| Builds as | you, never root | you, never root |
+| What the build needs | paru's pacman calls through the root helper; with no AUR helper, `pacman -S --needed --asdeps` through it | `pacman -S --needed --asdeps` through its helper |
+| Installs | root-owned copies with `pacman -U` | root-owned copies with `pacman -U` |
+| `-debug` splits | left out | left out |
+| Cores | `-jN` unless makepkg.conf or the environment chose | the same |
+| Review | none (hands-off by choice) | always, before anything is installed |
+| Replacing a package | builds first, removes after | not its job |
+
+## Kept in step
+
+`scripts/check-family.sh` (the same file in both repositories, run by the
+`family` workflow on every change and weekly) compares a checkout of each:
+the uQ kit versions both vendor, the lock path, the polkit defaults
+(`auth_admin`, never `_keep`), the launcher ids each opens of the other, and
+the AUR sources.
 
 ## Shared pieces
 

@@ -18,6 +18,7 @@ fn shown(a: &Action) -> String {
         Action::RootTerminal(v) => format!("root on the terminal: {}", v.join(" ")),
         Action::User(v) => format!("user: {}", v.join(" ")),
         Action::UserElevated(v) => format!("user, pacman as root: {}", v.join(" ")),
+        Action::AurBuild(v) => format!("makepkg here: {}", v.join(" ")),
         Action::Each(v) => v.iter().map(shown).collect::<Vec<_>>().join(" + "),
         Action::Releases(r) => format!("releases: {}", r.len()),
         Action::Optional { question, action, .. } => format!("{question} {}", shown(action)),
@@ -195,6 +196,17 @@ fn aur_uses_the_installed_helper() {
     let yes = plan(&p, &Options { yes: true, ..Default::default() });
     assert_eq!(argvs(get(&yes, Stage::Aur)), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask"]);
     assert!(matches!(get(&plan(&Probe::default(), &Options::default()), Stage::Aur).todo, Todo::Skip(_)));
+}
+
+#[test]
+fn without_a_helper_bindleup_builds_aur_updates_itself() {
+    let p = Probe { aur_native: true, aur: Ok(vec![up("kyko-bin"), up("uqbit")]), ..Default::default() };
+    let aur = get(&plan(&p, &Options::default()), Stage::Aur).clone();
+    assert_eq!(argvs(&aur), ["makepkg here: kyko-bin uqbit"]);
+    assert!(aur.needs_root(), "what they need and the built files go through the helper");
+    assert_eq!(aur.summary, "2 AUR packages to upgrade, built here with makepkg (no paru or yay installed)");
+    let none = Probe { aur_native: true, ..Default::default() };
+    assert!(matches!(get(&plan(&none, &Options::default()), Stage::Aur).todo, Todo::Nothing));
 }
 
 #[test]

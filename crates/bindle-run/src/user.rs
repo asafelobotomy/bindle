@@ -96,7 +96,7 @@ pub fn build_aur(package: &str, fake: bool, note: &mut dyn FnMut(&str)) -> Resul
     Ok(files)
 }
 
-fn aur_cache() -> Result<PathBuf> {
+pub(crate) fn aur_cache() -> Result<PathBuf> {
     Ok(env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
@@ -136,7 +136,12 @@ pub(crate) fn build_package(
     if !built {
         bail!("{package} could not be built from the AUR (its PKGBUILD: {})", dir.join("PKGBUILD").display());
     }
-    let out = Command::new("makepkg").arg("--packagelist").current_dir(&dir).output()?;
+    built_files(package, &dir)
+}
+
+/// The package files `makepkg` built in `dir`, without `-debug` splits.
+pub(crate) fn built_files(package: &str, dir: &Path) -> Result<Vec<String>> {
+    let out = Command::new("makepkg").arg("--packagelist").current_dir(dir).output()?;
     let files = package_files(&String::from_utf8_lossy(&out.stdout), package);
     if files.is_empty() {
         bail!("the build of {package} produced no package");
@@ -160,7 +165,7 @@ fn aur_sources(package: &str) -> Vec<Vec<String>> {
 }
 
 /// Clone with retries: the AUR often drops connections when it is busy.
-fn clone_aur(package: &str, dir: &Path, note: &mut dyn FnMut(&str)) -> Result<()> {
+pub(crate) fn clone_aur(package: &str, dir: &Path, note: &mut dyn FnMut(&str)) -> Result<()> {
     let sources = aur_sources(package);
     let mut last = None;
     for (i, src) in sources.iter().enumerate() {

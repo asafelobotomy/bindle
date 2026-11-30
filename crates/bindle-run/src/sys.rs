@@ -163,7 +163,10 @@ pub fn lock_exclusive(path: &Path) -> Result<fs::File> {
         .with_context(|| format!("open {}", path.display()))?;
     // SAFETY: flock on a file descriptor we own; no memory is passed.
     if unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&file), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        bail!("another Bindle apply or undo is running (lock {})", path.display());
+        bail!(
+            "Bindle, bindleUP or bindaru is already changing the system; try again when it has finished (lock {})",
+            path.display()
+        );
     }
     Ok(file)
 }
