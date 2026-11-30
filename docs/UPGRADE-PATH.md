@@ -30,6 +30,13 @@ never has to be run by hand after an update. Only the optional items stay
 for `bindle whats-new` (or the update window's What's new button), where
 you pick them.
 
+**What you removed stays out.** A package an earlier apply installed that is
+gone now was removed by you (in bindaru, or with pacman). When its module
+changes, the plan installs the module's new parts and leaves that package
+out, with a note saying so (`bindle_core::whatsnew::pick::removed_since`).
+`bindle status` lists such packages under "You removed" instead of counting
+them as missing.
+
 ## Release notes popup
 
 Separate from the per-item review above: a short "What's new in Bindle

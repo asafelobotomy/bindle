@@ -24,6 +24,13 @@ Fresh-install setup wizard for Linux (Arch first). Rust workspace; TUI-first; Ap
 | `uq/pages/bindle`, `tests/uq` | uQ Settings' Bindle page (QML + `logic.js`, `uq_api = 3`); every file must be listed in `crates/bindle-cli/src/firstlogin/uq_page.rs` (a test checks). QML tests: `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/uq/stub -input tests/uq/tst_page.qml`; logic: `node --test 'tests/uq/*.test.mjs'` |
 | `docs/` | DESIGN (why), CATALOG (schema), ROADMAP, ISO, GUI (bindle-gui, the update window, uQ integration), ARCHINSTALL (detection, first login, welcome apps), APPLY, DRIVES (fstab, mounting other drives), BINDO (recipes), UPGRADE (bindleup), UPGRADE-PATH (What's new after upgrading Bindle), RECOVERY (Roll back, Rebase, Factory Restore), VM-TEST |
 
+## Family
+
+Bindle sets a system up, bindleUP updates it, bindaru (its own repository) installs and removes
+single packages: `docs/FAMILY.md` is the map, and a change that moves a job updates it. Two rules
+follow from it: nothing Bindle does by itself brings back a package the user removed
+(`whatsnew::pick::removed_since`), and no store or package-search feature belongs here.
+
 ## Verify
 
 ```bash

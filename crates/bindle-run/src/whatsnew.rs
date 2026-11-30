@@ -55,6 +55,16 @@ pub fn look(catalog: &Catalog, facts: &Facts, root: &Path, all: bool) -> Result<
     Ok(Some((wn, full)))
 }
 
+/// Packages Bindle installed here that the user removed since (`package:x`
+/// and `aur:x` keys): see `pick::removed_since`.
+pub fn removed_by_user(record: &Record, facts: &Facts) -> BTreeSet<String> {
+    pick::removed_since(record, &|p| facts.has_package(p))
+}
+
+fn them(n: usize) -> &'static str {
+    if n == 1 { "it" } else { "them" }
+}
+
 /// What the user picked: whole items, and single changes left out of them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Picks {
@@ -110,6 +120,15 @@ pub fn plan_choice(
         plan::resolve(catalog, facts, &sel, &current(root))?
     };
     let rec = record(root);
+    // What the user removed since (bindaru, pacman) stays away: an updated
+    // module brings its new parts, not the app they took off.
+    let removed = removed_by_user(&rec, facts);
+    let back: BTreeSet<String> = pick::installs(&p.steps).intersection(&removed).cloned().collect();
+    if !back.is_empty() {
+        p.steps = pick::filter_steps(std::mem::take(&mut p.steps), &back);
+        let note = format!("left out, since you removed {}: {}", them(back.len()), pick::names(&back).join(", "));
+        p.notes.push(("Your setup".into(), note));
+    }
     // Changes left out: their steps go, and the record keeps the old value.
     let left: BTreeSet<String> =
         picks.left_out.iter().filter(|(id, _)| picked.contains(id)).map(|(_, k)| k.clone()).collect();
@@ -222,5 +241,29 @@ mod tests {
             Picks { items: ["bash-completion", "earlyoom", "printing"].map(String::from).into(), ..Default::default() };
         let after = selection_after(&sel, &wn, &picks);
         assert_eq!(after.include, ["bash-completion"]);
+    }
+
+    #[test]
+    fn an_updated_module_does_not_bring_back_what_the_user_removed() {
+        let root = crate::sys::test_dir("whatsnew-removed");
+        // Bindle installed cups for Printing; the user removed it since (nothing is installed here).
+        apply(&root, "printing", &[("printing", &["cups"])], &[], "0.1.0");
+        let catalog = Catalog::arch().unwrap();
+        let facts = Facts { distro_id: "arch".into(), user: "tester".into(), ..Default::default() };
+        let item = whatsnew::Item {
+            id: "printing".into(),
+            name: "Printing".into(),
+            kind: Kind::Updated,
+            why: String::new(),
+            ticked: true,
+            changes: vec![],
+        };
+        let wn = WhatsNew { items: vec![item], ..Default::default() };
+        let picks = default_picks(&wn);
+        let p = plan_choice(&catalog, &facts, &root, &wn, &Plan::default(), &picks).unwrap();
+        let installs = pick::names(&pick::installs(&p.steps));
+        assert!(!installs.contains(&"cups".to_string()), "{installs:?}");
+        assert!(!installs.is_empty(), "what the module gained since still comes");
+        assert!(p.notes.iter().any(|(_, n)| n == "left out, since you removed it: cups"), "{:?}", p.notes);
     }
 }

@@ -44,6 +44,41 @@ pub fn revert(new: &Content, old: Option<&Content>, left_out: &BTreeSet<String>)
     c
 }
 
+/// Packages earlier applies installed here that are gone now, as `package:x`
+/// and `aur:x` keys ([`filter_steps`] takes them): the user removed them
+/// since, with bindaru or pacman. Bindle did install them (a record is kept
+/// only for an apply that completed), so their absence is a choice, not a
+/// missing piece, and nothing Bindle does by itself brings them back.
+pub fn removed_since(record: &super::Record, installed: &dyn Fn(&str) -> bool) -> BTreeSet<String> {
+    let gone = |kind: &'static str, list: &'_ [String]| -> Vec<String> {
+        list.iter().filter(|p| !installed(p)).map(|p| format!("{kind}:{p}")).collect()
+    };
+    record.modules.values().flat_map(|c| [gone("package", &c.packages), gone("aur", &c.aur)]).flatten().collect()
+}
+
+/// The package names in [`removed_since`]'s keys, sorted.
+pub fn names(keys: &BTreeSet<String>) -> Vec<String> {
+    let mut v: Vec<String> = keys.iter().filter_map(|k| split(k)).map(|(_, p)| p.to_string()).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// The packages `steps` would install, as [`removed_since`]'s keys.
+pub fn installs(steps: &[Step]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for s in steps {
+        match s {
+            Step::InstallPackages { packages } => out.extend(packages.iter().map(|p| format!("package:{p}"))),
+            Step::InstallAur { packages } | Step::ReplaceWithAur { packages, .. } => {
+                out.extend(packages.iter().map(|p| format!("aur:{p}")))
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 /// The plan's steps without the left-out packages, files and units.
 pub fn filter_steps(steps: Vec<Step>, left_out: &BTreeSet<String>) -> Vec<Step> {
     let has = |kind: &str, v: &str| left_out.contains(&format!("{kind}:{v}"));
@@ -117,5 +152,36 @@ mod tests {
         assert_eq!(out.len(), 2);
         assert_eq!(out[0], Step::InstallPackages { packages: vec!["cups".into()] });
         assert!(matches!(&out[1], Step::WriteFile { file, .. } if file.path == "/etc/b"));
+    }
+
+    #[test]
+    fn packages_bindle_installed_that_are_gone_were_removed_by_the_user() {
+        let content = |p: &[&str], a: &[&str]| Content {
+            packages: p.iter().map(|s| s.to_string()).collect(),
+            aur: a.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        let record = crate::whatsnew::Record {
+            modules: [
+                ("media".to_string(), content(&["vlc", "mpv"], &[])),
+                ("store".to_string(), content(&[], &["bindaru", "hauler"])),
+            ]
+            .into(),
+            ..Default::default()
+        };
+        let removed = removed_since(&record, &|p| p == "mpv" || p == "bindaru");
+        assert_eq!(removed, keys(&["aur:hauler", "package:vlc"]));
+        assert_eq!(names(&removed), ["hauler", "vlc"]);
+        // Only what the plan would bring back is worth saying.
+        let steps = vec![
+            Step::InstallPackages { packages: vec!["vlc".into(), "gimp".into()] },
+            Step::InstallAur { packages: vec!["hauler".into()] },
+        ];
+        assert_eq!(installs(&steps), keys(&["aur:hauler", "package:gimp", "package:vlc"]));
+        assert_eq!(
+            filter_steps(steps, &removed),
+            [Step::InstallPackages { packages: vec!["gimp".into()] }],
+            "never installed by Bindle (gimp) is a missing piece; removed ones stay away"
+        );
     }
 }
