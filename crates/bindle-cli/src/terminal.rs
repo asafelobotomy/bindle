@@ -61,7 +61,7 @@ fn preferred() -> Vec<&'static str> {
 }
 
 fn on_path(prog: &str) -> bool {
-    env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(prog).is_file()))
+    bindle_core::uq_fs::on_path(prog)
 }
 
 pub fn spawn(argv: &[String]) -> Result<()> {
