@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.59 — 2026-11-30
+
+- **Video and music players no longer close the moment sound starts after Bindle installs RealtimeKit.** Since 0.1.54 Bindle (and so bindleUP) installs rtkit on systems that lacked it. The desktop portal reads RealtimeKit's limits once, when it starts, and in a session that began before rtkit was there it kept telling apps the realtime time limit is 0. Every app that plays sound through PipeWire itself (reelo, mpv) set that limit and was killed by the kernel as soon as its audio thread went realtime: the window closed about a second after opening, with nothing in the log but `status=9/KILL`. The RealtimeKit module now restarts the portal when it answers 0, so the fix needs no logout. If this is happening to you now, logging out and in (or `systemctl --user restart xdg-desktop-portal`) also ends it.
+
 ## 0.1.58 — 2026-11-29
 
 - **bindleUP applies What's new itself.** `bindle whats-new` no longer has to be run after an update: the run's last stage applies the new and changed modules of this Bindle (what `bindle whats-new --yes` applies), with a Bindle snapshot first so `bindle undo` reverts it. Only optional extras are left for `bindle whats-new`, where you pick them.

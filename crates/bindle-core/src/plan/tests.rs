@@ -125,6 +125,10 @@ fn pipewire_from_the_installer_still_gets_rtkit() {
     let json = serde_json::to_string(&p.steps).unwrap();
     assert!(json.contains("\"rtkit\""), "rtkit not planned");
     assert!(!json.contains("\"pipewire-jack\""), "the provided module's packages were planned");
+    // The portal of a session older than rtkit hands apps a realtime limit of 0 (players are
+    // killed when sound starts): the module refreshes it.
+    assert!(json.contains("org.freedesktop.portal.Realtime RTTimeUSecMax"), "portal not refreshed");
+    assert!(json.contains("restart xdg-desktop-portal.service"), "portal not refreshed");
     // Chosen on its own, PipeWire brings rtkit along.
     let p = plan(Selection { exact: true, include: vec!["audio-pipewire".into()], ..Default::default() }, &facts());
     let p = p.unwrap();
