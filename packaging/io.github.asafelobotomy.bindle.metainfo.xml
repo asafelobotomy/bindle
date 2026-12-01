@@ -29,6 +29,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.62" date="2026-12-01">
+      <description><p>Program lookups use the code shared by all uQ apps. No change in behaviour.</p></description>
+    </release>
     <release version="0.1.61" date="2026-11-30">
       <description><p>bindleUP updates AUR packages even without paru or yay, Bindle and bindaru never change packages at the same time, and uQbit's download scans always have ClamAV to fall back on.</p></description>
     </release>
