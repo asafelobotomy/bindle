@@ -154,7 +154,7 @@ pub(crate) fn capture(argv: &[&str]) -> Result<(i32, String, String), String> {
 }
 
 pub fn on_path(prog: &str) -> bool {
-    env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(prog).is_file()))
+    bindle_core::uq_fs::on_path(prog)
 }
 
 pub(crate) fn first_line(s: &str) -> String {

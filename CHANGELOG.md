@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.62 — 2026-12-01
+
+- **Programs are looked up with uQ's shared kit.** The CLI, the task runner and bindleUP each had their own "is this program on `PATH`" code. They now use `on_path` from uQ's `uq-fs` kit (`crates/bindle-core/src/uq_fs.rs`, pinned in `uq/native.toml`), the same code the other uQ apps use. Nothing changes in how Bindle looks or behaves.
+- CI: the settings page job and the tag-on-release job are uQ's shared workflows, called from here.
+
 ## 0.1.61 — 2026-11-30
 
 The five things the audit of Bindle, bindleUP and bindaru left as they were, now addressed (with bindaru 0.1.13).

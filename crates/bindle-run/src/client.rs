@@ -73,7 +73,7 @@ fn is_pipe(fd: i32) -> bool {
 }
 
 fn on_path(prog: &str) -> bool {
-    env::var_os("PATH").is_some_and(|p| env::split_paths(&p).any(|d| d.join(prog).is_file()))
+    bindle_core::uq_fs::on_path(prog)
 }
 
 /// Root can't read files inside a user's FUSE mount, so an AppImage's binary
