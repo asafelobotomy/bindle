@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.63 — 2026-12-01
+
+- **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
+
 ## 0.1.62 — 2026-12-01
 
 - **Programs are looked up with uQ's shared kit.** The CLI, the task runner and bindleUP each had their own "is this program on `PATH`" code. They now use `on_path` from uQ's `uq-fs` kit (`crates/bindle-core/src/uq_fs.rs`, pinned in `uq/native.toml`), the same code the other uQ apps use. Nothing changes in how Bindle looks or behaves.

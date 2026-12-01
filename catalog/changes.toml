@@ -124,3 +124,8 @@ why = "Back in Bindle 0.1.52, now from the AUR: ReShadeLinux (ReShade for Wine a
 version = "0.1.54"
 modules = ["audio-realtime"]
 why = "New in Bindle 0.1.54: RealtimeKit, so audio runs at realtime priority. It used to come only with Bindle's own PipeWire setup, so systems where the installer set up PipeWire went without it."
+
+[[added]]
+version = "0.1.63"
+modules = ["uqword"]
+why = "New in Bindle 0.1.63: uQword, uQ's own text editor, in place of KWrite and Marknote. It edits notes, text and code in uQ's theme with tabs, code colours, find and replace, Markdown with a live preview and a Notes panel. It becomes the app for text files unless you chose one other than KWrite or Kate. KWrite and Marknote stay installed if you have them."
