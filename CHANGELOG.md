@@ -6,8 +6,8 @@
 
 ## 0.1.63 — 2026-12-02
 
-- **One keyring on uQ.** uQ 0.3.56 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
-- **No playerctl with uQ.** uQ 0.3.56's shell drives the media keys itself, so uQ's essentials no longer list playerctl. A copy already installed stays. (brightnessctl was never Bindle's on uQ: it was uQ's own dependency, and leaves with uQ 0.3.56 as an orphan bindleUP clears.)
+- **One keyring on uQ.** uQ 0.3.57 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
+- **No playerctl with uQ.** uQ 0.3.57's shell drives the media keys itself, so uQ's essentials no longer list playerctl. A copy already installed stays. (brightnessctl was never Bindle's on uQ: it was uQ's own dependency, and leaves with uQ 0.3.57 as an orphan bindleUP clears.)
 
 ## 0.1.62 — 2026-12-01
 
