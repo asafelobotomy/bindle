@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.66 — 2026-12-02
+
+- **uqportal, uQ's own file picker.** A new uQ desktop module (pre-selected on uQ) installs `uqportal` from the AUR and runs `uqportal enable`, so Firefox, Brave, Electron and Flatpak apps that ask for a file or an Open with choice get uQ's dialogs: uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. What's new offers it to existing uQ setups; `uqportal disable` goes back.
+
 ## 0.1.65 — 2026-12-02
 
 - **Screen recording on uQ.** uQ 0.3.56 records the screen on Shift+Print (an area, a window or the whole screen, stopped from the bar) with `gpu-screen-recorder`, which uQ's essentials now install. uQ also draws its own area picker for screenshots now, so `slurp` is no longer installed for uQ; a copy you already have stays. What's new offers it to existing uQ setups.

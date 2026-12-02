@@ -91,6 +91,19 @@ aur = ["uqview"]
 # The app for pictures, unless one was chosen already (a PNG default in mimeapps.list).
 user_commands = [{ argv = ["uqview", "default", "set"], unless = [{ path = "~/.config/mimeapps.list", contains = "image/png=" }] }]
 
+# uQ pre-selects it (desktops.toml `apps`). `uqportal enable` points xdg-desktop-portal's file
+# chooser and Open with at it (~/.config/xdg-desktop-portal/hyprland-portals.conf).
+[[module]]
+id = "uqportal"
+group = "uQ desktop"
+name = "uqportal (file picker)"
+description = "uQ's own file picker and Open with dialog for Firefox, Brave, Electron and Flatpak apps: uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. By asafelobotomy."
+notes = ["Apps that ask for a file through the portal get uQ's picker. `uqportal disable` (or its page in uQ Settings) goes back to the one before."]
+when = ["desktop"]
+requires = ["aur-helper"]
+aur = ["uqportal"]
+user_commands = [{ argv = ["uqportal", "enable"], unless = [{ path = "~/.config/xdg-desktop-portal/hyprland-portals.conf", contains = "FileChooser=uq" }] }]
+
 [[module]]
 id = "crumbs"
 group = "Utilities"

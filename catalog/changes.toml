@@ -134,3 +134,8 @@ why = "New with Bindle 0.1.64: uQ's apps in Dolphin's right-click menu. Scan wit
 version = "0.1.65"
 modules = ["desktop-essentials"]
 why = "New with Bindle 0.1.65: screen recording on uQ. Shift+Print records an area, a window or the whole screen (uQ 0.3.56), with gpu-screen-recorder, which this installs. uQ now draws its own area picker, so slurp is no longer needed for screenshots; a copy you have stays installed."
+
+[[added]]
+version = "0.1.66"
+modules = ["uqportal"]
+why = "New in Bindle 0.1.66: uqportal, uQ's own file picker and Open with dialog. Firefox, Brave, Electron and Flatpak apps that ask for a file get uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. `uqportal disable` goes back to the one before."
