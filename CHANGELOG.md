@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.1.66 — 2026-12-02
+## 0.1.67 — 2026-12-02
 
 - **PDFs open in uQview on uQ, and Okular is no longer installed there.** uQview 0.2.0 reads PDFs (pages, zoom, find, contents, thumbnails, links, passwords), so uQ's everyday apps leave Okular out, as they already leave out Gwenview and KCalc. The `uqview` module makes uQview the app for PDFs when none is set or the app is Okular (which Bindle chose for PDFs before); a different app you picked stays. Okular already installed stays installed; remove it in bindaru if you don't want it.
+
+## 0.1.66 — 2026-12-02
+
+- **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
 
 ## 0.1.65 — 2026-12-02
 
