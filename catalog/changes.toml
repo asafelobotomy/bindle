@@ -124,3 +124,8 @@ why = "Back in Bindle 0.1.52, now from the AUR: ReShadeLinux (ReShade for Wine a
 version = "0.1.54"
 modules = ["audio-realtime"]
 why = "New in Bindle 0.1.54: RealtimeKit, so audio runs at realtime priority. It used to come only with Bindle's own PipeWire setup, so systems where the installer set up PipeWire went without it."
+
+[[added]]
+version = "0.1.64"
+modules = ["oysterav", "crumbs", "kyko"]
+why = "New with Bindle 0.1.64: uQ's apps in Dolphin's right-click menu. Scan with oysterAV on files and folders, Uninstall with crumbs… on AppImages, Open in kyko on folders, and Set as wallpaper on pictures (uQ 0.3.55; Plasma's own entry, which doesn't work outside Plasma, is hidden). They come with oysterAV 0.7.1, crumbs 0.8.7 and kyko 1.3.5 from the AUR."
