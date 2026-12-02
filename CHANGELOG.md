@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.1.65 — 2026-12-02
+## 0.1.66 — 2026-12-02
 
 - **PDFs open in uQview on uQ, and Okular is no longer installed there.** uQview 0.2.0 reads PDFs (pages, zoom, find, contents, thumbnails, links, passwords), so uQ's everyday apps leave Okular out, as they already leave out Gwenview and KCalc. The `uqview` module makes uQview the app for PDFs when none is set or the app is Okular (which Bindle chose for PDFs before); a different app you picked stays. Okular already installed stays installed; remove it in bindaru if you don't want it.
+
+## 0.1.65 — 2026-12-02
+
+- **Screen recording on uQ.** uQ 0.3.56 records the screen on Shift+Print (an area, a window or the whole screen, stopped from the bar) with `gpu-screen-recorder`, which uQ's essentials now install. uQ also draws its own area picker for screenshots now, so `slurp` is no longer installed for uQ; a copy you already have stays. What's new offers it to existing uQ setups.
 
 ## 0.1.64 — 2026-12-02
 
@@ -10,8 +14,8 @@
 
 ## 0.1.63 — 2026-12-02
 
-- **One keyring on uQ.** uQ 0.3.56 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
-- **No playerctl with uQ.** uQ 0.3.56's shell drives the media keys itself, so uQ's essentials no longer list playerctl. A copy already installed stays. (brightnessctl was never Bindle's on uQ: it was uQ's own dependency, and leaves with uQ 0.3.56 as an orphan bindleUP clears.)
+- **One keyring on uQ.** uQ 0.3.57 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
+- **No playerctl with uQ.** uQ 0.3.57's shell drives the media keys itself, so uQ's essentials no longer list playerctl. A copy already installed stays. (brightnessctl was never Bindle's on uQ: it was uQ's own dependency, and leaves with uQ 0.3.57 as an orphan bindleUP clears.)
 
 ## 0.1.62 — 2026-12-01
 
