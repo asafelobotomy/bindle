@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.66 — 2026-12-02
+
+- **uQ Tasks, uQ's task manager.** The new `uqtasks` module installs it from the AUR (uqtasks 0.2.0): apps and processes grouped by app with CPU, memory and graphics use, End task, a Performance view with a graph for every device, and scdr's priorities (scdr 0.6.0 adds Show in uQ Tasks to its page and widget). It is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. `uq-dev` clones its repo too.
+
 ## 0.1.65 — 2026-12-02
 
 - **Screen recording on uQ.** uQ 0.3.56 records the screen on Shift+Print (an area, a window or the whole screen, stopped from the bar) with `gpu-screen-recorder`, which uQ's essentials now install. uQ also draws its own area picker for screenshots now, so `slurp` is no longer installed for uQ; a copy you already have stays. What's new offers it to existing uQ setups.
