@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.68 — 2026-12-02
+
+- **uqportal, uQ's own file picker.** A new uQ desktop module (pre-selected on uQ) installs `uqportal` from the AUR and runs `uqportal enable`, so Firefox, Brave, Electron and Flatpak apps that ask for a file or an Open with choice get uQ's dialogs: uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. What's new offers it to existing uQ setups; `uqportal disable` goes back.
+
 ## 0.1.67 — 2026-12-02
 
 - **PDFs open in uQview on uQ, and Okular is no longer installed there.** uQview 0.2.0 reads PDFs (pages, zoom, find, contents, thumbnails, links, passwords), so uQ's everyday apps leave Okular out, as they already leave out Gwenview and KCalc. The `uqview` module makes uQview the app for PDFs when none is set or the app is Okular (which Bindle chose for PDFs before); a different app you picked stays. Okular already installed stays installed; remove it in bindaru if you don't want it.
