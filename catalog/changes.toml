@@ -137,5 +137,10 @@ why = "New with Bindle 0.1.65: screen recording on uQ. Shift+Print records an ar
 
 [[added]]
 version = "0.1.66"
+modules = ["uqword"]
+why = "New in Bindle 0.1.66: uQword, uQ's own text editor, in place of KWrite and Marknote. It edits notes, text and code in uQ's theme with tabs, code colours, find and replace, Markdown with a live preview and a Notes panel, and formatted documents (.odt). It becomes the app for text files unless you chose one other than KWrite or Kate. KWrite and Marknote stay installed if you have them."
+
+[[added]]
+version = "0.1.68"
 modules = ["uqtasks"]
-why = "New in Bindle 0.1.66: uQ Tasks, uQ's task manager. It shows what is running grouped by app with CPU, memory and graphics use, ends what hangs, graphs every device, and shows and sets scdr's priorities."
+why = "New in Bindle 0.1.68: uQ Tasks, uQ's task manager. It shows what is running grouped by app with CPU, memory and graphics use, ends what hangs, graphs every device, and shows and sets scdr's priorities."

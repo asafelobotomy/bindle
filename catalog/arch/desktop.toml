@@ -92,6 +92,20 @@ aur = ["uqview"]
 user_commands = [{ argv = ["uqview", "default", "set"], unless = [{ path = "~/.config/mimeapps.list", contains = "image/png=" }] }]
 
 [[module]]
+id = "uqword"
+group = "uQ desktop"
+name = "uQword (text editor and notes)"
+description = "A quick editor for notes, text and code in uQ's theme: tabs, code colours, find and replace, Markdown with a live preview, and a Notes panel. Takes the place of KWrite and Marknote. By asafelobotomy."
+notes = ["uQword opens text, code and Markdown files unless you chose an app other than KWrite or Kate for them; its page in uQ Settings switches it."]
+when = ["desktop"]
+requires = ["aur-helper"]
+aur = ["uqword"]
+# The app for text files, unless one other than KWrite, Kate or Okular's viewer was chosen.
+[[module.user_commands]]
+argv = ["sh", "-c", 'case "$(xdg-mime query default text/plain 2>/dev/null)" in ""|org.kde.kwrite.desktop|org.kde.kate.desktop|org.kde.okular.desktop|okularApplication_txt.desktop) exec uqword default set ;; esac']
+unless = [{ path = "~/.config/mimeapps.list", contains = "text/plain=io.github.asafelobotomy.uqword.desktop" }]
+
+[[module]]
 id = "uqtasks"
 group = "uQ desktop"
 name = "uQ Tasks (task manager)"

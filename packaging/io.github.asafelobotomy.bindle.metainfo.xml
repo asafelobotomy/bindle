@@ -29,7 +29,7 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.1.66" date="2026-12-02">
+    <release version="0.1.68" date="2026-12-02">
       <description><p>uQ Tasks, uQ's task manager, as one of uQ's apps.</p></description>
     </release>
     <release version="0.1.65" date="2026-12-02">

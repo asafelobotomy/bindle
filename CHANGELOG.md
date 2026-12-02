@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.1.66 — 2026-12-02
+## 0.1.68 — 2026-12-02
 
 - **uQ Tasks, uQ's task manager.** The new `uqtasks` module installs it from the AUR (uqtasks 0.2.0): apps and processes grouped by app with CPU, memory and graphics use, End task, a Performance view with a graph for every device, and scdr's priorities (scdr 0.6.0 adds Show in uQ Tasks to its page and widget). It is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. `uq-dev` clones its repo too.
+
+## 0.1.66 — 2026-12-02
+
+- **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
 
 ## 0.1.65 — 2026-12-02
 
