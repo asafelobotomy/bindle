@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.66 — 2026-12-02
+
+- **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
+
 ## 0.1.65 — 2026-12-02
 
 - **Screen recording on uQ.** uQ 0.3.56 records the screen on Shift+Print (an area, a window or the whole screen, stopped from the bar) with `gpu-screen-recorder`, which uQ's essentials now install. uQ also draws its own area picker for screenshots now, so `slurp` is no longer installed for uQ; a copy you already have stays. What's new offers it to existing uQ setups.
