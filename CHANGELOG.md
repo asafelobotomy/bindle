@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.65 — 2026-12-02
+
+- **PDFs open in uQview on uQ, and Okular is no longer installed there.** uQview 0.2.0 reads PDFs (pages, zoom, find, contents, thumbnails, links, passwords), so uQ's everyday apps leave Okular out, as they already leave out Gwenview and KCalc. The `uqview` module makes uQview the app for PDFs when none is set or the app is Okular (which Bindle chose for PDFs before); a different app you picked stays. Okular already installed stays installed; remove it in bindaru if you don't want it.
+
 ## 0.1.64 — 2026-12-02
 
 - **Dolphin's right-click menu, noted.** uQ 0.3.55, oysterAV 0.7.1, crumbs 0.8.7 and kyko 1.3.5 each add an entry to Dolphin's right-click menu: Set as wallpaper on pictures, Scan with oysterAV on files and folders, Uninstall with crumbs… on AppImages and launchers, and Open in kyko on folders. They arrive with the packages from the AUR; Bindle's module notes and What's new now say where to find them.
