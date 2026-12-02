@@ -29,6 +29,9 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.63" date="2026-12-02">
+      <description><p>uQ keeps one keyring: the KDE Wallet lines Bindle added at login come out on uQ, and playerctl is no longer installed with it.</p></description>
+    </release>
     <release version="0.1.62" date="2026-12-01">
       <description><p>Program lookups use the code shared by all uQ apps. No change in behaviour.</p></description>
     </release>

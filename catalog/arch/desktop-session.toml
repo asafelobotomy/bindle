@@ -42,7 +42,7 @@ group = "Desktop basics"
 name = "Unlock KDE Wallet at login (uQ, Hyprland)"
 description = "Passwords Dolphin saves for network folders unlock with your login, instead of KDE Wallet asking for its own."
 default = true
-when = ["everyday:qt", "!desktop:plasma"]
+when = ["everyday:qt", "!desktop:plasma", "!desktop:uq"]
 risk = "moderate"
 packages = ["kwallet-pam"]
 root_commands = [{ argv = ["sh", "-ec", '''
@@ -54,6 +54,29 @@ for f in /etc/pam.d/greetd /etc/pam.d/ly; do
         'session    optional     pam_kwallet5.so auto_start force_run' >>"$f"
 done
 '''] }]
+
+# uQ has one keyring (uQ 0.3.55): GNOME Keyring, which its login screen unlocks,
+# also keeps KDE apps' passwords (uQ points KDE Wallet at it), so the KDE Wallet
+# lines kwallet-at-login-wm added before Bindle 0.1.63 come out of greetd's and
+# ly's PAM files. Only Bindle's own marked block goes; kwallet-pam stays installed.
+[[module]]
+id = "one-keyring-uq"
+group = "Desktop basics"
+name = "One keyring for saved passwords (uQ)"
+description = "Wi-Fi, browser and KDE app passwords all live in the keyring your login unlocks, with no second KDE Wallet opened at login."
+default = true
+when = ["desktop:uq"]
+root_commands = [{ argv = ["sh", "-ec", '''
+for f in /etc/pam.d/greetd /etc/pam.d/ly; do
+    [ -f "$f" ] || continue
+    grep -q '^# Managed by Bindle: unlock KDE Wallet with the login password$' "$f" || continue
+    sed -i -e '/^# Managed by Bindle: unlock KDE Wallet with the login password$/d' \
+        -e '/^auth       optional     pam_kwallet5\.so$/d' \
+        -e '/^session    optional     pam_kwallet5\.so auto_start force_run$/d' "$f"
+done
+mkdir -p /usr/local/lib/bindle
+printf '%s\n' '# Managed by Bindle: one keyring on uQ' >/usr/local/lib/bindle/one-keyring-uq
+'''], unless = [{ path = "/usr/local/lib/bindle/one-keyring-uq" }] }]
 
 [[module]]
 id = "ssh-agent"
