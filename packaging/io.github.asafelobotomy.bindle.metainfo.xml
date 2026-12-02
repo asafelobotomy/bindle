@@ -29,8 +29,11 @@
   <project_license>GPL-3.0-or-later</project_license>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.1.66" date="2026-12-02">
+    <release version="0.1.67" date="2026-12-02">
       <description><p>uqportal, uQ's own file picker and Open with dialog.</p></description>
+    </release>
+    <release version="0.1.66" date="2026-12-02">
+      <description><p>uQword, uQ's own text editor, in place of KWrite and Marknote.</p></description>
     </release>
     <release version="0.1.65" date="2026-12-02">
       <description><p>uQ's screen recorder (gpu-screen-recorder) in place of slurp.</p></description>

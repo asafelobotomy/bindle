@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.1.66 — 2026-12-02
+## 0.1.67 — 2026-12-02
 
 - **uqportal, uQ's own file picker.** A new uQ desktop module (pre-selected on uQ) installs `uqportal` from the AUR and runs `uqportal enable`, so Firefox, Brave, Electron and Flatpak apps that ask for a file or an Open with choice get uQ's dialogs: uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. What's new offers it to existing uQ setups; `uqportal disable` goes back.
+
+## 0.1.66 — 2026-12-02
+
+- **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
 
 ## 0.1.65 — 2026-12-02
 
