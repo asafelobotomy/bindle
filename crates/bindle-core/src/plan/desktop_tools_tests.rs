@@ -105,7 +105,7 @@ fn the_developer_profile_does_not_bring_uq_to_another_desktop() {
     assert!(!plan.modules.iter().any(|m| m == "uq-dev" || m == "uq"), "{:?}", plan.modules);
 }
 
-/// One keyring on uQ (uQ 0.3.55): the clean-up of KDE Wallet's login lines is planned there,
+/// One keyring on uQ (uQ 0.3.56): the clean-up of KDE Wallet's login lines is planned there,
 /// and the module that adds them is not; other Qt window managers keep it.
 #[test]
 fn uq_has_one_keyring() {
