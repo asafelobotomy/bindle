@@ -141,6 +141,6 @@ modules = ["uqword"]
 why = "New in Bindle 0.1.66: uQword, uQ's own text editor, in place of KWrite and Marknote. It edits notes, text and code in uQ's theme with tabs, code colours, find and replace, Markdown with a live preview and a Notes panel, and formatted documents (.odt). It becomes the app for text files unless you chose one other than KWrite or Kate. KWrite and Marknote stay installed if you have them."
 
 [[added]]
-version = "0.1.67"
+version = "0.1.68"
 modules = ["uqportal"]
-why = "New in Bindle 0.1.67: uqportal, uQ's own file picker and Open with dialog. Firefox, Brave, Electron and Flatpak apps that ask for a file get uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. `uqportal disable` goes back to the one before."
+why = "New in Bindle 0.1.68: uqportal, uQ's own file picker and Open with dialog. Firefox, Brave, Electron and Flatpak apps that ask for a file get uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. `uqportal disable` goes back to the one before."

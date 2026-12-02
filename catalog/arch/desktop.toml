@@ -83,13 +83,18 @@ manual = { 1 = "notifd could not take over notifications yet. Log in to your des
 [[module]]
 id = "uqview"
 group = "uQ desktop"
-name = "uQview (picture viewer)"
-description = "Opens pictures fast in uQ's theme, marks up screenshots (arrows, boxes, text, numbers, pixelate, crop) and sets a picture as the wallpaper. By asafelobotomy."
-notes = ["uQview opens pictures unless you already chose an app for them; its page in uQ Settings switches it."]
+name = "uQview (picture and PDF viewer)"
+description = "Opens pictures and PDFs fast in uQ's theme, marks up screenshots (arrows, boxes, text, numbers, pixelate, crop) and sets a picture as the wallpaper. PDFs get zoom, find, contents and thumbnails, so uQ needs no Okular. By asafelobotomy."
+notes = ["uQview opens pictures unless you already chose an app for them, and PDFs unless you chose an app other than Okular; its page in uQ Settings switches either."]
 requires = ["aur-helper"]
 aur = ["uqview"]
-# The app for pictures, unless one was chosen already (a PNG default in mimeapps.list).
-user_commands = [{ argv = ["uqview", "default", "set"], unless = [{ path = "~/.config/mimeapps.list", contains = "image/png=" }] }]
+# The app for pictures, unless one was chosen already (a PNG default in mimeapps.list). The app
+# for PDFs (uQview 0.2.0) when none is set or it is Okular, which Bindle itself chose for PDFs
+# before uQview read them; any other choice stays.
+user_commands = [
+  { argv = ["uqview", "default", "set", "pictures"], unless = [{ path = "~/.config/mimeapps.list", contains = "image/png=" }] },
+  { argv = ["sh", "-c", 'case "$(xdg-mime query default application/pdf 2>/dev/null)" in ""|okularApplication_pdf.desktop|org.kde.okular.desktop) exec uqview default set pdf ;; esac'], unless = [{ path = "~/.config/mimeapps.list", contains = "application/pdf=io.github.asafelobotomy.uqview.desktop" }] },
+]
 
 # uQ pre-selects it (desktops.toml `apps`). `uqportal enable` points xdg-desktop-portal's file
 # chooser and Open with at it (~/.config/xdg-desktop-portal/hyprland-portals.conf).
