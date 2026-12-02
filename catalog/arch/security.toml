@@ -198,7 +198,7 @@ aur = ["oysterav", "chkrootkit"]
 # The firewall is the ufw module above.
 packages = ["clamav", "rkhunter", "unhide", "lynis"]
 enable = ["clamav-freshclam.service"]
-notes = ["ClamAV downloads its virus signatures right after install; oysterAV shows \"no virus signatures\" until that has finished. Open oysterAV from your app menu for the rest."]
+notes = ["ClamAV downloads its virus signatures right after install; oysterAV shows \"no virus signatures\" until that has finished. Open oysterAV from your app menu for the rest.", "Right-click files or folders in Dolphin for Scan with oysterAV."]
 
 [[module]]
 id = "keepassxc"

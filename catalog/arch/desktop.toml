@@ -22,6 +22,7 @@ notes = [
   "Built from the AUR (uq, uq-hyprland-pin, the Bibata cursors), then `uqctl setup --apps` writes ~/.config/hypr/hyprland.lua and themes GTK, Qt and terminal apps to match.",
   "An existing hyprland.lua (or GTK, qt6ct or terminal config) is kept: add the lines uqctl prints to it.",
   "uQ's login screen (greetd) replaces the current one from the next boot; `run0 uqctl greeter disable` switches back.",
+  "Right-click a picture in Dolphin for Set as wallpaper. uQ hides Plasma's own Set as Wallpaper there, which doesn't work outside Plasma.",
 ]
 requires = ["aur-helper"]
 # greetd runs uQ's login screen; uq ships its config, so greetd's own is never edited.
@@ -95,7 +96,7 @@ id = "crumbs"
 group = "Utilities"
 name = "crumBS (uninstaller and cleaner)"
 description = "Lists every installed app, uninstalls them with their leftovers, and cleans caches and old files, all to the trash with undo. By asafelobotomy."
-notes = ["Run `crumbs scan` to see what can be cleaned. uQ's own packages need a second confirmation to remove."]
+notes = ["Run `crumbs scan` to see what can be cleaned. uQ's own packages need a second confirmation to remove.", "Right-click an AppImage in Dolphin for Uninstall with crumbs…: it shows what goes and asks first."]
 requires = ["aur-helper"]
 # -bin: a static build, no Rust toolchain needed.
 aur = ["crum-bs-bin"]
