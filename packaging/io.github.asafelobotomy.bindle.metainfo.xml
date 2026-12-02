@@ -32,6 +32,15 @@
     <release version="0.1.69" date="2026-12-02">
       <description><p>uQ Tasks, uQ's task manager, as one of uQ's apps.</p></description>
     </release>
+    <release version="0.1.68" date="2026-12-02">
+      <description><p>uqportal, uQ's own file picker and Open with dialog.</p></description>
+    </release>
+    <release version="0.1.67" date="2026-12-02">
+      <description><p>PDFs open in uQview on uQ, and Okular is no longer installed there.</p></description>
+    </release>
+    <release version="0.1.66" date="2026-12-02">
+      <description><p>uQword, uQ's own text editor, in place of KWrite and Marknote.</p></description>
+    </release>
     <release version="0.1.65" date="2026-12-02">
       <description><p>uQ's screen recorder (gpu-screen-recorder) in place of slurp.</p></description>
     </release>
