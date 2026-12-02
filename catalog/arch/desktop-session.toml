@@ -55,7 +55,7 @@ for f in /etc/pam.d/greetd /etc/pam.d/ly; do
 done
 '''] }]
 
-# uQ has one keyring (uQ 0.3.56): GNOME Keyring, which its login screen unlocks,
+# uQ has one keyring (uQ 0.3.57): GNOME Keyring, which its login screen unlocks,
 # also keeps KDE apps' passwords (uQ points KDE Wallet at it), so the KDE Wallet
 # lines kwallet-at-login-wm added before Bindle 0.1.63 come out of greetd's and
 # ly's PAM files. Only Bindle's own marked block goes; kwallet-pam stays installed.
