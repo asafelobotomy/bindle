@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.64 — 2026-12-02
+
+- **Dolphin's right-click menu, noted.** uQ 0.3.55, oysterAV 0.7.1, crumbs 0.8.7 and kyko 1.3.5 each add an entry to Dolphin's right-click menu: Set as wallpaper on pictures, Scan with oysterAV on files and folders, Uninstall with crumbs… on AppImages and launchers, and Open in kyko on folders. They arrive with the packages from the AUR; Bindle's module notes and What's new now say where to find them.
+
 ## 0.1.63 — 2026-12-02
 
 - **One keyring on uQ.** uQ 0.3.55 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
