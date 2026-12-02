@@ -1,8 +1,21 @@
 # Changelog
 
-## 0.1.63 — 2026-12-01
+## 0.1.66 — 2026-12-02
 
 - **uQword is uQ's text editor**, in place of KWrite and Marknote. The new `uqword` module (from the AUR) is one of uQ's apps, pre-selected on first login; `text-editor` (KWrite) and `marknote` are no longer part of uQ's set, though both stay in the catalog for other desktops and anyone who wants them. uQword becomes the app for text files unless one other than KWrite, Kate or Okular's viewer was chosen. What's new offers it to existing uQ setups.
+
+## 0.1.65 — 2026-12-02
+
+- **Screen recording on uQ.** uQ 0.3.56 records the screen on Shift+Print (an area, a window or the whole screen, stopped from the bar) with `gpu-screen-recorder`, which uQ's essentials now install. uQ also draws its own area picker for screenshots now, so `slurp` is no longer installed for uQ; a copy you already have stays. What's new offers it to existing uQ setups.
+
+## 0.1.64 — 2026-12-02
+
+- **Dolphin's right-click menu, noted.** uQ 0.3.55, oysterAV 0.7.1, crumbs 0.8.7 and kyko 1.3.5 each add an entry to Dolphin's right-click menu: Set as wallpaper on pictures, Scan with oysterAV on files and folders, Uninstall with crumbs… on AppImages and launchers, and Open in kyko on folders. They arrive with the packages from the AUR; Bindle's module notes and What's new now say where to find them.
+
+## 0.1.63 — 2026-12-02
+
+- **One keyring on uQ.** uQ 0.3.57 keeps every saved password, KDE apps' too, in GNOME Keyring, which its login screen unlocks. The new `one-keyring-uq` module (on by default with uQ) takes out the KDE Wallet lines `kwallet-at-login-wm` added to greetd's and ly's login files, so no second wallet opens at login, and `kwallet-at-login-wm` no longer applies on uQ. `kwallet-pam` stays installed; nothing else is removed.
+- **No playerctl with uQ.** uQ 0.3.57's shell drives the media keys itself, so uQ's essentials no longer list playerctl. A copy already installed stays. (brightnessctl was never Bindle's on uQ: it was uQ's own dependency, and leaves with uQ 0.3.57 as an orphan bindleUP clears.)
 
 ## 0.1.62 — 2026-12-01
 

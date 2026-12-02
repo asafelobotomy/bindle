@@ -104,3 +104,24 @@ fn the_developer_profile_does_not_bring_uq_to_another_desktop() {
     let plan = resolve(&catalog, &facts, &sel, &|_| None).unwrap();
     assert!(!plan.modules.iter().any(|m| m == "uq-dev" || m == "uq"), "{:?}", plan.modules);
 }
+
+/// One keyring on uQ (uQ 0.3.57): the clean-up of KDE Wallet's login lines is planned there,
+/// and the module that adds them is not; other Qt window managers keep it.
+#[test]
+fn uq_has_one_keyring() {
+    let uq = plan(&on("uq"));
+    assert!(uq.modules.contains(&"one-keyring-uq".to_string()), "{:?}", uq.skipped);
+    assert!(!uq.modules.contains(&"kwallet-at-login-wm".to_string()));
+    let hypr = plan(&on("hyprland"));
+    assert!(!hypr.modules.contains(&"one-keyring-uq".to_string()));
+    let essentials: Vec<&str> = uq
+        .steps
+        .iter()
+        .filter_map(|s| match s {
+            Step::InstallPackages { packages, .. } => Some(packages.iter().map(String::as_str).collect::<Vec<_>>()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert!(essentials.contains(&"gnome-keyring") && !essentials.contains(&"playerctl"), "{essentials:?}");
+}
