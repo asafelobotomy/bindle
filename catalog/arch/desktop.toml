@@ -124,6 +124,16 @@ argv = ["sh", "-c", 'case "$(xdg-mime query default text/plain 2>/dev/null)" in 
 unless = [{ path = "~/.config/mimeapps.list", contains = "text/plain=io.github.asafelobotomy.uqword.desktop" }]
 
 [[module]]
+id = "uqtasks"
+group = "uQ desktop"
+name = "uQ Tasks (task manager)"
+description = "Shows what is running grouped by app, with CPU, memory and graphics use, ends what hangs, graphs every device like Mission Center, and shows and sets scdr's priorities. By asafelobotomy."
+notes = ["Open uQ Tasks from the launcher or run `uqtasks`; Ctrl+3 is its Performance view. Its settings are on the Task manager page in uQ Settings."]
+when = ["desktop"]
+requires = ["aur-helper"]
+aur = ["uqtasks"]
+
+[[module]]
 id = "crumbs"
 group = "Utilities"
 name = "crumBS (uninstaller and cleaner)"
@@ -154,7 +164,7 @@ packages = ["github-cli", "jq", "lua", "shellcheck", "qt6-base", "qt6-declarativ
 argv = ["sh", "-ec", """
 mkdir -p "$HOME/Projects"
 failed=""
-for r in uq bindle bindaru noti-fi scdr crumbs appofholding scale_tail romforge hauler emobie oysterAV XZram reelo uqview kyko AV-Morning-Star; do
+for r in uq bindle bindaru noti-fi scdr crumbs appofholding scale_tail romforge hauler emobie oysterAV XZram reelo uqview uqtasks kyko AV-Morning-Star; do
   [ -d "$HOME/Projects/$r/.git" ] && continue
   git clone -q "https://github.com/asafelobotomy/$r.git" "$HOME/Projects/$r" || failed="$failed $r"
 done
@@ -168,6 +178,7 @@ unless = [
   { path = "~/Projects/hauler/.git/HEAD" }, { path = "~/Projects/emobie/.git/HEAD" },
   { path = "~/Projects/oysterAV/.git/HEAD" }, { path = "~/Projects/XZram/.git/HEAD" },
   { path = "~/Projects/reelo/.git/HEAD" }, { path = "~/Projects/uqview/.git/HEAD" },
+  { path = "~/Projects/uqtasks/.git/HEAD" },
   { path = "~/Projects/kyko/.git/HEAD" }, { path = "~/Projects/AV-Morning-Star/.git/HEAD" },
 ]
 manual = { 3 = "some uQ repos could not be cloned (see above). Clone them into ~/Projects later; uq-dev uses whichever are there." }

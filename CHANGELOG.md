@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.69 — 2026-12-02
+
+- **uQ Tasks, uQ's task manager.** The new `uqtasks` module installs it from the AUR (uqtasks 0.2.0): apps and processes grouped by app with CPU, memory and graphics use, End task, a Performance view with a graph for every device, and scdr's priorities (scdr 0.6.0 adds Show in uQ Tasks to its page and widget). It is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. `uq-dev` clones its repo too.
+
 ## 0.1.68 — 2026-12-02
 
 - **uqportal, uQ's own file picker.** A new uQ desktop module (pre-selected on uQ) installs `uqportal` from the AUR and runs `uqportal enable`, so Firefox, Brave, Electron and Flatpak apps that ask for a file or an Open with choice get uQ's dialogs: uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. What's new offers it to existing uQ setups; `uqportal disable` goes back.
