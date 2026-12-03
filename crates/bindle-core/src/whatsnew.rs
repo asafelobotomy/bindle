@@ -247,7 +247,23 @@ pub fn diff(record: &Record, plan: &Plan, catalog: &Catalog, table: &Changes, no
                     items.push(item(Kind::Updated, "changed since it was set up".into(), true, ch));
                 }
             }
-            Some(_) => {}
+            // Unchanged, but a package went while the module's protection is
+            // still on: not its user's choice, so it goes back.
+            Some(_) => {
+                let back = pick::kept(record, catalog, &|p| now.installed(p), now.current_file);
+                let gone: Vec<Change> = c
+                    .packages
+                    .iter()
+                    .map(|p| ("package", p))
+                    .chain(c.aur.iter().map(|p| ("aur", p)))
+                    .filter(|(k, p)| back.contains(&format!("{k}:{p}")))
+                    .map(|(_, p)| Change::note(format!("+ installs {p} again")))
+                    .collect();
+                if !gone.is_empty() {
+                    let why = "missing while its protection is on: Bindle puts it back".to_string();
+                    items.push(item(Kind::Updated, why, true, gone));
+                }
+            }
             None if !now.pending(c) => {}
             None if applied_unrecorded(id, c) => {
                 let why = "set up before Bindle kept a record: compared with what is installed".to_string();

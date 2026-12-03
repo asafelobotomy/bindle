@@ -75,11 +75,39 @@ fn is_comment(line: &str) -> bool {
     line.trim_start().starts_with('#')
 }
 
+/// The value of `key` in `[options]`: the active line's, else the stock
+/// commented one's (`#HoldPkg = pacman glibc`), else empty.
+fn list_value(text: &str, key: &str) -> String {
+    let mut in_options = false;
+    let mut commented = None;
+    for line in text.lines() {
+        if let Some(name) = section_of(line) {
+            in_options = name == "options";
+        } else if in_options && !is_comment(line) && option_key(line) == Some(key) {
+            return option_value(line).to_string();
+        } else if in_options && commented.is_none() && commented_key(line) == Some(key) {
+            commented = Some(option_value(line.trim_start().trim_start_matches('#')).to_string());
+        }
+    }
+    commented.unwrap_or_default()
+}
+
 /// Set `key` (or `key = value`) in `[options]`. An active line wins over a
 /// commented one; later active duplicates are commented out; an equivalent
 /// line (`Key=Val`) is left alone. A missing option goes after the last
 /// active directive of the section, never into a trailing commented block.
 pub fn set_option(text: &str, key: &str, value: &str) -> String {
+    // `+words`: a list option (HoldPkg, IgnorePkg) gains them and keeps its own.
+    if let Some(add) = value.strip_prefix('+') {
+        let have = list_value(text, key);
+        let mut words: Vec<&str> = have.split_whitespace().collect();
+        for w in add.split_whitespace() {
+            if !words.contains(&w) {
+                words.push(w);
+            }
+        }
+        return set_option(text, key, &words.join(" "));
+    }
     let rendered = if value.is_empty() { key.to_string() } else { format!("{key} = {value}") };
     let mut lines: Vec<String> = text.lines().map(String::from).collect();
     let mut active = Vec::new();
@@ -250,6 +278,18 @@ Include = /etc/pacman.d/mirrorlist
         assert!(!repo_enabled(&s, "multilib-testing"));
         assert!(s.contains("[multilib]\nInclude = /etc/pacman.d/mirrorlist"));
         assert_eq!(enable_repo(&s, "multilib"), s);
+    }
+
+    #[test]
+    fn a_plus_value_adds_to_the_list_and_keeps_what_was_there() {
+        let s = set_option(SAMPLE, "HoldPkg", "+oysterav");
+        assert!(s.contains("HoldPkg = pacman glibc oysterav\n"), "{s}");
+        assert_eq!(set_option(&s, "HoldPkg", "+oysterav"), s, "already there: unchanged");
+        let own = "[options]\nHoldPkg = pacman glibc linux\n";
+        assert_eq!(set_option(own, "HoldPkg", "+oysterav"), "[options]\nHoldPkg = pacman glibc linux oysterav\n");
+        let stock = "[options]\n#HoldPkg = pacman glibc\n";
+        assert_eq!(set_option(stock, "HoldPkg", "+oysterav"), "[options]\nHoldPkg = pacman glibc oysterav\n");
+        assert_eq!(set_option("[options]\n", "HoldPkg", "+oysterav"), "[options]\nHoldPkg = oysterav\n");
     }
 
     #[test]
