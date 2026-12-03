@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.70 — 2026-12-03
+
+- **bindleUP updates Bindle first again.** When other AUR updates had to go in an order (a uQ app waiting for the new uQ), Bindle waited too, so the old Bindle did the whole run and its older catalog found nothing in What's new. Now only a partner Bindle itself needs makes it wait, and if it does update later in a run, the new Bindle applies What's new once the run is done, with the same password.
+- **uQ's new apps come with bindleUP.** On a system with uQ, apps a Bindle release adds to uQ (uQword, uqportal, uQ Tasks) are ticked in What's new, so bindleUP sets them up; other optional extras are still only listed.
+- **Faster AUR updates.** Build tools installs sccache, and bindleUP's AUR builds use it, so an app's update recompiles mostly its own code (roughly half the time for a new version). Packages from one recipe (xzram and xzram-gui) build in one run. Each stage that takes 10 seconds or more says how long it took.
+
 ## 0.1.69 — 2026-12-02
 
 - **uQ Tasks, uQ's task manager.** The new `uqtasks` module installs it from the AUR (uqtasks 0.2.0): apps and processes grouped by app with CPU, memory and graphics use, End task, a Performance view with a graph for every device, and scdr's priorities (scdr 0.6.0 adds Show in uQ Tasks to its page and widget). It is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. `uq-dev` clones its repo too.
