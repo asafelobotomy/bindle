@@ -64,10 +64,23 @@ fn upgrade(o: &Options) -> Action {
 
 /// What makes an AUR helper ask nothing: no build-file review, no pager, its
 /// questions answered, conflicts resolved through pacman's `--ask`.
+/// `--nocheck`: an update doesn't run the app's test suite on this machine
+/// (makepkg.conf's `check`); its release CI already ran it.
 pub(crate) fn aur_quiet(helper: &str) -> &'static [&'static str] {
     match helper {
-        "yay" => &["--noconfirm", "--answerdiff", "None", "--answerclean", "None", "--answeredit", "None", "--useask"],
-        _ => &["--noconfirm", "--skipreview", "--useask"],
+        "yay" => &[
+            "--noconfirm",
+            "--answerdiff",
+            "None",
+            "--answerclean",
+            "None",
+            "--answeredit",
+            "None",
+            "--useask",
+            "--mflags",
+            "--nocheck",
+        ],
+        _ => &["--noconfirm", "--skipreview", "--useask", "--mflags", "--nocheck"],
     }
 }
 

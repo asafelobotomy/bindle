@@ -27,6 +27,12 @@ pub(super) fn bindle(p: &Probe, o: &Options) -> StagePlan {
     };
     let out = format!("Bindle {} is out (this is {})", tag.trim_start_matches('v'), s.running);
     match &s.location {
+        // The AUR's bindle or bindle-bin: pacman replaces it with the other AUR updates.
+        Some(Location::Elsewhere(_)) if s.packaged() => StagePlan::new(
+            st,
+            Todo::Report,
+            format!("{out}; the AUR update brings it, and the new one applies its What's new"),
+        ),
         Some(Location::Elsewhere(path)) => {
             StagePlan::new(st, Todo::Report, format!("{out}; this copy can't update itself")).details(vec![format!(
                 "{path}: get the new one from https://github.com/{}/releases",

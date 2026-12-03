@@ -43,6 +43,10 @@ fn a_newer_bindle_updates_itself_where_it_can() {
     let b = get(&plan(&p, &Options::default()), Stage::Bindle);
     assert_eq!(b.todo, Todo::Report);
     assert!(b.summary.ends_with("this copy can't update itself"));
+    let p = Probe { bindle: state(Location::Elsewhere("/usr/bin/bindle".into())), ..Default::default() };
+    let b = get(&plan(&p, &Options::default()), Stage::Bindle);
+    assert_eq!(b.todo, Todo::Report);
+    assert!(b.summary.ends_with("the AUR update brings it, and the new one applies its What's new"), "{}", b.summary);
     let mut fresh = state(Location::Installed { gui: false });
     fresh.just_updated = true;
     let p = Probe { bindle: fresh, ..Default::default() };
@@ -135,7 +139,7 @@ fn broken_aur_packages_are_rebuilt() {
     // The window and uQ Settings rebuild too, without a terminal or a build-file review.
     let w = &after_plans(&now, &now, &[], &Options { windowed: true, ..Default::default() }, false)[0];
     assert!(matches!(&w.todo, Todo::Run(a) if a == &[Action::UserElevated(
-        ["paru", "-S", "--rebuild", "--noconfirm", "--skipreview", "--useask", "--", "python-foo"].map(String::from).to_vec()
+        ["paru", "-S", "--rebuild", "--noconfirm", "--skipreview", "--useask", "--mflags", "--nocheck", "--", "python-foo"].map(String::from).to_vec()
     )]));
     let check = &after_plans(&now, &now, &[], &Options::default(), true)[0];
     assert_eq!(check.summary, "1 AUR package needs a rebuild (python-foo): paru rebuilds them after the upgrade");

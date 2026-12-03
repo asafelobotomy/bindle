@@ -56,7 +56,10 @@ fn a_packaged_bindle_updates_from_the_aur_first_and_hands_over() {
         ..Default::default()
     };
     let b = get(&plan(&probe("/usr/lib/bindle/bindle", false), &Options::default()), Stage::Bindle).clone();
-    assert_eq!(argvs(&b), ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask -- bindle"]);
+    assert_eq!(
+        argvs(&b),
+        ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask --mflags --nocheck -- bindle"]
+    );
     assert!(b.needs_root() && b.ask.is_none());
     // Not a build tree, not the Bindle that just took over, not with the AUR turned off.
     for p in [probe("/home/me/bindle/target/debug/bindle", false), probe("/usr/bin/bindle", true)] {
@@ -67,7 +70,10 @@ fn a_packaged_bindle_updates_from_the_aur_first_and_hands_over() {
     // The prebuilt bindle-bin goes first the same way.
     let bin = Probe { aur: Ok(vec![up("kyko-bin"), up("bindle-bin")]), ..probe("/usr/bin/bindle", false) };
     let b = get(&plan(&bin, &Options::default()), Stage::Bindle).clone();
-    assert_eq!(argvs(&b), ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask -- bindle-bin"]);
+    assert_eq!(
+        argvs(&b),
+        ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask --mflags --nocheck -- bindle-bin"]
+    );
 }
 
 #[test]
@@ -198,7 +204,10 @@ fn aur_uses_the_installed_helper() {
     let p = Probe { aur_helper: Some("paru".into()), aur: Ok(vec![up("kyko-bin")]), ..Default::default() };
     assert_eq!(argvs(get(&plan(&p, &Options::default()), Stage::Aur)), ["user, pacman as root: paru -Sua"]);
     let yes = plan(&p, &Options { yes: true, ..Default::default() });
-    assert_eq!(argvs(get(&yes, Stage::Aur)), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask"]);
+    assert_eq!(
+        argvs(get(&yes, Stage::Aur)),
+        ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask --mflags --nocheck"]
+    );
     assert!(matches!(get(&plan(&Probe::default(), &Options::default()), Stage::Aur).todo, Todo::Skip(_)));
 }
 
@@ -217,7 +226,7 @@ fn without_a_helper_bindleup_builds_aur_updates_itself() {
 fn the_window_updates_the_aur_without_a_review() {
     let p = Probe { aur_helper: Some("paru".into()), aur: Ok(vec![up("kyko-bin")]), ..Default::default() };
     let aur = get(&plan(&p, &Options { windowed: true, ..Default::default() }), Stage::Aur).clone();
-    assert_eq!(argvs(&aur), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask"]);
+    assert_eq!(argvs(&aur), ["user, pacman as root: paru -Sua --noconfirm --skipreview --useask --mflags --nocheck"]);
 }
 
 #[test]

@@ -198,7 +198,7 @@ mod in_the_plan {
         let aur = Ok(vec![up("hauler", "0.2.5-1", "0.2.6-1"), up("kyko", "1.3.2-1", "1.3.3-1")]);
         let p = Probe { aur_helper: Some("paru".into()), aur, aur_compat, ..Default::default() };
         let (runs, pl) = aur_runs(&p, &Options { yes: true, ..Default::default() });
-        assert_eq!(runs, ["paru -Sua --noconfirm --skipreview --useask --ignore hauler"]);
+        assert_eq!(runs, ["paru -Sua --noconfirm --skipreview --useask --mflags --nocheck --ignore hauler"]);
         assert_eq!(pl.packages, ["kyko"]);
         assert!(pl.summary.ends_with("1 held back until a partner is ready"), "{}", pl.summary);
         assert!(pl.details.iter().any(|d| d.starts_with("held back: hauler 0.2.6-1")), "{:?}", pl.details);

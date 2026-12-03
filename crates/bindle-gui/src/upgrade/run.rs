@@ -32,6 +32,11 @@ pub struct RunState {
     pub new_features: usize,
     /// Bindle replaced itself: the new one does the rest (offer to reopen).
     pub relaunch: bool,
+    /// The AUR stage installed a new Bindle: its What's new is applied by it, not by this one.
+    pub setup_next: bool,
+    /// The root helper, kept running for the new Bindle (relaunch or setup_next).
+    #[serde(skip)]
+    pub handed: Option<String>,
     /// The system upgrade failed: offer to run it in a terminal, where pacman can ask.
     pub retry_terminal: bool,
     /// pkexec found no polkit agent: offer the terminal instead.
@@ -106,6 +111,7 @@ impl RunState {
             _ => (None, None),
         };
         self.relaunch = bindle_upgrade::run::relaunch(results, self.rehearsal);
+        self.setup_next = !self.rehearsal && bindle_upgrade::run::setup_next(results);
         self.state = if failed.is_empty() { "done" } else { "failed" }.into();
     }
 }
@@ -158,6 +164,8 @@ pub struct How {
     pub dry_run: bool,
     pub sandbox: Option<PathBuf>,
     pub new_features: usize,
+    /// The running Bindle is the AUR package (and not the one that just replaced it).
+    pub packaged: bool,
 }
 
 /// Run `plans` and publish the state as it changes; returns the final state.
@@ -183,9 +191,9 @@ pub fn run(
         sandbox: how.sandbox,
         launch: Launch { exe, graphical: true },
         tty: None,
-        packaged: false,
+        packaged: how.packaged,
     };
-    let results = bindle_upgrade::run::run(plans, after, &opts, &mut w);
+    let (results, handed) = bindle_upgrade::run::run_handing_over(plans, after, &opts, &mut w, true);
     if !rehearsal {
         report::log_problems(&results);
     }
@@ -193,7 +201,26 @@ pub fn run(
     w.all.push(String::new());
     w.all.extend(report::table(&results, rehearsal));
     w.state.log_path = save_log(&w.all).unwrap_or_default();
+    w.state.handed = handed;
     w.state
+}
+
+/// Bindle was updated in this run (it replaced itself, or the AUR stage
+/// installed a new one): become the new update window, which checks again and
+/// goes on by itself (`--go`) with the root helper this run kept, so What's new
+/// comes from the new Bindle's catalog with no second password. Returns only on failure.
+pub fn go_on(handed: Option<String>) -> std::io::Error {
+    use std::os::unix::process::CommandExt;
+    let exe = match std::env::current_exe() {
+        Ok(e) => e,
+        Err(e) => return e,
+    };
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(["--upgrade", "--go"]).env(bindle_upgrade::selfupdate::UPDATED_ENV, "1");
+    if let Some(h) = handed {
+        cmd.env(bindle_run::client::HANDOVER_ENV, h);
+    }
+    cmd.exec()
 }
 
 /// The whole run, in `~/.cache/bindle/upgrade-<time>.log`.
@@ -244,7 +271,7 @@ mod tests {
         let mut after = |up: &[String], _: bindle_upgrade::run::BootView| {
             after_plans(&after_data, &after_data, up, &Default::default(), false)
         };
-        let how = How { dry_run: true, sandbox: None, new_features: 1 };
+        let how = How { dry_run: true, sandbox: None, new_features: 1, packaged: false };
         let end = run(u.plans(), u.answers(), &mut after, how, |_| seen += 1);
         let status = |id: &str| end.stages.iter().find(|s| s.id == id).unwrap().status.clone();
         assert_eq!(status("pacman"), "done");
@@ -261,7 +288,7 @@ mod tests {
     #[test]
     fn unread_news_holds_the_upgrade() {
         let u = Upgrade::new(sample::probe(), Prefs::default());
-        let how = How { dry_run: true, sandbox: None, new_features: 0 };
+        let how = How { dry_run: true, sandbox: None, new_features: 0, packaged: false };
         let end = run(u.plans(), u.answers(), &mut |_, _| vec![], how, |_| {});
         let pacman = end.stages.iter().find(|s| s.id == "pacman").unwrap();
         assert_eq!(pacman.status, "held");
@@ -275,7 +302,7 @@ mod tests {
         let mut after = |up: &[String], _: bindle_upgrade::run::BootView| {
             after_plans(&after_data, &after_data, up, &u.run_options(), false)
         };
-        let how = How { dry_run: true, sandbox: None, new_features: 0 };
+        let how = How { dry_run: true, sandbox: None, new_features: 0, packaged: false };
         let end = run(u.plans(), u.answers(), &mut after, how, |_| {});
         assert!(end.log.iter().any(|l| l == "would run as root: dkms autoinstall -k 7.3.5-zen1-1-zen"));
         assert_eq!(end.reboot.as_deref(), Some("the missing modules and boot images are built"));

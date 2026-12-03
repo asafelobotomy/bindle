@@ -39,6 +39,20 @@ ThemedWindow {
             notesDialog.open();
     }
 
+    // The Bindle the last run installed (`--go`): it goes on with that run, without a click.
+    property bool wentOn: false
+    Connections {
+        target: backend
+        function onCheckJsonChanged() {
+            const c = JSON.parse(backend.checkJson || "{}");
+            if (!backend.go || root.wentOn || root.page !== 0 || c.state !== "ready" || (c.work || 0) === 0)
+                return;
+            root.wentOn = true;
+            root.page = 1;
+            backend.startRun();
+        }
+    }
+
     // After Bindle updated itself: what this release brings, once.
     ReleaseNotesDialog {
         id: notesDialog

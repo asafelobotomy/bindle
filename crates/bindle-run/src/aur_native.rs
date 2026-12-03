@@ -101,7 +101,7 @@ fn update_one(session: &mut Session, package: &str, tty: bool, line: &mut dyn Fn
     let d = dir.to_string_lossy().into_owned();
     let mut argv: Vec<String> = vec!["env".into(), "-C".into(), d];
     argv.extend(crate::elevated::build_env().into_iter().map(|(k, v)| format!("{k}={v}")));
-    argv.extend(["makepkg", "--noconfirm", "--force"].map(String::from));
+    argv.extend(["makepkg", "--noconfirm", "--force", "--nocheck"].map(String::from));
     session.user(&argv, tty, line).with_context(|| format!("{package} did not build"))?;
     let files = user::built_files(package, &dir)?;
     session.root(&Request::InstallFiles { paths: files }, line)

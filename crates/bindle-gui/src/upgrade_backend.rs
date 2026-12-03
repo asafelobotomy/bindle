@@ -43,6 +43,8 @@ pub mod qobject {
         #[qproperty(QString, sandbox)]
         /// `--dry-run`: every command printed, none run.
         #[qproperty(bool, dry_run)]
+        /// `--go`: the Bindle a run just installed goes on with it, without a click.
+        #[qproperty(bool, go)]
         /// The release-notes popup, after Bindle updated itself (`crate::relnotes`).
         #[qproperty(QString, release_notes_json)]
         type UpgradeBackend = super::UpgradeRust;
@@ -98,6 +100,7 @@ pub struct UpgradeRust {
     screenshot_dir: QString,
     sandbox: QString,
     dry_run: bool,
+    go: bool,
     upgrade: Option<Upgrade>,
     busy: bool,
 }
@@ -115,6 +118,7 @@ impl cxx_qt::Initialize for UpgradeBackend {
             self.as_mut().set_sandbox(QString::from(&dir));
         }
         self.as_mut().set_dry_run(crate::flag("--dry-run") || crate::flag("-n"));
+        self.as_mut().set_go(crate::flag("--go"));
         // The screenshot run shows the Checking page part-way through.
         let notes: Vec<&str> = if self.screenshots() { sample::NOTES[..3].to_vec() } else { vec![] };
         self.as_mut().set_check_json(qs(&json!({ "state": "checking", "notes": notes })));
@@ -214,6 +218,10 @@ impl UpgradeBackend {
         let new_features = setup.whats_new.len().saturating_sub(setup.ticked.len());
         let o = u.run_options();
         let before = u.probe().after.clone();
+        // The AUR's bindle or bindle-bin, not the one that just replaced it: an AUR stage
+        // that updates it leaves What's new to the new one.
+        let taken_over = std::env::var_os(bindle_upgrade::selfupdate::UPDATED_ENV).is_some();
+        let packaged = u.probe().bindle.packaged() && !taken_over;
         let dry_run = self.rust().dry_run || self.screenshots();
         let sandbox = self.sandbox_dir().map(PathBuf::from);
         let rehearsal = dry_run || sandbox.is_some();
@@ -229,14 +237,19 @@ impl UpgradeBackend {
                     let now = boot.into_after(now);
                     after_plans(&before, &now, updated, &o, false)
                 };
-                let how = How { dry_run, sandbox, new_features };
+                let how = How { dry_run, sandbox, new_features, packaged };
                 let publish = |s: &RunState| {
                     let text = serde_json::to_string(s).unwrap_or_default();
                     let _ = qt.queue(move |b| b.set_run_json(QString::from(&text)));
                 };
-                let last = crate::upgrade::run::run(plans, answers, &mut after, how, publish);
+                let mut last = crate::upgrade::run::run(plans, answers, &mut after, how, publish);
                 if !rehearsal {
                     bindle_upgrade::status::clear();
+                }
+                if !rehearsal && (last.relaunch || last.setup_next) {
+                    // The new Bindle goes on in this window's place; back here only if it can't start.
+                    let e = crate::upgrade::run::go_on(last.handed.take());
+                    last.error = format!("Couldn't start the new Bindle: {e}");
                 }
                 let text = serde_json::to_string(&last).unwrap_or_default();
                 let _ = qt.queue(move |mut b| {
