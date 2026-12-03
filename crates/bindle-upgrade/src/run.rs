@@ -37,7 +37,14 @@ pub struct RunOpts {
     pub launch: Launch,
     /// The user's terminal, for commands that ask questions.
     pub tty: Option<String>,
+    /// The running Bindle is the AUR package: when the AUR stage updates it
+    /// (it couldn't go first), the new one applies What's new at the end
+    /// ([`NEW_BINDLE_SETUP`]), not this one with its older catalog.
+    pub packaged: bool,
 }
+
+/// Why the Setup stage was left to the Bindle this run installed.
+pub const NEW_BINDLE_SETUP: &str = "the new Bindle this run installed applies What's new next";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -122,7 +129,7 @@ pub fn run_handing_over(
             results.push(StageResult { stage: plan.stage, outcome: Outcome::Skipped(why), summary: plan.summary });
             continue;
         }
-        results.push(ex.stage(plan, results.len(), total));
+        results.push(ex.timed(plan, results.len(), total));
     }
     if relaunch(&results, rehearsal) {
         let handed = if hand_over { ex.session.hand_over() } else { None };
@@ -130,11 +137,18 @@ pub fn run_handing_over(
         return (results, handed);
     }
     let updated = ex.updated.clone();
+    let new_setup = !rehearsal && new_bindle(opts.packaged, &updated);
     let boot = BootView { files: ex.boot_files(), ukis: ex.boot_images() };
     let mut closing = after(&updated, boot).into_iter();
     while let Some(plan) = closing.next() {
+        if new_setup && plan.stage == Stage::Setup {
+            ex.ui.stage(results.len(), total, &plan);
+            let outcome = Outcome::Skipped(NEW_BINDLE_SETUP.into());
+            results.push(StageResult { stage: plan.stage, outcome, summary: NEW_BINDLE_SETUP.into() });
+            continue;
+        }
         let rebuilt = if plan.stage == Stage::Rebuild { rebuilt_names(&plan) } else { vec![] };
-        let result = ex.stage(plan, results.len(), total);
+        let result = ex.timed(plan, results.len(), total);
         let done = result.outcome == Outcome::Done;
         results.push(result);
         if rebuilt.is_empty() || !done || rehearsal {
@@ -159,8 +173,31 @@ pub fn run_handing_over(
             ex.ui.line(&format!("✗ the snapshot after the run: {e:#}"));
         }
     }
+    if new_setup && hand_over {
+        return (results, ex.session.hand_over());
+    }
     ex.session.quit();
     (results, None)
+}
+
+/// "took 4m 12s", for a stage of 10 seconds or more.
+fn took(secs: u64) -> Option<String> {
+    match secs {
+        0..10 => None,
+        10..60 => Some(format!("took {secs}s")),
+        _ => Some(format!("took {}m {:02}s", secs / 60, secs % 60)),
+    }
+}
+
+/// Whether the packages upgraded so far replaced the packaged, running Bindle.
+fn new_bindle(packaged: bool, updated: &[String]) -> bool {
+    packaged && updated.iter().any(|n| n == "bindle")
+}
+
+/// The AUR stage updated the packaged Bindle: the caller starts the new one
+/// for the Setup stage (`--only setup`), handing it the root helper.
+pub fn setup_next(results: &[StageResult]) -> bool {
+    results.iter().any(|r| r.stage == Stage::Setup && r.outcome == Outcome::Skipped(NEW_BINDLE_SETUP.into()))
 }
 
 /// The packages a Rebuilds plan rebuilds: what follows `--` in its command.
@@ -198,6 +235,17 @@ struct Exec<'a> {
 }
 
 impl Exec<'_> {
+    /// [`Self::stage`], saying how long it took when that was a while: the
+    /// log shows where a long run spent its time.
+    fn timed(&mut self, plan: StagePlan, index: usize, total: usize) -> StageResult {
+        let start = std::time::Instant::now();
+        let result = self.stage(plan, index, total);
+        if let Some(t) = took(start.elapsed().as_secs()) {
+            self.ui.line(&t);
+        }
+        result
+    }
+
     fn stage(&mut self, plan: StagePlan, index: usize, total: usize) -> StageResult {
         self.ui.stage(index, total, &plan);
         let result = |outcome| StageResult { stage: plan.stage, outcome, summary: plan.summary.clone() };

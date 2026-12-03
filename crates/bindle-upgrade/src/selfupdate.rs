@@ -63,6 +63,15 @@ pub struct SelfState {
     pub just_updated: bool,
 }
 
+impl SelfState {
+    /// Running from a distribution package (the AUR's `bindle`, in /usr but
+    /// not /usr/local): pacman, not Bindle, replaces it.
+    pub fn packaged(&self) -> bool {
+        matches!(&self.location, Some(Location::Elsewhere(path))
+            if path.starts_with("/usr/") && !path.starts_with("/usr/local/"))
+    }
+}
+
 /// Where the running `bindle` (`exe`) lives; `appimage`: `$APPIMAGE`.
 pub fn location(exe: &Path, appimage: Option<&Path>, writable: &dyn Fn(&Path) -> bool) -> Location {
     if let Some(a) = appimage {

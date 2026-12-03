@@ -51,6 +51,7 @@ pub fn installed(text: &str) -> BTreeMap<String, Pkg> {
                 depends: list("Depends On"),
                 conflicts: list("Conflicts With"),
                 provides: list("Provides"),
+                base: None,
             };
             out.insert(name.clone(), pkg);
         }
@@ -82,6 +83,7 @@ pub fn candidates(json: &str) -> Result<BTreeMap<String, Pkg>, String> {
             depends: list(r, "Depends"),
             conflicts: list(r, "Conflicts"),
             provides: list(r, "Provides"),
+            base: r.get("PackageBase").and_then(Value::as_str).map(str::to_string),
         };
         out.insert(name.to_string(), pkg);
     }

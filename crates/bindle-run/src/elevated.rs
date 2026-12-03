@@ -38,9 +38,7 @@ pub fn run(
     let mut child = Command::new(&argv[0]);
     // Nothing pages or waits for a key: the run is unattended.
     child.args(["--sudo", &bridge.shim()]).args(&argv[1..]).envs(bridge.env()).env("PARU_PAGER", "cat");
-    if let Some(flags) = parallel_make() {
-        child.env("MAKEFLAGS", flags);
-    }
+    child.envs(build_env());
     // Without a terminal (the window, uQ Settings) the helper's output comes line by line,
     // and its pacman calls run through the root helper without one (they carry --noconfirm).
     let (tx, rx) = std::sync::mpsc::channel::<String>();
@@ -107,6 +105,19 @@ pub fn run(
 
 /// `-jN` for the AUR builds when neither the environment nor makepkg.conf
 /// chose: makepkg builds on one core by default.
+/// What AUR builds get in their environment: `MAKEFLAGS` ([`parallel_make`])
+/// and, with sccache installed, `RUSTC_WRAPPER=sccache`, so a Rust app's
+/// crates compiled for one update (or for another of uQ's apps) aren't
+/// compiled again for the next. Either is left alone when the user set it.
+pub fn build_env() -> Vec<(&'static str, String)> {
+    let mut env: Vec<(&'static str, String)> = parallel_make().map(|f| ("MAKEFLAGS", f)).into_iter().collect();
+    let set = |k: &str| std::env::var_os(k).is_some_and(|v| !v.is_empty());
+    if !set("RUSTC_WRAPPER") && bindle_core::uq_fs::on_path("sccache") {
+        env.push(("RUSTC_WRAPPER", "sccache".into()));
+    }
+    env
+}
+
 pub(crate) fn parallel_make() -> Option<String> {
     if std::env::var_os("MAKEFLAGS").is_some() {
         return None;

@@ -5,7 +5,7 @@ use super::vercmp::Dep;
 
 fn pkg(version: &str, conflicts: &[&str], depends: &[&str]) -> Pkg {
     let d = |l: &[&str]| l.iter().map(|x| Dep::parse(x).unwrap()).collect();
-    Pkg { version: version.into(), conflicts: d(conflicts), depends: d(depends), provides: vec![] }
+    Pkg { version: version.into(), conflicts: d(conflicts), depends: d(depends), provides: vec![], base: None }
 }
 
 fn up(name: &str, old: &str, new: &str) -> Update {
@@ -157,9 +157,10 @@ fn reads_pacman_qi() {
 
 #[test]
 fn reads_the_aur_info_api() {
-    let json = r#"{"resultcount":1,"results":[{"Name":"hauler","Version":"0.2.6-1","Conflicts":["oysterav<0.6.0"],"Depends":["glibc"]}],"type":"multiinfo","version":5}"#;
+    let json = r#"{"resultcount":1,"results":[{"Name":"hauler","Version":"0.2.6-1","Conflicts":["oysterav<0.6.0"],"Depends":["glibc"],"PackageBase":"hauler"}],"type":"multiinfo","version":5}"#;
     let c = candidates(json).unwrap();
     assert_eq!(c["hauler"].conflicts[0].text(), "oysterav<0.6.0");
+    assert_eq!(c["hauler"].base.as_deref(), Some("hauler"));
     assert!(candidates(r#"{"type":"error","error":"Too many package names."}"#).unwrap_err().contains("Too many"));
     assert_eq!(
         info_url(&["uq", "bad name", "crum-bs-bin"]),
@@ -255,4 +256,48 @@ fn foreign_packages_are_checked_against_the_aur_without_a_helper() {
     let ups = newer(&installed, &aur);
     assert_eq!(ups.len(), 1, "only what the AUR has newer; `mine` isn't on the AUR");
     assert_eq!((ups[0].name.as_str(), ups[0].new.as_str()), ("downgrade", "11.5.0-1"));
+}
+
+#[test]
+fn bindle_goes_first_unless_it_needs_a_partner() {
+    // Dec 2026: kyko had to wait for uQ in the same run; that made Bindle wait too, so the
+    // old Bindle did the run and its old catalog's What's new had nothing new.
+    let f = facts(
+        &[("uq", pkg("0.3.52-1", &[], &[])), ("kyko", pkg("1.3.4-1", &[], &[])), ("bindle", pkg("0.1.61-1", &[], &[]))],
+        &[
+            ("uq", pkg("0.3.57-1", &[], &[])),
+            ("kyko", pkg("1.3.5-1", &["uq<0.3.57"], &[])),
+            ("bindle", pkg("0.1.69-1", &[], &[])),
+        ],
+    );
+    let mut ups = vec![up("uq", "0.3.52-1", "0.3.57-1"), up("kyko", "1.3.4-1", "1.3.5-1")];
+    ups.push(up("bindle", "0.1.61-1", "0.1.69-1"));
+    assert!(check(&f, &ups).waves.is_some(), "the others go in order");
+    assert!(goes_first(&f, &ups, "bindle"));
+    // A Bindle that needs the new uQ waits for it.
+    let mut needs = f.clone();
+    needs.candidates.insert("bindle".into(), pkg("0.1.69-1", &["uq<0.3.57"], &[]));
+    assert!(!goes_first(&needs, &ups, "bindle"));
+    // So does one the old uQ can't work with.
+    let mut old_needs = f.clone();
+    old_needs.installed.insert("uq".into(), pkg("0.3.52-1", &[], &["bindle<0.1.65"]));
+    assert!(!goes_first(&old_needs, &ups, "bindle"));
+    // And one with no update isn't first.
+    assert!(!goes_first(&f, &ups[..2], "bindle"));
+}
+
+#[test]
+fn packages_from_one_recipe_go_in_together() {
+    // xzram-gui needs the new xzram: one run for both, so the recipe is prepared once.
+    let mut f = facts(
+        &[("xzram", pkg("0.7.6-1", &[], &[])), ("xzram-gui", pkg("0.7.6-1", &[], &["xzram=0.7.6-1"]))],
+        &[("xzram", pkg("0.7.8-1", &[], &[])), ("xzram-gui", pkg("0.7.8-1", &[], &["xzram=0.7.8-1"]))],
+    );
+    for p in f.candidates.values_mut() {
+        p.base = Some("xzram".into());
+    }
+    let v = check(&f, &[up("xzram", "0.7.6-1", "0.7.8-1"), up("xzram-gui", "0.7.6-1", "0.7.8-1")]);
+    let waves = v.waves.unwrap();
+    assert_eq!(waves.len(), 1);
+    assert_eq!(waves[0].names, ["xzram", "xzram-gui"]);
 }

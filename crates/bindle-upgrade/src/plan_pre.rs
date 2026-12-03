@@ -48,18 +48,16 @@ pub(super) fn bindle(p: &Probe, o: &Options) -> StagePlan {
 /// its partner versions make it wait for another package.
 fn package_first(p: &Probe, o: &Options) -> Option<StagePlan> {
     let s = &p.bindle;
-    let packaged = matches!(&s.location, Some(Location::Elsewhere(path))
-        if path.starts_with("/usr/") && !path.starts_with("/usr/local/"));
+    let packaged = s.packaged();
     let helper = p.aur_helper.as_deref()?;
     let list = p.aur.as_ref().ok()?;
     let update = list.iter().find(|u| u.name == "bindle")?;
     if s.just_updated || !packaged || !o.enabled(Stage::Aur) {
         return None;
     }
-    let verdict = crate::compat::check(&p.aur_compat, list);
-    let waits = verdict.held.iter().any(|h| h.name == "bindle")
-        || verdict.waves.as_ref().is_some_and(|w| w.first().is_none_or(|f| f.names != ["bindle"]));
-    if waits {
+    // Other AUR updates that must go in an order (uQ's apps and their partners)
+    // don't keep Bindle from going first: only one that Bindle's new version needs.
+    if !crate::compat::goes_first(&p.aur_compat, list, "bindle") {
         return None;
     }
     let mut argv = vec![helper.to_string(), "-S".into(), "--needed".into()];

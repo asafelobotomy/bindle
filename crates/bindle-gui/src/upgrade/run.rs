@@ -183,6 +183,7 @@ pub fn run(
         sandbox: how.sandbox,
         launch: Launch { exe, graphical: true },
         tty: None,
+        packaged: false,
     };
     let results = bindle_upgrade::run::run(plans, after, &opts, &mut w);
     if !rehearsal {
