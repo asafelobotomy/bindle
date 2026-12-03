@@ -48,9 +48,9 @@ repos = ["multilib"]
 id = "build-tools"
 group = "Building & AUR"
 name = "Build tools"
-description = "base-devel and git, needed for the AUR and most development."
+description = "base-devel and git, needed for the AUR and most development, and sccache, so AUR updates of Rust apps reuse what earlier builds compiled."
 default = true
-packages = ["base-devel", "git"]
+packages = ["base-devel", "git", "sccache"]
 
 [[module]]
 id = "aur-helper"
