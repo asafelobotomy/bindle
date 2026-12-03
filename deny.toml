@@ -1,8 +1,6 @@
 # cargo-deny: dependency policy (`cargo deny check`; CI runs it on every push and weekly).
 [advisories]
-# zbus 5's zvariant/zbus_names/zvariant_derive are flagged "unmaintained" (no
-# vulnerability): they were merged into zbus 6. Drop these once notify.rs moves to zbus 6.
-ignore = ["RUSTSEC-2026-0370", "RUSTSEC-2026-0371", "RUSTSEC-2026-0372"]
+ignore = []
 yanked = "deny"
 
 [licenses]

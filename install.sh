@@ -64,7 +64,7 @@ main() {
     [[ "$(uname -m)" == x86_64 ]] || die "Bindle supports x86_64 only."
     if [[ ! -d /run/archiso && "${BINDLE_FORCE:-0}" != 1 ]]; then
         die "This installs Arch Linux and wipes disks. Run it from the Arch Linux live ISO.
-       On an installed system, download the Bindle AppImage instead."
+       On an installed system, install Bindle from the AUR (bindle) instead."
     fi
     [[ "${BINDLE_FORCE:-0}" == 1 || "$(id -u)" -eq 0 ]] || die "Run as root (the live ISO shell already is)."
     local tool

@@ -23,13 +23,11 @@ That `install.sh` is the release's own copy, listed in its signed `SHA256SUMS`
 One wizard asks for the network, desktop, disk and your user; Bindle then installs
 Arch, the desktop and your apps before the first reboot. See [docs/ISO.md](docs/ISO.md).
 
-The AppImage, for an existing install, is on the
-[releases page](https://github.com/asafelobotomy/bindle/releases/latest) as
-`Bindle-x86_64.AppImage`.
+On an existing install, Bindle comes from the AUR (`bindle`).
 
 ## Status
 
-**Status:** 0.1.71, hardening (Phase 1.5). The live-ISO installer, detection,
+**Status:** 0.1.72, hardening (Phase 1.5). The live-ISO installer, detection,
 planning, apply (with snapshots and undo), first-login autostart, the desktop
 window, bindo, bindleup and What's new work. Installs and applies are
 verified in VMs for every archinstall desktop through `bindle iso`
@@ -57,15 +55,6 @@ Profiles: `minimal`, `desktop`, and the add-ons `gaming` and `developer`.
 Categories: System · Hardware · Performance · Desktop & apps · Internet ·
 Creative · Development · AI tools · Gaming · Security
 (every module: [docs/CATALOG.md](docs/CATALOG.md#arch-modules)).
-
-## AppImage
-
-```bash
-make appimage      # → dist/Bindle-<version>-x86_64.AppImage
-```
-
-The AppImage needs `fusermount3` (`pacman -S fuse3`). On a minimal install
-without it, run `./Bindle-*.AppImage --appimage-extract-and-run`.
 
 ## Docs
 

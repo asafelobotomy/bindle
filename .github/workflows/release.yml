@@ -93,8 +93,6 @@ jobs:
         run: |
           cargo build --release --locked -p bindle-gui
           cp target/release/bindle-gui dist/bindle-gui-x86_64
-      - name: AppImage
-        run: packaging/appimage/build-appimage.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bindle-dist
@@ -128,14 +126,13 @@ jobs:
           [ -n "$BINDLE_GPG_KEY" ] || { echo "BINDLE_GPG_KEY secret is missing"; exit 1; }
           cd dist
           v="${TAG#v}"
-          for f in bindle-x86_64 bindle-x86_64.sha256 bindle-gui-x86_64 install.sh \
-              Bindle-x86_64.AppImage "Bindle-$v-x86_64.AppImage"; do
+          for f in bindle-x86_64 bindle-x86_64.sha256 bindle-gui-x86_64 install.sh; do
             [ -f "$f" ] || { echo "the build left out $f"; exit 1; }
           done
           sha256sum -c --quiet bindle-x86_64.sha256
           # The tag, signed with the files: an old release can't pass for a newer one.
           printf '%s\n' "$TAG" > VERSION
-          sha256sum bindle-x86_64 bindle-gui-x86_64 install.sh VERSION *.AppImage > SHA256SUMS
+          sha256sum bindle-x86_64 bindle-gui-x86_64 install.sh VERSION > SHA256SUMS
           export GNUPGHOME="$(mktemp -d)"
           trap 'rm -rf "$GNUPGHOME"' EXIT
           printf '%s\n' "$BINDLE_GPG_KEY" | gpg --batch --quiet --import

@@ -53,7 +53,7 @@ signing key never shares a machine with the build's dependencies:
 
 1. **build**: an `archlinux:base-devel` container pinned by digest, a
    read-only token and no persisted git credentials. It installs the build
-   packages, runs the tests, builds the binaries and the AppImage, and uploads
+   packages, runs the tests, builds the binaries, and uploads
    `dist/` as a workflow artifact. Nothing here can sign or publish.
 2. **sign**: a fresh runner with no checkout and no cargo, in the `release`
    environment. It downloads that artifact, writes `VERSION` and

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.72 — 2026-12-03
+
+- **Kate (KWrite) and Marknote are hidden on uQ.** uQword is uQ's text editor and Markdown notes app, so the two KDE modules no longer show on uQ. They stay available on other desktops, and copies already installed stay installed.
+- **Desktop notifications move to zbus 6.** bindleUP's "update ready" notification uses zbus 6; zbus 5's split-out crates were flagged unmaintained, and `deny.toml` now ignores no advisories. Building Bindle now needs Rust 1.89.
+- **No more AppImage.** Bindle installs from the AUR (`bindle`), or from the static binary that `install.sh` fetches on a live ISO; the AppImage build and its release asset are gone.
+
 ## 0.1.71 — 2026-12-03
 
 - **oysterAV is part of the core.** With oysterAV 0.10.0, Bindle turns its tamper protection on (the guard that keeps the scanners running, the root-owned quarantine, the one recorded off switch) and adds oysterAV to pacman's `HoldPkg`, so pacman asks once more before removing it. If oysterAV disappears while its protection is still on, bindleUP puts it back. Nothing stops an administrator: `oyst-cli protection off` turns protection off, and after that a removal stays a removal, as with any other package.
