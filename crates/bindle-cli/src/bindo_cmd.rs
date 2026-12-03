@@ -184,6 +184,11 @@ pub fn route() -> Result<Option<Vec<OsString>>> {
     match invoked_as(argv.first().map(|a| a.as_os_str()), appimage_argv0.as_deref()) {
         Some("bindo") => main(argv.into_iter().skip(1)).map(|()| None),
         Some(_) => {
+            // `bindle upgrade` has no --version of its own; `bindleup --version` is asked for by name.
+            if argv.get(1).is_some_and(|a| a == "--version" || a == "-V") {
+                println!("bindleup {}", env!("CARGO_PKG_VERSION"));
+                return Ok(None);
+            }
             argv.insert(1, "upgrade".into());
             Ok(Some(argv))
         }

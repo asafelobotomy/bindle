@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.75 — 2026-12-03
+
+- **The uQ developer setup clones every uQ app.** uQword, uQbit and uqportal were missing from the list it clones into `~/Projects`; a system that already has the setup gets the three at its next What's new.
+- `bindleup --version` prints the version instead of "unexpected argument".
+
 ## 0.1.74 — 2026-12-03
 
 - **The update window applies the new Bindle's What's new.** When a run updates Bindle from the AUR, the window now hands over to the new Bindle by itself, with the same password: it checks again and goes on, so What's new comes from the new release's catalog instead of the old one saying "as Bindle set it up". The same happens when Bindle updates first. Before, the window kept the old Bindle (What's new stayed one release behind on every run that updated Bindle) or waited for a click on Go on.
