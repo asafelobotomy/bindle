@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.71 — 2026-12-03
+## 0.1.73 — 2026-12-03
 
 - **oysterAV is part of the core.** With oysterAV 0.10.0, Bindle turns its tamper protection on (the guard that keeps the scanners running, the root-owned quarantine, the one recorded off switch) and adds oysterAV to pacman's `HoldPkg`, so pacman asks once more before removing it. If oysterAV disappears while its protection is still on, bindleUP puts it back. Nothing stops an administrator: `oyst-cli protection off` turns protection off, and after that a removal stays a removal, as with any other package.
 - **Catalog:** a `pacman` value starting with `+` adds to a list option and keeps what was there; `kept_while` names the file checks under which a module's missing package is put back.
