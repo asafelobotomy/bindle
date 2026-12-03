@@ -53,6 +53,10 @@ none does another's. This page is the map; change it when a job moves.
   Settings › Bindle list it under "You removed", not as a missing piece,
   and What's new (so bindleUP too) leaves it out when its module changes.
   Applying your setup again by hand is the one thing that reinstalls it.
+  One exception: oysterAV while its tamper protection is on. Its policy
+  file (`/etc/oysterav/policy.toml`) still saying "on" means nobody turned
+  protection off before the package went, so bindleUP puts it back. Turn
+  it off first (`oyst-cli protection off`) and a removal stays a removal.
 - **Both edit pacman.conf, in their own places.** Bindle sets options and
   turns multilib on for the modules that need it. bindaru switches the
   optional official repositories and keeps the ones it adds in

@@ -122,7 +122,9 @@ pub fn plan_choice(
     let rec = record(root);
     // What the user removed since (bindaru, pacman) stays away: an updated
     // module brings its new parts, not the app they took off.
-    let removed = removed_by_user(&rec, facts);
+    // Except what a module keeps: gone while its protection is still on.
+    let kept = pick::kept(&rec, catalog, &|p| facts.has_package(p), &current(root));
+    let removed: BTreeSet<String> = removed_by_user(&rec, facts).difference(&kept).cloned().collect();
     let back: BTreeSet<String> = pick::installs(&p.steps).intersection(&removed).cloned().collect();
     if !back.is_empty() {
         p.steps = pick::filter_steps(std::mem::take(&mut p.steps), &back);
@@ -265,5 +267,31 @@ mod tests {
         assert!(!installs.contains(&"cups".to_string()), "{installs:?}");
         assert!(!installs.is_empty(), "what the module gained since still comes");
         assert!(p.notes.iter().any(|(_, n)| n == "left out, since you removed it: cups"), "{:?}", p.notes);
+    }
+
+    #[test]
+    fn a_kept_package_comes_back_unless_its_protection_was_turned_off() {
+        let catalog = Catalog::arch().unwrap();
+        let facts = Facts { distro_id: "arch".into(), user: "tester".into(), ..Default::default() };
+        let item = whatsnew::Item {
+            id: "oysterav".into(),
+            name: "oysterAV".into(),
+            kind: Kind::Updated,
+            why: String::new(),
+            ticked: true,
+            changes: vec![],
+        };
+        let wn = WhatsNew { items: vec![item], ..Default::default() };
+        let picks = default_picks(&wn);
+        for (state, comes_back) in [("on", true), ("off", false)] {
+            let root = crate::sys::test_dir(&format!("whatsnew-kept-{state}"));
+            apply(&root, "oysterav", &[("oysterav", &["clamav"])], &[], "0.1.0");
+            let policy = crate::sys::host(&root, "/etc/oysterav/policy.toml");
+            fs::create_dir_all(policy.parent().unwrap()).unwrap();
+            fs::write(&policy, format!("protection = \"{state}\"\n")).unwrap();
+            let p = plan_choice(&catalog, &facts, &root, &wn, &Plan::default(), &picks).unwrap();
+            let installs = pick::names(&pick::installs(&p.steps));
+            assert_eq!(installs.contains(&"clamav".to_string()), comes_back, "{state}: {installs:?}");
+        }
     }
 }
