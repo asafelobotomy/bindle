@@ -3,7 +3,7 @@
 ## 0.1.72 — 2026-12-03
 
 - **Kate (KWrite) and Marknote are hidden on uQ.** uQword is uQ's text editor and Markdown notes app, so the two KDE modules no longer show on uQ. They stay available on other desktops, and copies already installed stay installed.
-- **Desktop notifications move to zbus 6.** bindleUP's "update ready" notification uses zbus 6; zbus 5's split-out crates were flagged unmaintained, and `deny.toml` now ignores no advisories.
+- **Desktop notifications move to zbus 6.** bindleUP's "update ready" notification uses zbus 6; zbus 5's split-out crates were flagged unmaintained, and `deny.toml` now ignores no advisories. Building Bindle now needs Rust 1.89.
 - **No more AppImage.** Bindle installs from the AUR (`bindle`), or from the static binary that `install.sh` fetches on a live ISO; the AppImage build and its release asset are gone.
 
 ## 0.1.70 — 2026-12-03

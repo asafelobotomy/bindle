@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use futures_core::Stream;
-use zbus::message::Type;
 use zbus::Variant as Value;
+use zbus::message::Type;
 use zbus::{Connection, MatchRule, Message, MessageStream, Proxy};
 
 const DEST: &str = "org.freedesktop.Notifications";
@@ -88,11 +88,7 @@ pub fn show(summary: &str, body: &str, buttons: &[(&str, &str)]) -> Result<Optio
 }
 
 /// Send the notification, subscribed to its signals first so a fast click can't be missed.
-async fn send(
-    summary: &str,
-    body: &str,
-    buttons: &[(&str, &str)],
-) -> Result<(Proxy<'static>, MessageStream, u32)> {
+async fn send(summary: &str, body: &str, buttons: &[(&str, &str)]) -> Result<(Proxy<'static>, MessageStream, u32)> {
     let conn = Connection::session().await.context("no D-Bus session bus")?;
     let proxy = Proxy::new(&conn, DEST, PATH, DEST).await?;
     let caps: Vec<String> = proxy.call("GetCapabilities", &()).await.context("no notification server")?;
