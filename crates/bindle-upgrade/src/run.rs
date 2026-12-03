@@ -189,9 +189,10 @@ fn took(secs: u64) -> Option<String> {
     }
 }
 
-/// Whether the packages upgraded so far replaced the packaged, running Bindle.
+/// Whether the packages upgraded so far replaced the packaged, running Bindle
+/// (`bindle`, or `bindle-bin`, the prebuilt one).
 fn new_bindle(packaged: bool, updated: &[String]) -> bool {
-    packaged && updated.iter().any(|n| n == "bindle")
+    packaged && updated.iter().any(|n| n == "bindle" || n == "bindle-bin")
 }
 
 /// The AUR stage updated the packaged Bindle: the caller starts the new one

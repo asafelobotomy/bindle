@@ -226,6 +226,7 @@ fn a_bindle_the_aur_stage_updated_applies_what_s_new_itself() {
     assert!(new_bindle(true, &names(&["kyko", "bindle"])));
     assert!(!new_bindle(false, &names(&["bindle"])), "a copy pacman doesn't own updates itself first");
     assert!(!new_bindle(true, &names(&["kyko"])));
+    assert!(new_bindle(true, &names(&["bindle-bin"])), "the prebuilt bindle-bin is Bindle too");
     let skipped =
         |why: &str| StageResult { stage: Stage::Setup, outcome: Outcome::Skipped(why.into()), summary: String::new() };
     assert!(setup_next(&[skipped(NEW_BINDLE_SETUP)]));

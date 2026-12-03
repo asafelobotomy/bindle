@@ -70,7 +70,9 @@ description = "Bindle itself as its AUR package, updated with your other AUR pac
 notes = ["`bindle`, `bindleup` and `bindo` keep working as before: /usr/local/bin points at the package's programs."]
 profiles = ["desktop", "gaming", "developer"]
 requires = ["aur-helper"]
-aur = ["bindle"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["bindle-bin"]
+package_conflicts = ["bindle"]
 # `bindle first-login install` wrote uQ Settings' Bindle page, bindleUP's bar icon, the
 # problem codes and /usr/lib/bindle/bindle, which the package ships too: pacman won't
 # overwrite them, so the ones no package owns go first.

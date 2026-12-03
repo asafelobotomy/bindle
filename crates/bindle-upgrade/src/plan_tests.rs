@@ -64,6 +64,10 @@ fn a_packaged_bindle_updates_from_the_aur_first_and_hands_over() {
     }
     let off = Options { skip: [Stage::Aur].into(), ..Default::default() };
     assert!(!get(&plan(&probe("/usr/bin/bindle", false), &off), Stage::Bindle).runs());
+    // The prebuilt bindle-bin goes first the same way.
+    let bin = Probe { aur: Ok(vec![up("kyko-bin"), up("bindle-bin")]), ..probe("/usr/bin/bindle", false) };
+    let b = get(&plan(&bin, &Options::default()), Stage::Bindle).clone();
+    assert_eq!(argvs(&b), ["user, pacman as root: paru -S --needed --noconfirm --skipreview --useask -- bindle-bin"]);
 }
 
 #[test]

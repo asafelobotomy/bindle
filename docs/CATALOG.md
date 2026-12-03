@@ -34,7 +34,8 @@ package_conflicts = ["pkg-old"]  # installed packages `packages` replace: remove
                                 # (pacman -Rdd), or the module is skipped with --yes
 replace_after_install = false   # true: remove package_conflicts after this module's AUR/release
                                 # install and root commands (e.g. an import that reads them first)
-aur = ["pkg-bin"]               # installed as the user via the AUR helper
+aur = ["pkg-bin"]               # installed as the user via the AUR helper (uQ's apps: their prebuilt
+                                # -bin, with the source package in package_conflicts, so it's swapped)
 satisfied_by = { "pkg-bin" = ["pkg", "pkg-git"] }   # installed packages that do pkg-bin's job: it is left out
 aur_fallback = { "pkg-bin" = "pkg" }                # repo package installed when pkg-bin can't be built
 enable = ["foo.timer"]          # systemctl enable
