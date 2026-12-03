@@ -40,6 +40,9 @@ aur_fallback = { "pkg-bin" = "pkg" }                # repo package installed whe
 enable = ["foo.timer"]          # systemctl enable
 groups = ["docker"]             # usermod -aG for the invoking user
 pacman = { Color = "", ParallelDownloads = "10" }   # [options]; "" = flag
+                                # "+words" adds to a list (HoldPkg = "+oysterav") and keeps its own
+kept_while = [{ path = "/etc/x/policy", contains = "on" }]  # while these hold, a missing package of
+                                # the module wasn't its user's choice: What's new puts it back
 repos = ["multilib"]            # uncomment a repo section
 root_commands = [
   ["ufw", "default", "deny", "incoming"],                # bare argv

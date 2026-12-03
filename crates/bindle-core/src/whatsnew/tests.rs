@@ -236,3 +236,21 @@ fn set_up_lists_modules_whose_content_is_all_here() {
     let paru = Facts { aur_helper: Some("paru".into()), ..facts(&[]) };
     assert!(set_up(&catalog, &paru, &none).contains("aur-helper"));
 }
+
+#[test]
+fn a_kept_module_s_missing_package_goes_back_while_its_protection_is_on() {
+    let c = Content { aur: vec!["oysterav".into()], ..content(&["clamav"], &[]) };
+    let rec = record("0.1.9", &[("oysterav", c.clone())]);
+    let p = plan(&[("oysterav", c)]);
+    let table = Changes::default();
+    let policy = "/etc/oysterav/policy.toml";
+    // oysterav is gone, clamav is here, and nobody turned protection off first.
+    let w = run(&rec, &p, &table, &["clamav"], &[(policy, "protection = \"on\"\n")]);
+    assert_eq!(kinds(&w), [("oysterav".to_string(), Kind::Updated, true)]);
+    assert_eq!(w.items[0].changes, [Change::note("+ installs oysterav again")]);
+    // Turned off first, or never on: the removal was a choice.
+    assert!(run(&rec, &p, &table, &["clamav"], &[(policy, "protection = \"off\"\n")]).items.is_empty());
+    assert!(run(&rec, &p, &table, &["clamav"], &[]).items.is_empty());
+    // All there: nothing to say.
+    assert!(run(&rec, &p, &table, &["clamav", "oysterav"], &[(policy, "protection = \"on\"\n")]).items.is_empty());
+}

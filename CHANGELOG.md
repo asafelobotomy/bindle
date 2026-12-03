@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.71 — 2026-12-03
+
+- **oysterAV is part of the core.** With oysterAV 0.10.0, Bindle turns its tamper protection on (the guard that keeps the scanners running, the root-owned quarantine, the one recorded off switch) and adds oysterAV to pacman's `HoldPkg`, so pacman asks once more before removing it. If oysterAV disappears while its protection is still on, bindleUP puts it back. Nothing stops an administrator: `oyst-cli protection off` turns protection off, and after that a removal stays a removal, as with any other package.
+- **Catalog:** a `pacman` value starting with `+` adds to a list option and keeps what was there; `kept_while` names the file checks under which a module's missing package is put back.
+
 ## 0.1.70 — 2026-12-03
 
 - **bindleUP updates Bindle first again.** When other AUR updates had to go in an order (a uQ app waiting for the new uQ), Bindle waited too, so the old Bindle did the whole run and its older catalog found nothing in What's new. Now only a partner Bindle itself needs makes it wait, and if it does update later in a run, the new Bindle applies What's new once the run is done, with the same password.

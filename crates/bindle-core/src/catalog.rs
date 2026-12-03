@@ -244,9 +244,14 @@ pub struct Module {
     pub enable: Vec<String>,
     #[serde(default)]
     pub groups: Vec<String>,
-    /// `[options]` keys in pacman.conf; empty value means a bare flag.
+    /// `[options]` keys in pacman.conf; empty value means a bare flag, and a
+    /// value starting with `+` adds its words to the list already there.
     #[serde(default)]
     pub pacman: BTreeMap<String, String>,
+    /// While all of these hold, a missing package of this module was not
+    /// taken off by its user: What's new puts it back (`whatsnew::pick::kept`).
+    #[serde(default)]
+    pub kept_while: Vec<FileCheck>,
     #[serde(default)]
     pub repos: Vec<String>,
     #[serde(default)]

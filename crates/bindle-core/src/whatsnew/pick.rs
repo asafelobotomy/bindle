@@ -56,6 +56,28 @@ pub fn removed_since(record: &super::Record, installed: &dyn Fn(&str) -> bool) -
     record.modules.values().flat_map(|c| [gone("package", &c.packages), gone("aur", &c.aur)]).flatten().collect()
 }
 
+/// Missing packages that were *not* the user's choice, as [`removed_since`]'s
+/// keys: those of a recorded module whose `kept_while` checks all hold (its
+/// protection is still on, so nobody switched it off before the package
+/// went). Bindle puts these back.
+pub fn kept(
+    record: &super::Record,
+    catalog: &crate::Catalog,
+    installed: &dyn Fn(&str) -> bool,
+    current_file: &dyn Fn(&str) -> Option<String>,
+) -> BTreeSet<String> {
+    let holds = |id: &String| {
+        catalog.module(id).is_some_and(|m| {
+            !m.kept_while.is_empty() && m.kept_while.iter().all(|c| c.holds(current_file(&c.path).as_deref()))
+        })
+    };
+    let gone = |kind: &'static str, list: &'_ [String]| -> Vec<String> {
+        list.iter().filter(|p| !installed(p)).map(|p| format!("{kind}:{p}")).collect()
+    };
+    let kept = record.modules.iter().filter(|(id, _)| holds(id));
+    kept.flat_map(|(_, c)| [gone("package", &c.packages), gone("aur", &c.aur)]).flatten().collect()
+}
+
 /// The package names in [`removed_since`]'s keys, sorted.
 pub fn names(keys: &BTreeSet<String>) -> Vec<String> {
     let mut v: Vec<String> = keys.iter().filter_map(|k| split(k)).map(|(_, p)| p.to_string()).collect();
