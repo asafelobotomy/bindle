@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.73 — unreleased
+## 0.1.73 — 2026-12-03
 
 - **uQ's apps install prebuilt: nothing compiles.** Each uQ app module now installs the app's `-bin` AUR package (`uq-bin`, `bindle-bin`, `kyko-bin`, `noti-fi-bin`, `uqview-bin` and the rest), the release's own build of the same source package, so first-login setup and bindleUP download them instead of compiling for most of an hour. A system with the source packages swaps each for its `-bin` once, through What's new: the `-bin` is downloaded first and the source package goes only when it is in. A `-bin` counts as its app everywhere Bindle checks (`uq-bin` is uQ), and bindleUP updates `bindle-bin` first like `bindle`. scdr stays a source build for now. A module swapping its package keeps its repo fallback (uqbit's engine).
 
