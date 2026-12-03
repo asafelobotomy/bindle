@@ -131,7 +131,7 @@ checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
 name = "bindle-cli"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "bindle-core",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "bindle-core"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "bindo",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "bindle-gui"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "bindle-core",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "bindle-run"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "bindle-core",
@@ -196,7 +196,7 @@ dependencies = [
 
 [[package]]
 name = "bindle-upgrade"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "bindle-core",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "bindo"
-version = "0.1.74"
+version = "0.1.75"
 dependencies = [
  "anyhow",
  "serde",
