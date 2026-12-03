@@ -26,6 +26,10 @@ pub struct Pkg {
     pub conflicts: Vec<Dep>,
     #[serde(skip)]
     pub provides: Vec<Dep>,
+    /// The AUR package base: packages built from one recipe (xzram and
+    /// xzram-gui) build once and go in together.
+    #[serde(skip)]
+    pub base: Option<String>,
 }
 
 /// What the probe found: the installed foreign packages (`pacman -Qmi`) and
@@ -181,6 +185,36 @@ pub fn check(facts: &Facts, updates: &[Update]) -> Verdict {
     }
 }
 
+/// Whether `name`'s update can go in a run of its own, before every other
+/// update in `updates`: it isn't held, and no other update has to be
+/// installed first or with it. Bindle itself goes first this way, so the new
+/// Bindle (its catalog, What's new) does the rest of the run.
+pub fn goes_first(facts: &Facts, updates: &[Update], name: &str) -> bool {
+    let v = check(facts, updates);
+    if v.held.iter().any(|h| h.name == name) || !updates.iter().any(|u| u.name == name) {
+        return false;
+    }
+    let waiting: BTreeSet<&str> = v.held.iter().map(|h| h.name.as_str()).collect();
+    updates.iter().map(|u| u.name.as_str()).filter(|o| *o != name && !waiting.contains(o)).all(|o| {
+        // Installing `name`'s new version while `o` is still old must be fine.
+        !before(facts, o, name) && !after_clash(facts, name, o)
+    })
+}
+
+/// Whether `o`'s old version needs `name` at a version its update leaves
+/// (`before` looks at the new version's relations, not at the old one's depends).
+fn after_clash(facts: &Facts, name: &str, o: &str) -> bool {
+    let (Some(new), Some(old)) = (facts.candidates.get(name), facts.installed.get(o)) else { return false };
+    old.depends.iter().filter(|d| d.bound.is_some()).any(|d| answers(name, new, &d.name).is_some_and(|v| !d.allows(v)))
+}
+
+/// Both are built from one AUR recipe: a run of their own each would
+/// prepare (and with some helpers build) it twice.
+fn one_recipe(facts: &Facts, a: &str, b: &str) -> bool {
+    let base = |n: &str| facts.candidates.get(n).and_then(|p| p.base.as_deref());
+    base(a).is_some_and(|x| base(b) == Some(x))
+}
+
 /// The runs, providers first; None when no update has to wait for another.
 fn waves(facts: &Facts, going: &[&str]) -> Option<Vec<Wave>> {
     let n = going.len();
@@ -192,6 +226,9 @@ fn waves(facts: &Facts, going: &[&str]) -> Option<Vec<Wave>> {
             if i != j && before(facts, going[i], going[j]) {
                 reach[i][j] = true;
                 any = true;
+            }
+            if i != j && one_recipe(facts, going[i], going[j]) {
+                reach[i][j] = true;
             }
         }
     }

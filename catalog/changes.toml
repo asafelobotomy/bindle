@@ -7,7 +7,8 @@
 #   id, version, why, replaced_by (optional, a module id)
 # [[added]]     optional modules worth showing to people upgrading to `version`
 #   (modules their profile already includes show up anyway, ticked).
-#   version, modules, why
+#   version, modules, why, ticked_with (optional, a package: on systems that have it
+#   the modules are offered ticked, so bindleUP sets them up; "uq" for uQ's own apps)
 
 [[added]]
 version = "0.1.9"
@@ -139,13 +140,16 @@ why = "New with Bindle 0.1.65: screen recording on uQ. Shift+Print records an ar
 version = "0.1.66"
 modules = ["uqword"]
 why = "New in Bindle 0.1.66: uQword, uQ's own text editor, in place of KWrite and Marknote. It edits notes, text and code in uQ's theme with tabs, code colours, find and replace, Markdown with a live preview and a Notes panel, and formatted documents (.odt). It becomes the app for text files unless you chose one other than KWrite or Kate. KWrite and Marknote stay installed if you have them."
+ticked_with = "uq"
 
 [[added]]
 version = "0.1.68"
 modules = ["uqportal"]
 why = "New in Bindle 0.1.68: uqportal, uQ's own file picker and Open with dialog. Firefox, Brave, Electron and Flatpak apps that ask for a file get uQ's theme, search, previews, and copy, paste, rename and trash like a file manager. `uqportal disable` goes back to the one before."
+ticked_with = "uq"
 
 [[added]]
 version = "0.1.69"
 modules = ["uqtasks"]
 why = "New in Bindle 0.1.69: uQ Tasks, uQ's task manager. It shows what is running grouped by app with CPU, memory and graphics use, ends what hangs, graphs every device, and shows and sets scdr's priorities."
+ticked_with = "uq"

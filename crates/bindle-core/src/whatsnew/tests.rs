@@ -124,6 +124,22 @@ fn optional_modules_new_since_the_last_apply_are_unticked() {
 }
 
 #[test]
+fn uq_s_new_apps_are_ticked_on_a_uq_system() {
+    let table = Changes::parse(
+        "[[added]]\nversion = \"0.1.9\"\nmodules = [\"bash-completion\"]\nwhy = \"x\"\nticked_with = \"uq\"\n",
+    )
+    .unwrap();
+    let rec = record("0.1.8", &[("firefox", content(&["firefox"], &[]))]);
+    let p = plan(&[("firefox", content(&["firefox"], &[]))]);
+    let w = run(&rec, &p, &table, &["firefox", "uq"], &[]);
+    assert_eq!(kinds(&w), [("bash-completion".into(), Kind::Optional, true)]);
+    assert!(w.items[0].why.starts_with("new in Bindle 0.1.9"));
+    // Without uQ it stays an optional extra.
+    let w = run(&rec, &p, &table, &["firefox"], &[]);
+    assert_eq!(kinds(&w), [("bash-completion".into(), Kind::Optional, false)]);
+}
+
+#[test]
 fn renamed_modules_carry_their_record() {
     let table =
         Changes::parse("[[renamed]]\nfrom = \"old-zram\"\nto = \"zram\"\nversion = \"0.1.9\"\nwhy = \"x\"\n").unwrap();

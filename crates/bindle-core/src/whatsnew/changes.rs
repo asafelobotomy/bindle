@@ -45,6 +45,10 @@ pub struct Added {
     pub version: String,
     pub modules: Vec<String>,
     pub why: String,
+    /// Offered ticked (so bindleUP sets it up) on systems with this package
+    /// installed: uQ's own new apps (`ticked_with = "uq"`) come with uQ.
+    #[serde(default)]
+    pub ticked_with: Option<String>,
 }
 
 fn version_like(v: &str) -> bool {

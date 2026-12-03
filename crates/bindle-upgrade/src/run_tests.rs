@@ -219,3 +219,22 @@ fn a_failed_aur_stage_still_counts_what_it_upgraded() {
     assert_eq!(left, ["kyko 0.2.2-1 → 1.3.2-1"]);
     assert_eq!(partial(&ups, &BTreeMap::new()), (vec![], vec![]), "pacman -Q failed: nothing known");
 }
+
+#[test]
+fn a_bindle_the_aur_stage_updated_applies_what_s_new_itself() {
+    let names = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert!(new_bindle(true, &names(&["kyko", "bindle"])));
+    assert!(!new_bindle(false, &names(&["bindle"])), "a copy pacman doesn't own updates itself first");
+    assert!(!new_bindle(true, &names(&["kyko"])));
+    let skipped =
+        |why: &str| StageResult { stage: Stage::Setup, outcome: Outcome::Skipped(why.into()), summary: String::new() };
+    assert!(setup_next(&[skipped(NEW_BINDLE_SETUP)]));
+    assert!(!setup_next(&[skipped("you said no")]));
+}
+
+#[test]
+fn long_stages_say_how_long_they_took() {
+    assert_eq!(took(3), None);
+    assert_eq!(took(42).as_deref(), Some("took 42s"));
+    assert_eq!(took(3005).as_deref(), Some("took 50m 05s"));
+}

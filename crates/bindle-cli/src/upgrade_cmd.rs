@@ -188,8 +188,15 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
             }
         }
     }
-    let run_opts =
-        RunOpts { yes: opts.yes, dry_run: a.dry_run, sandbox: a.sandbox.clone(), launch: Launch::default(), tty };
+    let taken_over = std::env::var_os(selfupdate::UPDATED_ENV).is_some();
+    let run_opts = RunOpts {
+        yes: opts.yes,
+        dry_run: a.dry_run,
+        sandbox: a.sandbox.clone(),
+        launch: Launch::default(),
+        tty,
+        packaged: probe.bindle.packaged() && !taken_over,
+    };
     let before = probe.after.clone();
     let mut after = |updated: &[String], boot: bindle_upgrade::run::BootView| {
         // A rehearsal changed nothing: the first look still holds.
@@ -200,7 +207,6 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     let mut printer = Printer;
     let mut stream = upgrade_stream::Stream;
     let ui: &mut dyn Ui = if a.ndjson { &mut stream } else { &mut printer };
-    let taken_over = std::env::var_os(selfupdate::UPDATED_ENV).is_some();
     if !rehearsal && !a.ndjson && !taken_over && plans.iter().any(StagePlan::runs) {
         println!("\nThe password is asked once; then it runs by itself. Problems are listed at the end.");
     }
@@ -233,6 +239,12 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     }
     println!("\nbindleup finished:");
     report::table(&results, rehearsal).iter().for_each(|l| println!("{l}"));
+    if bindle_upgrade::run::setup_next(&results) {
+        // The AUR stage installed a new Bindle: its catalog's What's new, not this one's.
+        println!("\nBindle was updated in this run; the new one applies its What's new.");
+        let args = ["upgrade", "--yes", "--only", "setup"].map(std::ffi::OsString::from).to_vec();
+        return relaunch(&exe, Some(args), handed);
+    }
     // The Bindle that just replaced the old one: what it brings is next.
     if taken_over && !rehearsal {
         whats_new_next(run_opts.tty.is_some(), &exe, &probe.after.setup);

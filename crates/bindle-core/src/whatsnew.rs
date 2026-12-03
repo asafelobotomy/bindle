@@ -267,12 +267,16 @@ pub fn diff(record: &Record, plan: &Plan, catalog: &Catalog, table: &Changes, no
             if now.facts.matches(&m.when).is_err() || items.iter().any(|i| &i.id == id) {
                 continue;
             }
+            // uQ's own new apps on a uQ system: ticked, so bindleUP sets them up with the rest.
+            let ticked = a.ticked_with.as_deref().is_some_and(|p| now.installed(p));
+            let why =
+                if ticked { format!("new in Bindle {}: {}", a.version, m.description) } else { m.description.clone() };
             items.push(Item {
                 id: id.clone(),
                 name: m.name.clone(),
                 kind: Kind::Optional,
-                why: m.description.clone(),
-                ticked: false,
+                why,
+                ticked,
                 changes: vec![],
             });
         }
