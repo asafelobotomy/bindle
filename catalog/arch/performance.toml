@@ -23,7 +23,9 @@ risk = "moderate"
 conflicts = ["zram"]
 requires = ["aur-helper"]
 # The same package names as the release packages Bindle installed before, so those update in place.
-aur = ["xzram", "xzram-gui"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["xzram-bin", "xzram-gui-bin"]
+package_conflicts = ["xzram", "xzram-gui"]
 
 [[module]]
 id = "oomd"

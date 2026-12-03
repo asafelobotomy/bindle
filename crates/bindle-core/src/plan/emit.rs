@@ -112,7 +112,14 @@ pub(super) fn steps(
         plan.steps.push(Step::BootstrapAurHelper { package: builtins::AUR_HELPER.into() });
     }
     let pending: Vec<(String, String)> = aur.into_iter().filter(|(_, p)| !facts.has_package(p)).collect();
-    let swap_in = dedup(pending.iter().filter(|(m, _)| swapped.iter().any(|(s, _)| s == m)).map(|(_, p)| p.clone()));
+    // A package with a repo fallback goes through the AUR install, which can fall back: it
+    // replaces nothing itself (uqbit's engine beside uqbit-bin taking uqbit's place).
+    let swap_in = dedup(
+        pending
+            .iter()
+            .filter(|(m, p)| swapped.iter().any(|(s, _)| s == m) && !plan.aur_fallback.contains_key(p))
+            .map(|(_, p)| p.clone()),
+    );
     let aur = dedup(pending.into_iter().map(|(_, p)| p).filter(|p| !swap_in.contains(p)));
     if !swap_out.is_empty() {
         plan.steps.push(Step::ReplaceWithAur { packages: swap_in, remove: swap_out });

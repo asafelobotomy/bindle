@@ -306,12 +306,12 @@ fn review_lists_aur_packages_and_hides_graphics_without_a_desktop() {
     let (facts, catalog) = (Facts::default(), Catalog::arch().unwrap());
     let desktops = bindle_core::desktops::all().unwrap();
     let mut w = wizard(&facts, &catalog, &desktops);
-    // uQ (the default desktop) is built from the AUR.
+    // uQ (the default desktop) comes from the AUR.
     let aur = w.aur_packages().unwrap();
     assert!(aur.iter().any(|p| p.starts_with("uq")), "{aur:?}");
     w.go(Step::Review);
     let s = screen(&mut w, 140, 45);
-    assert!(s.contains("built from the AUR"), "{s}");
+    assert!(s.contains("from the AUR (community packages"), "{s}");
     assert!(w.hardware().rows.iter().any(|r| r.label == "Graphics driver"));
     w.desktop.select(Some(0));
     assert!(!w.hardware().rows.iter().any(|r| r.label == "Graphics driver"));

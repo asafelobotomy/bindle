@@ -3,6 +3,7 @@
 //! `hw` covers CPU/GPU/storage/power, `boot` the bootloader and kernel
 //! command line, `system` packages, services, users and config files.
 
+mod bin;
 mod boot;
 mod devices;
 mod drives;
@@ -99,6 +100,9 @@ pub struct Facts {
     pub enabled_units: BTreeSet<String>,
     #[serde(skip)]
     pub installed: BTreeSet<String>,
+    /// What installed `-bin` packages stand for (`uq` for `uq-bin`; see `bin.rs`).
+    #[serde(skip)]
+    pub provided: BTreeSet<String>,
     /// Sync-database package groups → members (`pacman -Sgg`); read on first use
     /// (see `groups`), since it is the slowest probe and few commands need it.
     #[serde(skip)]
@@ -158,7 +162,8 @@ impl Facts {
         let (os, cmdline) = (read("/etc/os-release"), read("/proc/cmdline"));
         let desktop_data = desktops::all().unwrap_or_default();
         let install = InstallRecord::detect(&desktop_data);
-        let found = desktops::present(&desktop_data, &install.desktops, &installed);
+        let provided = bin::provided(&installed);
+        let found = desktops::present(&desktop_data, &install.desktops, &installed.union(&provided).cloned().collect());
         let desktop_tags = desktops::tags(&desktop_data, &found);
         let (gpu, mounts, (uid, gid)) = (hw::gpus(&virt), read("/proc/mounts"), system::current_ids());
         let mut f = Facts {
@@ -213,6 +218,7 @@ impl Facts {
             enabled_units: system::enabled_units(),
             installed_count: installed.len(),
             installed,
+            provided,
             groups: Default::default(),
             install,
         };
@@ -231,9 +237,10 @@ impl Facts {
         self.groups.get_or_init(groups::load)
     }
 
-    /// Installed, or a group whose members are all installed.
+    /// Installed (or a `-bin` that stands for it), or a group whose members are all installed.
     pub fn has_package(&self, name: &str) -> bool {
         self.installed.contains(name)
+            || self.provided.contains(name)
             || self.groups().get(name).is_some_and(|m| !m.is_empty() && m.iter().all(|p| self.installed.contains(p)))
     }
 

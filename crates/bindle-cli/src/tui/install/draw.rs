@@ -249,7 +249,7 @@ impl Wizard<'_> {
         lines.push(Line::from(format!("Apps         {on} of {}{custom}", mods.len())));
         match &self.aur {
             Some(Ok(p)) if !p.is_empty() => lines.push(Line::from(format!(
-                "AUR          {}: built from the AUR (community packages, not reviewed by Arch)",
+                "AUR          from the AUR (community packages, not reviewed by Arch): {}",
                 p.join(", ")
             ))),
             Some(Err(e)) => lines.push(Line::from(format!("AUR          couldn't tell: {e}")).dim()),

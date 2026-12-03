@@ -46,7 +46,7 @@ fn noti_fi_keeps_mako_out_of_the_desktop_essentials() {
     let p = plan(&["desktop-essentials", "noti-fi"], &sway());
     let pkgs = installs(&p);
     assert!(!pkgs.contains(&"mako".to_string()), "{pkgs:?}");
-    assert!(pkgs.contains(&"wl-clipboard".to_string()) && pkgs.contains(&"noti-fi".to_string()), "{pkgs:?}");
+    assert!(pkgs.contains(&"wl-clipboard".to_string()) && pkgs.contains(&"noti-fi-bin".to_string()), "{pkgs:?}");
     let note = p.notes.iter().find(|(m, n)| m == "noti-fi" && n.contains("`mako`") && n.contains("desktop-essentials"));
     assert!(note.is_some(), "{:?}", p.notes);
     // The note is about mako alone: dunst and swaync were never planned.
@@ -109,7 +109,7 @@ fn uqbit_keeps_an_engine_that_is_already_installed() {
         assert!(p.replaced.is_empty(), "{:?}", p.replaced);
         assert!(!p.steps.iter().any(|s| matches!(s, Step::RemovePackages { .. } | Step::ReplaceWithAur { .. })));
         let pkgs = installs(&p);
-        assert!(pkgs.contains(&"uqbit".to_string()) && !pkgs.contains(&"qbittorrent-enhanced-nox-bin".to_string()));
+        assert!(pkgs.contains(&"uqbit-bin".to_string()) && !pkgs.contains(&"qbittorrent-enhanced-nox-bin".to_string()));
         assert!(p.aur_fallback.is_empty(), "{:?}", p.aur_fallback);
         // What is recorded for the module is what this system has.
         assert!(p.contents["uqbit"].packages.contains(&engine.to_string()), "{:?}", p.contents["uqbit"]);
@@ -124,5 +124,34 @@ fn uqbit_without_an_engine_installs_the_binary_with_a_repo_fallback() {
         installs(&p).iter().filter(|p| p.contains("qbittorrent")).collect::<Vec<_>>(),
         ["qbittorrent-enhanced-nox-bin"]
     );
+    assert_eq!(p.aur_fallback.get("qbittorrent-enhanced-nox-bin").map(String::as_str), Some("qbittorrent-nox"));
+}
+
+#[test]
+fn an_app_built_from_source_is_swapped_for_its_bin_once() {
+    let p = replacing(&["uqview", "uqbit"], &with(&["uqview", "uqbit", "qbittorrent-nox"]));
+    let swap = Step::ReplaceWithAur {
+        packages: vec!["uqview-bin".into(), "uqbit-bin".into()],
+        remove: vec!["uqview".into(), "uqbit".into()],
+    };
+    assert!(p.steps.contains(&swap), "{:?}", p.steps);
+    // Once the -bin is in, its stem counts as installed and nothing is swapped or removed.
+    let mut f = with(&["uqview-bin", "uqbit-bin", "qbittorrent-nox"]);
+    f.provided.extend(["uqview".to_string(), "uqbit".to_string()]);
+    let p = replacing(&["uqview", "uqbit"], &f);
+    assert!(p.replaced.is_empty(), "{:?}", p.replaced);
+    assert!(
+        !p.steps.iter().any(|s| matches!(s, Step::ReplaceWithAur { .. } | Step::InstallAur { .. })),
+        "{:?}",
+        p.steps
+    );
+    assert!(f.has_package("uqview") && !f.installed.contains("uqview"));
+}
+
+#[test]
+fn a_swapped_module_keeps_its_engine_fallback() {
+    let p = replacing(&["uqbit"], &with(&["uqbit"]));
+    let swap = Step::ReplaceWithAur { packages: vec!["uqbit-bin".into()], remove: vec!["uqbit".into()] };
+    assert!(p.steps.contains(&swap), "{:?}", p.steps);
     assert_eq!(p.aur_fallback.get("qbittorrent-enhanced-nox-bin").map(String::as_str), Some("qbittorrent-nox"));
 }

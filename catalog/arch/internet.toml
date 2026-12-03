@@ -175,7 +175,9 @@ group = "Sync & networking"
 name = "scale_tail (Tailscale tray)"
 description = "System-tray control centre for Tailscale: connect, switch exit nodes and accounts, start on login. By asafelobotomy."
 requires = ["tailscale", "aur-helper"]
-aur = ["scale_tail"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["scale_tail-bin"]
+package_conflicts = ["scale_tail"]
 # Bindle installed it as an AppImage before it came from the AUR: that copy goes once the
 # package is in (only when Bindle's own desktop entry for it is still there).
 [[module.user_commands]]
@@ -223,7 +225,9 @@ requires = ["aur-helper"]
 # signature updater runs, as in that module: without signatures a scan can't tell anything.
 packages = ["python", "clamav"]
 enable = ["clamav-freshclam.service"]
-aur = ["qbittorrent-enhanced-nox-bin", "uqbit"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["qbittorrent-enhanced-nox-bin", "uqbit-bin"]
+package_conflicts = ["uqbit"]
 satisfied_by = { "qbittorrent-enhanced-nox-bin" = ["qbittorrent-enhanced-nox", "qbittorrent-nox"] }
 aur_fallback = { "qbittorrent-enhanced-nox-bin" = "qbittorrent-nox" }
 [[module.user_commands]]
@@ -255,7 +259,9 @@ name = "hauler (download manager)"
 description = "Fast, resumable downloads over parallel connections; CLI, daemon and Kirigami app. By asafelobotomy."
 requires = ["aur-helper"]
 # The same package name as the release package Bindle installed before, so that one updates in place.
-aur = ["hauler"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["hauler-bin"]
+package_conflicts = ["hauler"]
 
 [[module]]
 id = "av-morning-star"

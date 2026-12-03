@@ -89,7 +89,7 @@ fn own_apps_come_from_the_aur_and_retire_bindles_appimage() {
             _ => None,
         })
         .unwrap_or_default();
-    assert!(aur.contains(&"emobie".into()) && aur.contains(&"hauler".into()), "{aur:?}");
+    assert!(aur.contains(&"emobie-bin".into()) && aur.contains(&"hauler-bin".into()), "{aur:?}");
     assert!(aur.contains(&"reshadelinux-bin".into()) && aur.contains(&"qbit-plugin-dl-bin".into()), "{aur:?}");
     // The AppImage clean-up runs after the AUR install, until the package is in.
     let cleanup = |p: &Plan| {
@@ -120,5 +120,5 @@ fn the_catalog_offers_one_aur_package_per_own_app_and_no_release_pins() {
     }
     // Bindle itself comes from its AUR package once an AUR helper is in.
     let bindle = c.module("bindle").expect("a `bindle` module");
-    assert_eq!(bindle.aur, ["bindle"]);
+    assert_eq!(bindle.aur, ["bindle-bin"]);
 }

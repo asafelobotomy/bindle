@@ -51,22 +51,24 @@ fn package_first(p: &Probe, o: &Options) -> Option<StagePlan> {
     let packaged = s.packaged();
     let helper = p.aur_helper.as_deref()?;
     let list = p.aur.as_ref().ok()?;
-    let update = list.iter().find(|u| u.name == "bindle")?;
+    // bindle-bin (the prebuilt one Bindle installs) or the source package.
+    let update = list.iter().find(|u| u.name == "bindle" || u.name == "bindle-bin")?;
+    let name = update.name.as_str();
     if s.just_updated || !packaged || !o.enabled(Stage::Aur) {
         return None;
     }
     // Other AUR updates that must go in an order (uQ's apps and their partners)
     // don't keep Bindle from going first: only one that Bindle's new version needs.
-    if !crate::compat::goes_first(&p.aur_compat, list, "bindle") {
+    if !crate::compat::goes_first(&p.aur_compat, list, name) {
         return None;
     }
     let mut argv = vec![helper.to_string(), "-S".into(), "--needed".into()];
     argv.extend(super::pkgs::aur_quiet(helper).iter().map(|a| a.to_string()));
-    argv.extend(["--".to_string(), "bindle".into()]);
+    argv.extend(["--".to_string(), name.into()]);
     let summary =
         format!("Bindle {} → {} from the AUR first; the new one does the rest of the run", update.old, update.new);
     let mut pl = StagePlan::new(Stage::Bindle, Todo::Run(vec![Action::UserElevated(argv)]), summary);
-    pl.packages = vec!["bindle".into()];
+    pl.packages = vec![name.into()];
     pl.upgrades = vec![update.clone()];
     Some(pl)
 }

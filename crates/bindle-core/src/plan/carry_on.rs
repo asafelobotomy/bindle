@@ -62,7 +62,7 @@ mod tests {
     #[test]
     fn the_modules_of_failed_packages_are_left_out() {
         let c = Catalog::arch().unwrap();
-        let failed = ["kyko".to_string(), "chkrootkit".to_string()];
+        let failed = ["kyko-bin".to_string(), "chkrootkit".to_string()];
         let (rest, out) = without_packages(&c, &sel(), &planned(), &failed).unwrap();
         assert_eq!(out, ["kyko", "oysterav"]);
         assert_eq!(rest.include, ["uq", "uqbit", "noti-fi"]);
@@ -80,7 +80,8 @@ mod tests {
         assert_eq!(out, ["scdr", "scdr-sched-ext"]);
         assert!(rest.include.contains(&"kyko".to_string()));
         // paru-bin is the AUR helper's own step, not in a module's `aur` list.
-        let (_, out) = without_packages(&c, &sel(), &self::planned(), &["paru-bin".into(), "bindle".into()]).unwrap();
+        let (_, out) =
+            without_packages(&c, &sel(), &self::planned(), &["paru-bin".into(), "bindle-bin".into()]).unwrap();
         assert_eq!(out, ["bindle"]);
     }
 

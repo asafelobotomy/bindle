@@ -28,7 +28,9 @@ requires = ["aur-helper"]
 # greetd runs uQ's login screen; uq ships its config, so greetd's own is never edited.
 packages = ["greetd"]
 # Bibata left the Arch repos for the AUR; -bin skips building it from source.
-aur = ["uq", "uq-hyprland-pin", "bibata-cursor-theme-bin"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uq-bin", "uq-hyprland-pin", "bibata-cursor-theme-bin"]
+package_conflicts = ["uq"]
 # After the AUR install: switch display-manager.service to greetd with uQ's
 # greeter, recording the one it replaces for `uqctl greeter disable`. Skipped
 # once greetd is the display manager.
@@ -55,7 +57,9 @@ name = "bindaru (software store)"
 description = "Find, install and remove software from the Arch repositories and the AUR, with every AUR recipe shown for you to read before anything is built. Add repositories, scan installs with oysterAV; a window, a command and a page in uQ Settings. By asafelobotomy."
 notes = ["Open bindaru from your app menu, or run `bindaru search <name>`. System upgrades stay in bindleUP."]
 requires = ["aur-helper"]
-aur = ["bindaru"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["bindaru-bin"]
+package_conflicts = ["bindaru"]
 
 [[module]]
 id = "noti-fi"
@@ -68,8 +72,9 @@ notes = ["Replaces mako, dunst and swaync. `notify restore` hands notifications 
 # them over (GNOME Shell, COSMIC, Budgie, DankMaterialShell).
 when = ["display:wayland", "!desktop:gnome", "!desktop:cosmic", "!desktop:budgie", "!desktop:niri-dms"]
 requires = ["aur-helper"]
-aur = ["noti-fi"]
-package_conflicts = ["mako", "dunst", "swaync"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["noti-fi-bin"]
+package_conflicts = ["noti-fi", "mako", "dunst", "swaync"]
 # Outside Plasma takeover installs notifd as a plain user service; --now also
 # switches the running session, and refuses while another daemon holds the name.
 [[module.user_commands]]
@@ -87,7 +92,9 @@ name = "uQview (picture and PDF viewer)"
 description = "Opens pictures and PDFs fast in uQ's theme, marks up screenshots (arrows, boxes, text, numbers, pixelate, crop) and sets a picture as the wallpaper. PDFs get zoom, find, contents and thumbnails, so uQ needs no Okular. By asafelobotomy."
 notes = ["uQview opens pictures unless you already chose an app for them, and PDFs unless you chose an app other than Okular; its page in uQ Settings switches either."]
 requires = ["aur-helper"]
-aur = ["uqview"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uqview-bin"]
+package_conflicts = ["uqview"]
 # The app for pictures, unless one was chosen already (a PNG default in mimeapps.list). The app
 # for PDFs (uQview 0.2.0) when none is set or it is Okular, which Bindle itself chose for PDFs
 # before uQview read them; any other choice stays.
@@ -106,7 +113,9 @@ description = "uQ's own file picker and Open with dialog for Firefox, Brave, Ele
 notes = ["Apps that ask for a file through the portal get uQ's picker. `uqportal disable` (or its page in uQ Settings) goes back to the one before."]
 when = ["desktop"]
 requires = ["aur-helper"]
-aur = ["uqportal"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uqportal-bin"]
+package_conflicts = ["uqportal"]
 user_commands = [{ argv = ["uqportal", "enable"], unless = [{ path = "~/.config/xdg-desktop-portal/hyprland-portals.conf", contains = "FileChooser=uq" }] }]
 
 [[module]]
@@ -117,7 +126,9 @@ description = "A quick editor for notes, text and code in uQ's theme: tabs, code
 notes = ["uQword opens text, code and Markdown files unless you chose an app other than KWrite or Kate for them; its page in uQ Settings switches it."]
 when = ["desktop"]
 requires = ["aur-helper"]
-aur = ["uqword"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uqword-bin"]
+package_conflicts = ["uqword"]
 # The app for text files, unless one other than KWrite, Kate or Okular's viewer was chosen.
 [[module.user_commands]]
 argv = ["sh", "-c", 'case "$(xdg-mime query default text/plain 2>/dev/null)" in ""|org.kde.kwrite.desktop|org.kde.kate.desktop|org.kde.okular.desktop|okularApplication_txt.desktop) exec uqword default set ;; esac']
@@ -131,7 +142,9 @@ description = "Shows what is running grouped by app, with CPU, memory and graphi
 notes = ["Open uQ Tasks from the launcher or run `uqtasks`; Ctrl+3 is its Performance view. Its settings are on the Task manager page in uQ Settings."]
 when = ["desktop"]
 requires = ["aur-helper"]
-aur = ["uqtasks"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uqtasks-bin"]
+package_conflicts = ["uqtasks"]
 
 [[module]]
 id = "crumbs"
@@ -405,7 +418,9 @@ name = "reelo (media player)"
 description = "Plays video, music and streams with mpv's engine, follows the uQ theme, shows in uQ's media controls, and lists your newest downloads. By asafelobotomy."
 when = ["desktop"]
 requires = ["aur-helper"]
-aur = ["reelo"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["reelo-bin"]
+package_conflicts = ["reelo"]
 [[module.user_commands]]
 argv = ["sh", "-c", 'case "$(xdg-mime query default video/mp4 2>/dev/null)" in ""|vlc.desktop|org.videolan.VLC.desktop|mpv.desktop|io.mpv.Mpv.desktop) exec reelo default set ;; esac']
 unless = [{ path = "~/.config/mimeapps.list", contains = "video/mp4=io.github.asafelobotomy.reelo.desktop" }]
@@ -474,7 +489,9 @@ group = "Utilities"
 name = "emobie (emoji palette)"
 description = "Compact emoji palette with a global hotkey, favourites and text macros. By asafelobotomy."
 requires = ["aur-helper"]
-aur = ["emobie"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["emobie-bin"]
+package_conflicts = ["emobie"]
 # emobie's Grant, run from an AppImage or a build, copies its polkit action into
 # /usr/share/polkit-1/actions, where no package owns it: the package ships the same
 # file, so pacman refuses it as a conflict. That unowned copy goes before the AUR step.
@@ -493,4 +510,6 @@ description = "Adds AppImages to your application menu, keeps them up to date fr
 notes = ["Once it is in use, crumBS leaves the AppImages in ~/Applications to it."]
 requires = ["aur-helper"]
 # The same package name as the release package Bindle installed before, so that one updates in place.
-aur = ["appofholding"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["appofholding-bin"]
+package_conflicts = ["appofholding"]
