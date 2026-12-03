@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.72 — 2026-12-03
+
+- **Kate (KWrite) and Marknote are hidden on uQ.** uQword is uQ's text editor and Markdown notes app, so the two KDE modules no longer show on uQ. They stay available on other desktops, and copies already installed stay installed.
+- **Desktop notifications move to zbus 6.** bindleUP's "update ready" notification uses zbus 6; zbus 5's split-out crates were flagged unmaintained, and `deny.toml` now ignores no advisories.
+- **No more AppImage.** Bindle installs from the AUR (`bindle`), or from the static binary that `install.sh` fetches on a live ISO; the AppImage build and its release asset are gone.
+
 ## 0.1.70 — 2026-12-03
 
 - **bindleUP updates Bindle first again.** When other AUR updates had to go in an order (a uQ app waiting for the new uQ), Bindle waited too, so the old Bindle did the whole run and its older catalog found nothing in What's new. Now only a partner Bindle itself needs makes it wait, and if it does update later in a run, the new Bindle applies What's new once the run is done, with the same password.

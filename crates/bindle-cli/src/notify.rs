@@ -6,10 +6,10 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use zbus::blocking::{Connection, MessageIterator, Proxy};
+use futures_core::Stream;
 use zbus::message::Type;
-use zbus::zvariant::Value;
-use zbus::{MatchRule, Message};
+use zbus::Variant as Value;
+use zbus::{Connection, MatchRule, Message, MessageStream, Proxy};
 
 const DEST: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
@@ -69,15 +69,38 @@ pub fn remind() -> Result<Choice> {
 /// the first), through whatever notification server runs (on uQ, noti-fi).
 /// Blocks until a button is pressed (its key), it closes or `WAIT` passes (None).
 pub fn show(summary: &str, body: &str, buttons: &[(&str, &str)]) -> Result<Option<String>> {
-    let conn = Connection::session().context("no D-Bus session bus")?;
-    let proxy = Proxy::new(&conn, DEST, PATH, DEST)?;
-    let caps: Vec<String> = proxy.call("GetCapabilities", &()).context("no notification server")?;
+    let (proxy, signals, id) = zbus::block_on(send(summary, body, buttons))?;
+    // Wait on the signals in a thread of their own, so the wait can time out.
+    let first = buttons.first().map(|(k, _)| k.to_string());
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(zbus::block_on(choice(signals, id)));
+    });
+    match rx.recv_timeout(WAIT) {
+        Ok(Some(a)) if a == "default" => Ok(first),
+        Ok(a) => Ok(a),
+        Err(_) => {
+            // Don't leave a button behind that nothing is listening to.
+            let _: Result<(), _> = zbus::block_on(proxy.call("CloseNotification", &(id,)));
+            Ok(None)
+        }
+    }
+}
+
+/// Send the notification, subscribed to its signals first so a fast click can't be missed.
+async fn send(
+    summary: &str,
+    body: &str,
+    buttons: &[(&str, &str)],
+) -> Result<(Proxy<'static>, MessageStream, u32)> {
+    let conn = Connection::session().await.context("no D-Bus session bus")?;
+    let proxy = Proxy::new(&conn, DEST, PATH, DEST).await?;
+    let caps: Vec<String> = proxy.call("GetCapabilities", &()).await.context("no notification server")?;
     if !caps.iter().any(|c| c == "actions") {
         bail!("the notification server doesn't support buttons");
     }
-    // Subscribe before sending so a fast click can't be missed.
-    let rule = MatchRule::builder().msg_type(Type::Signal).interface(DEST)?.path(PATH)?.build();
-    let signals = MessageIterator::for_match_rule(rule, &conn, Some(16))?;
+    let rule = MatchRule::builder().msg_type(Type::Signal).interface(DEST).path(PATH).build()?;
+    let signals = MessageStream::for_match_rule(rule, &conn, std::num::NonZeroUsize::new(16)).await?;
 
     let mut actions: Vec<&str> = vec![];
     if let Some((_, label)) = buttons.first() {
@@ -92,22 +115,17 @@ pub fn show(summary: &str, body: &str, buttons: &[(&str, &str)]) -> Result<Optio
     hints.insert("urgency", Value::from(1u8));
     let id: u32 = proxy
         .call("Notify", &("Bindle", 0u32, "bindle", summary, body, actions.as_slice(), hints, 0i32))
+        .await
         .context("no notification server")?;
+    Ok((proxy, signals, id))
+}
 
-    // The iterator blocks with no timeout of its own: wait on it in a thread.
-    let first = buttons.first().map(|(k, _)| k.to_string());
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let action = signals.into_iter().find_map(|msg| msg.ok().as_ref().and_then(|m| signal_for(m, id)));
-        let _ = tx.send(action.flatten());
-    });
-    match rx.recv_timeout(WAIT) {
-        Ok(Some(a)) if a == "default" => Ok(first),
-        Ok(a) => Ok(a),
-        Err(_) => {
-            // Don't leave a button behind that nothing is listening to.
-            let _: Result<(), _> = proxy.call("CloseNotification", &(id,));
-            Ok(None)
+/// The button pressed on notification `id` (None: closed, or the stream ended).
+async fn choice(mut signals: MessageStream, id: u32) -> Option<String> {
+    loop {
+        let next = std::future::poll_fn(|cx| std::pin::Pin::new(&mut signals).poll_next(cx)).await?;
+        if let Some(action) = next.ok().as_ref().and_then(|m| signal_for(m, id)) {
+            return action;
         }
     }
 }

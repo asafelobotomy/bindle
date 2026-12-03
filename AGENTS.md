@@ -1,6 +1,6 @@
 # Agent notes for Bindle
 
-Fresh-install setup wizard for Linux (Arch first). Rust workspace; TUI-first; AppImage.
+Fresh-install setup wizard for Linux (Arch first). Rust workspace; TUI-first; installed from the AUR.
 
 ## Layout
 
@@ -13,7 +13,6 @@ Fresh-install setup wizard for Linux (Arch first). Rust workspace; TUI-first; Ap
 | `crates/bindo` | `bindo` recipe runner library: TOML `recipe` format, `book` (shipped `recipes/*.toml`, installed modules' `[[module.recipe]]`, then `/usr/share`, `/etc`, `~/.config` overrides), `args`, `show` (listing, help, completions), `exec` (pkexec/run0, never sudo). CLI in `bindle-cli/src/bindo_cmd.rs` |
 | `crates/bindle-upgrade` | `bindleup`: `probe` (looks, no root; `probe_system.rs`), `system` (pure parsers: df, dkms, power, pin, vercmp), pure `plan` (`plan_pre`, `plan_pkgs`, `plan_after`, `plan_close`), `prefs` (`upgrade.toml`), `releases` (pins by install source), `selfupdate` (signed release), `setup` (new features, drift), `run` (+`run_actions`; root helper + user commands, keeps going), `report`. CLI in `bindle-cli/src/upgrade_cmd.rs` |
 | `catalog/` | Module data (`arch/*.toml`) + `desktops.toml`, `profiles.toml` (bases and `addon = true` add-ons) and `changes.toml` (What's new: modules added, retired, renamed per version), embedded at compile time; add files to `ARCH_FILES`; `make check-packages` |
-| `packaging/appimage` | `AppRun`, desktop file, `build-appimage.sh` |
 | `packaging/archinstall` | `bindle_plugin.py` (embedded into `bindle iso` and `bindle install`), `bindle_disk_editor.py` (`bindle install`'s manual partitioning: archinstall's disk menu) |
 | `packaging/polkit` | the polkit action (`io.github.asafelobotomy.bindle.policy`) pkexec shows for the root helper |
 | `install.sh` | curl bootstrap for the live ISO → `bindle install` (no arguments) or `bindle iso` (`iso` or any options) |

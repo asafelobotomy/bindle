@@ -431,12 +431,13 @@ name = "Obsidian"
 description = "Markdown notes and knowledge base."
 packages = ["obsidian"]
 
-# uQ pre-selects it (desktops.toml `apps`).
+# Hidden on uQ, where uQword covers Markdown notes.
 [[module]]
 id = "marknote"
 group = "Office & notes"
 name = "Marknote"
 description = "Simple notes in Markdown, organised in notebooks. KDE's notes app."
+when = ["!desktop:uq"]
 packages = ["marknote"]
 
 [[module]]
@@ -447,13 +448,13 @@ description = "Handwritten notes and PDF annotation, for pen tablets and touch s
 packages = ["xournalpp"]
 
 # KWrite (from the kate package): a plain notepad that follows uQ's theme
-# through qt6ct. uQ and Hyprland pre-select it (desktops.toml `apps`).
+# through qt6ct. Hyprland pre-selects it (desktops.toml `apps`); hidden on uQ, which has uQword.
 [[module]]
 id = "text-editor"
 group = "Desktop basics"
 name = "Text editor (KWrite)"
 description = "A simple notepad for text files and quick edits, with tabs and syntax colours. Follows uQ's theme."
-when = ["desktop"]
+when = ["desktop", "!desktop:uq"]
 packages = ["kate"]
 # Text files open in it unless an app was chosen already: without a default, Okular's
 # plain-text viewer comes first in the list and opens them read-only.

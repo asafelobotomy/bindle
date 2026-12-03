@@ -24,4 +24,5 @@ toml.workspace = true
 tracing = "0.1"
 libc = "0.2"
 signal-hook = "0.4"
-zbus = "5"
+zbus = "6"
+futures-core = "0.3"
