@@ -19,15 +19,20 @@ QQC2.AbstractButton {
     Accessible.checkable: true
     Accessible.checked: active
 
-    background: Rectangle {
+    background: UqPick {
         radius: height / 2
-        color: chip.active ? Theme.accent : chip.hovered ? Theme.surfaceAlt : Theme.surface
-        border.color: chip.active ? Theme.accent : chip.activeFocus ? Theme.textMuted : Theme.border
-        border.width: 1
-        Behavior on color {
-            ColorAnimation {
-                duration: Theme.motionFast
-            }
+        rest: Theme.surface
+        selected: chip.active
+        hovered: chip.hovered
+        focused: chip.visualFocus
+        // The chip's outline while it is neither on nor pointed at.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: "transparent"
+            border.color: Theme.border
+            border.width: 1
+            visible: !chip.active && !chip.hovered && !chip.visualFocus
         }
     }
     contentItem: Row {

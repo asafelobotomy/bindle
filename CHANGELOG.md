@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.78 — 2026-12-04
+
+- **A choice looks the same as everywhere in uQ.** In Bindle's window the category shown and a filter that is on are a solid fill in the accent colour with a frame, and the one under the pointer or the keyboard is the same fill and frame seen through. The More filters menu follows it (uQ's `UqPick`, from `uq-consts` 1.1.0). Profile and app cards keep their tick marks.
+
 ## 0.1.77 — 2026-12-04
 
 - `bindle-bin` keeps its licence under `/usr/share/licenses/bindle-bin`. 0.1.76 said so, but was built before the shared -bin packaging change reached Bindle's release workflow.

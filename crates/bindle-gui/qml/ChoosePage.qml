@@ -130,10 +130,11 @@ RowLayout {
             width: ListView.view.width
             onClicked: page.open(index)
             Accessible.name: modelData.name + ", " + picked + " of " + modelData.total + " selected"
-            background: Rectangle {
+            background: UqPick {
                 radius: Theme.radius
-                color: cat.active ? Theme.accent : cat.hovered ? Theme.surfaceAlt : "transparent"
-                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                selected: cat.active
+                hovered: cat.hovered
+                focused: cat.visualFocus
             }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
@@ -234,14 +235,15 @@ RowLayout {
                 onClicked: menu.open()
                 QQC2.Menu {
                     id: menu
+                    delegate: UqMenuItem {}
                     y: more.height
-                    QQC2.MenuItem {
+                    UqMenuItem {
                         text: "Hide what isn't available here"
                         checkable: true
                         checked: page.hideUnavailable
                         onTriggered: page.hideUnavailable = checked
                     }
-                    QQC2.MenuItem {
+                    UqMenuItem {
                         text: "Only safe changes (no Moderate or Advanced)"
                         checkable: true
                         checked: page.safeOnly
