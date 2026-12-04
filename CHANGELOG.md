@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `bindle-gui --version` and `--help` answer on the terminal. Without a display they used to abort before printing anything.
+- `bindle-bin` keeps its licence under `/usr/share/licenses/bindle-bin` (uQ's shared -bin packaging).
+
 ## 0.1.75 — 2026-12-03
 
 - **The uQ developer setup clones every uQ app.** uQword, uQbit and uqportal were missing from the list it clones into `~/Projects`; a system that already has the setup gets the three at its next What's new.
