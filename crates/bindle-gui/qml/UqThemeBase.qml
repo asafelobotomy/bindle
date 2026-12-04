@@ -1,4 +1,4 @@
-// uq-consts 1.0.0
+// uq-consts 1.1.0
 // The base of a uQ native app's QML Theme singleton. Generated from uQ's
 // native/uq-consts/consts.toml by gen.py: vendor it unchanged next to your Theme.qml and
 // register it in the same QML module. Then Theme.qml is:
@@ -54,6 +54,21 @@ QtObject {
     readonly property int gapOut: num("gapOut", 12)
     readonly property int borderWidth: num("borderWidth", 1)
     readonly property int gap: 8
+
+    // A choice in a menu, list or picker (UqPick.qml paints it): the selected or current one is
+    // a solid fill with a frame, one under the pointer or the keyboard the same seen through.
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
+    }
+    function seeThrough(c, opacity) {
+        return Qt.rgba(c.r, c.g, c.b, opacity);
+    }
+    readonly property color selectFill: accent
+    readonly property color selectText: accentText
+    readonly property color selectFrame: mix(accent, text, 0.4)
+    readonly property color hoverFill: seeThrough(selectFill, 0.22)
+    readonly property color hoverFrame: seeThrough(selectFrame, 0.55)
+    readonly property int selectFrameWidth: 1
 
     readonly property string fontUi: uq && tokens.fontUi ? tokens.fontUi : Qt.application.font.family
     readonly property string fontMono: uq && tokens.fontMono ? tokens.fontMono : "monospace"
