@@ -291,7 +291,7 @@ fn scdr_imports_ananicy_rules_before_removing_it_then_starts() {
     let sel = Selection { include: vec!["scdr".into()], replace_conflicts: true, ..Default::default() };
     let p = plan(sel, &f).unwrap();
     let at = |pred: &dyn Fn(&Step) -> bool| p.steps.iter().position(pred).unwrap_or_else(|| panic!("{:?}", p.steps));
-    let aur = at(&|s| matches!(s, Step::InstallAur { packages } if packages.contains(&"scdr".into())));
+    let aur = at(&|s| matches!(s, Step::InstallAur { packages } if packages.contains(&"scdr-bin".into())));
     let import = at(&|s| matches!(s, Step::RunAsRoot { argv, .. } if argv[..3] == ["scdrctl", "import", "ananicy"]));
     let removed = at(&|s| matches!(s, Step::RemovePackages { .. }));
     let enabled = at(&|s| matches!(s, Step::EnableUnits { units } if units == &["scdrd.service"]));
@@ -335,7 +335,7 @@ fn scdr_devbox_installs_after_scdr_and_starts_alone() {
     let p = plan(sel, &facts()).unwrap();
     assert!(p.modules.contains(&"scdr".to_string()), "pulled in: {:?}", p.modules);
     let installs_devbox =
-        |s: &Step| matches!(s, Step::InstallAur { packages } if packages.contains(&"scx-devbox".into()));
+        |s: &Step| matches!(s, Step::InstallAur { packages } if packages.contains(&"scx-devbox-bin".into()));
     assert!(p.steps.iter().any(installs_devbox), "{:?}", p.steps);
     let enabled: Vec<&String> = p
         .steps

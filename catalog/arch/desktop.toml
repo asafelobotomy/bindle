@@ -155,6 +155,7 @@ notes = ["Run `crumbs scan` to see what can be cleaned. uQ's own packages need a
 requires = ["aur-helper"]
 # -bin: a static build, no Rust toolchain needed.
 aur = ["crum-bs-bin"]
+prebuilt = { crum-bs = "crum-bs-bin" }
 
 [[module]]
 id = "uq-dev"

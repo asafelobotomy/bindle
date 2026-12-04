@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.76 — 2026-12-04
 
+- **bindleUP stops compiling uQ's apps.** Until now only the apps in your saved selection moved to their prebuilt packages, so an app installed any other way (kyko, hauler, emobie, noti-fi, XZram and the rest on a typical uQ system) was still built from source on every update: most of an hour. bindleUP's AUR stage now swaps every installed source build that has a prebuilt package (`uq` for `uq-bin`, `kyko` for `kyko-bin`, and so on) before anything else, whether or not it has an update waiting. Each one is a download checked against its sha256, and all of them go in as one pacman transaction that takes the source package out as the prebuilt one goes in, or changes nothing. Later updates of those apps are downloads too. Eight apps swapped in 42 seconds on a test system.
+- A source build of Bindle itself takes `bindle-bin` when it updates first, instead of compiling the new Bindle.
+- **scdr and its scx_devbox scheduler install prebuilt** (`scdr-bin`, `scx-devbox-bin`), like the other apps.
+- Catalog: `prebuilt` names source-to-prebuilt pairs a module's `package_conflicts` doesn't already give.
 - `bindle-gui --version` and `--help` answer on the terminal. Without a display they used to abort before printing anything.
 - `bindle-bin` keeps its licence under `/usr/share/licenses/bindle-bin` (uQ's shared -bin packaging).
 

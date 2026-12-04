@@ -19,6 +19,9 @@ fn shown(a: &Action) -> String {
         Action::User(v) => format!("user: {}", v.join(" ")),
         Action::UserElevated(v) => format!("user, pacman as root: {}", v.join(" ")),
         Action::AurBuild(v) => format!("makepkg here: {}", v.join(" ")),
+        Action::Prebuilt(v) => {
+            format!("prebuilt: {}", v.iter().map(|w| w.to.as_str()).collect::<Vec<_>>().join(" "))
+        }
         Action::Each(v) => v.iter().map(shown).collect::<Vec<_>>().join(" + "),
         Action::Releases(r) => format!("releases: {}", r.len()),
         Action::Optional { question, action, .. } => format!("{question} {}", shown(action)),

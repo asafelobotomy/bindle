@@ -58,6 +58,10 @@ pub enum Action {
     /// AUR packages built here with makepkg (no AUR helper installed), what
     /// they need and the built files going through the root helper.
     AurBuild(Vec<String>),
+    /// Installed source builds swapped for their prebuilt packages: each
+    /// fetched and checked as the user, then all in one pacman transaction
+    /// through the root helper (`bindle_run::aur_prebuilt`).
+    Prebuilt(Vec<crate::prebuilt::Swap>),
     /// These, one after the other (a failure stops the rest).
     Each(Vec<Action>),
     /// Download, check against the pin, install (packages through the helper).
@@ -85,6 +89,7 @@ impl Action {
             | Action::RootTerminal(_)
             | Action::UserElevated(_)
             | Action::AurBuild(_)
+            | Action::Prebuilt(_)
             | Action::RunSnapshot
             | Action::WhatsNew => true,
             Action::Releases(assets) => {

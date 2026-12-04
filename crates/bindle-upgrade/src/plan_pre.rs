@@ -68,6 +68,15 @@ fn package_first(p: &Probe, o: &Options) -> Option<StagePlan> {
     if !crate::compat::goes_first(&p.aur_compat, list, name) {
         return None;
     }
+    // A source build of Bindle takes the prebuilt package instead of compiling
+    // the new one for minutes.
+    if let Some(swap) = p.aur_compat.swaps.iter().find(|w| w.from == name) {
+        let summary =
+            format!("Bindle {} → {} (prebuilt) first; the new one does the rest of the run", update.old, swap.new);
+        let mut pl = StagePlan::new(Stage::Bindle, Todo::Run(vec![Action::Prebuilt(vec![swap.clone()])]), summary);
+        pl.packages = vec![swap.to.clone()];
+        return Some(pl);
+    }
     let mut argv = vec![helper.to_string(), "-S".into(), "--needed".into()];
     argv.extend(super::pkgs::aur_quiet(helper).iter().map(|a| a.to_string()));
     argv.extend(["--".to_string(), name.into()]);

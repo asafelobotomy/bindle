@@ -124,30 +124,60 @@ pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
     let Some(helper) = &p.aur_helper else {
         return if p.aur_native { aur_native(p) } else { no_aur_helper() };
     };
+    let swaps = &p.aur_compat.swaps;
     let list = match &p.aur {
-        Ok(l) if l.is_empty() => return StagePlan::new(s, Todo::Nothing, "up to date"),
+        Ok(l) if l.is_empty() && swaps.is_empty() => return StagePlan::new(s, Todo::Nothing, "up to date"),
         Ok(l) => l,
         Err(e) => return StagePlan::new(s, Todo::Report, format!("couldn't check the AUR ({e})")),
     };
-    let verdict = crate::compat::check(&p.aur_compat, list);
+    // Source builds with a prebuilt package swap for it first; the rest is
+    // judged against the system as that leaves it.
+    let (facts, list) = crate::prebuilt::settled(&p.aur_compat, list);
+    let verdict = crate::compat::check(&facts, &list);
     let waiting: Vec<&str> = verdict.held.iter().map(|h| h.name.as_str()).collect();
     let going: Vec<&Update> = list.iter().filter(|u| !waiting.contains(&u.name.as_str())).collect();
-    let mut details: Vec<String> = going.iter().map(|u| format!("{} {} → {}", u.name, u.old, u.new)).collect();
+    let mut details: Vec<String> = swaps.iter().map(crate::prebuilt::shown).collect();
+    details.extend(going.iter().map(|u| format!("{} {} → {}", u.name, u.old, u.new)));
     details.extend(verdict.held.iter().map(|h| format!("held back: {}", h.reason)));
     if let Some(why) = &p.aur_compat.problem {
         details.push(format!("couldn't check partner versions ({why}); pacman still refuses a set that clashes"));
     }
     let held_note = (!waiting.is_empty()).then(|| format!("{} held back until a partner is ready", waiting.len()));
-    if going.is_empty() {
+    if going.is_empty() && swaps.is_empty() {
         let summary = held_note.unwrap_or_else(|| "up to date".into());
         return StagePlan::new(s, Todo::Report, summary).details(details);
     }
     // Nobody reviews build files in the window or an unattended run.
     let quiet: &[&str] = if o.yes || o.windowed { aur_quiet(helper) } else { &[] };
-    let actions = match &verdict.waves {
+    let mut actions: Vec<Action> = vec![];
+    if !swaps.is_empty() {
+        actions.push(Action::Prebuilt(swaps.clone()));
+    }
+    if !going.is_empty() {
+        actions.extend(helper_runs(helper, quiet, &verdict, &waiting));
+    }
+    let mut parts = vec![];
+    if !going.is_empty() {
+        parts.push(format!("{} to upgrade with {helper}", plural(going.len(), "AUR package", "AUR packages")));
+    }
+    if !swaps.is_empty() {
+        let n = plural(swaps.len(), "source build switches", "source builds switch");
+        parts.push(format!("{n} to the prebuilt package (a download, nothing compiles)"));
+    }
+    parts.extend(held_note);
+    let mut pl = StagePlan::new(s, Todo::Run(actions), parts.join("; ")).details(details);
+    pl.packages = swaps.iter().map(|w| w.to.clone()).chain(going.iter().map(|u| u.name.clone())).collect();
+    pl.upgrades = going.into_iter().cloned().collect();
+    pl
+}
+
+/// The AUR helper's runs for the updates that go: one of everything, or
+/// partners first.
+fn helper_runs(helper: &str, quiet: &[&str], verdict: &crate::compat::Verdict, waiting: &[&str]) -> Vec<Action> {
+    match &verdict.waves {
         // One run of everything, held ones left out.
         None => {
-            let mut argv = vec![helper.clone(), "-Sua".into()];
+            let mut argv = vec![helper.to_string(), "-Sua".into()];
             argv.extend(quiet.iter().map(|a| a.to_string()));
             if !waiting.is_empty() {
                 argv.extend(["--ignore".to_string(), waiting.join(",")]);
@@ -158,7 +188,7 @@ pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
         Some(waves) => waves
             .iter()
             .map(|w| {
-                let mut argv = vec![helper.clone(), "-S".into(), "--needed".into()];
+                let mut argv = vec![helper.to_string(), "-S".into(), "--needed".into()];
                 argv.extend(quiet.iter().map(|a| a.to_string()));
                 if w.together {
                     argv.push("--batchinstall".into());
@@ -168,16 +198,7 @@ pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
                 Action::UserElevated(argv)
             })
             .collect(),
-    };
-    let n = plural(going.len(), "AUR package", "AUR packages");
-    let mut summary = format!("{n} to upgrade with {helper}");
-    if let Some(note) = held_note {
-        summary = format!("{summary}; {note}");
     }
-    let mut pl = StagePlan::new(s, Todo::Run(actions), summary).details(details);
-    pl.packages = going.iter().map(|u| u.name.clone()).collect();
-    pl.upgrades = going.into_iter().cloned().collect();
-    pl
 }
 
 /// Newer pins update what Bindle installed; a copy from another source
