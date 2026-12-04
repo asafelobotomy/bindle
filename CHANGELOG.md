@@ -6,6 +6,8 @@
 - A source build of Bindle itself takes `bindle-bin` when it updates first, instead of compiling the new Bindle.
 - **scdr and its scx_devbox scheduler install prebuilt** (`scdr-bin`, `scx-devbox-bin`), like the other apps.
 - Catalog: `prebuilt` names source-to-prebuilt pairs a module's `package_conflicts` doesn't already give.
+- `bindle-gui --version` and `--help` answer on the terminal. Without a display they used to abort before printing anything.
+- `bindle-bin` keeps its licence under `/usr/share/licenses/bindle-bin` (uQ's shared -bin packaging).
 
 ## 0.1.75 — 2026-12-03
 
