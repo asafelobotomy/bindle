@@ -157,6 +157,9 @@ fn check_names(m: &Module) -> Result<()> {
     if let Some(n) = names.into_iter().find(|n| n.is_empty() || n.starts_with('-') || n.contains(char::is_whitespace)) {
         bail!("module `{}` has an invalid name `{n}`", m.id);
     }
+    if let Some((from, to)) = m.prebuilt.iter().find(|(from, to)| from == to || !m.aur.contains(to)) {
+        bail!("module `{}`: prebuilt `{from}` = `{to}` must name one of its other AUR packages", m.id);
+    }
     if let Some(p) = m.packages.iter().find(|p| m.aur.contains(p)) {
         bail!("module `{}` lists `{p}` in both packages and aur", m.id);
     }

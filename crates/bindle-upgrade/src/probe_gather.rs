@@ -48,9 +48,10 @@ pub fn gather(
         });
         let pacman = on(s, enabled(Stage::Pacman), pacman_updates);
         let helper = aur_helper.clone().unwrap_or_default();
+        let prebuilt = catalog.prebuilt();
         let aur = on(s, has(Stage::Aur, aur_checked), move || {
             let list = if aur_native { crate::compat_probe::foreign_updates() } else { aur_updates(&helper) };
-            let facts = list.as_ref().map(|l| crate::compat_probe::gather(l)).unwrap_or_default();
+            let facts = list.as_ref().map(|l| crate::compat_probe::gather(l, &prebuilt)).unwrap_or_default();
             (list, facts)
         });
         let flatpak = on(s, enabled(Stage::Flatpak) && on_path("flatpak"), flatpak_updates);

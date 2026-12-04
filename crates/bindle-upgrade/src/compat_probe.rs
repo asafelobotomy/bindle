@@ -114,18 +114,28 @@ fn run(argv: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Look up the facts for these AUR updates; a failure is kept as the
-/// problem (nothing is held back then).
-pub fn gather(updates: &[Update]) -> Facts {
-    if updates.is_empty() {
+/// Look up the facts for these AUR updates, and for the prebuilt packages
+/// (`prebuilt`: source package → its `-bin`) of installed source builds; a
+/// failure is kept as the problem (nothing is held back or swapped then).
+pub fn gather(updates: &[Update], prebuilt: &BTreeMap<String, String>) -> Facts {
+    let installed = match run(&["pacman", "-Qmi"]) {
+        Ok(text) => installed(&text),
+        Err(_) if updates.is_empty() => return Facts::default(),
+        Err(why) => return Facts { problem: Some(why), ..Facts::default() },
+    };
+    let bins: Vec<&str> =
+        prebuilt.iter().filter(|(from, _)| installed.contains_key(*from)).map(|(_, to)| to.as_str()).collect();
+    if updates.is_empty() && bins.is_empty() {
         return Facts::default();
     }
-    let names: Vec<&str> = updates.iter().map(|u| u.name.as_str()).collect();
+    let names: Vec<&str> = updates.iter().map(|u| u.name.as_str()).chain(bins).collect();
     let url = info_url(&names);
     let curl = ["curl", "-fsS", "--max-time", "20", "--proto", "=https", "--tlsv1.2", &url];
-    let found = run(&curl).and_then(|j| candidates(&j)).and_then(|c| Ok((c, installed(&run(&["pacman", "-Qmi"])?))));
-    match found {
-        Ok((candidates, installed)) => Facts { installed, candidates, problem: None },
+    match run(&curl).and_then(|j| candidates(&j)) {
+        Ok(candidates) => {
+            let swaps = crate::prebuilt::find(prebuilt, &installed, &candidates);
+            Facts { installed, candidates, problem: None, swaps }
+        }
         Err(why) => Facts { problem: Some(why), ..Facts::default() },
     }
 }

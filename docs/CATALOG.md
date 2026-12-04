@@ -38,6 +38,7 @@ aur = ["pkg-bin"]               # installed as the user via the AUR helper (uQ's
                                 # -bin, with the source package in package_conflicts, so it's swapped)
 satisfied_by = { "pkg-bin" = ["pkg", "pkg-git"] }   # installed packages that do pkg-bin's job: it is left out
 aur_fallback = { "pkg-bin" = "pkg" }                # repo package installed when pkg-bin can't be built
+prebuilt = { "pkg-extra" = "pkg-extra-bin" }        # source package → the AUR package of this module bindleUP swaps it for
 enable = ["foo.timer"]          # systemctl enable
 groups = ["docker"]             # usermod -aG for the invoking user
 pacman = { Color = "", ParallelDownloads = "10" }   # [options]; "" = flag
@@ -107,6 +108,11 @@ conflicts are still removed before installing.
 `satisfied_by` is for another build of the same program (a source build next
 to a `-bin`, the repo package next to a fork): while one is installed the
 module doesn't install its own, doesn't replace it, and counts as set up.
+bindleUP swaps an installed source build for its prebuilt package (see
+[UPGRADE.md](UPGRADE.md)): every `<name>-bin` in `aur` whose `<name>` is in
+`package_conflicts` is such a pair by itself, and `prebuilt` names the pairs
+that rule misses (a module that can't list the source package as a conflict).
+
 `aur_fallback` names the repo package that goes in when the AUR one fails to
 install; it must be one of that package's `satisfied_by`, so the next plan has
 nothing left to do.

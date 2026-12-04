@@ -83,7 +83,9 @@ notes = [
   "`scdrctl status` shows what it manages; removing scdr restores every priority it set.",
 ]
 requires = ["aur-helper"]
-aur = ["scdr"]
+# -bin: the release's own build, so nothing compiles; bindleUP swaps an installed source build for it.
+aur = ["scdr-bin"]
+prebuilt = { scdr = "scdr-bin" }
 package_conflicts = ["ananicy-cpp", "cachyos-ananicy-rules", "system76-scheduler"]
 # Import the ananicy rules (scdr is installed by then), then remove ananicy.
 replace_after_install = true
@@ -139,8 +141,10 @@ risk = "moderate"
 when = ["distro:arch", "!virt"]
 requires = ["scdr", "aur-helper"]
 conflicts = ["scdr-sched-ext", "scx-schedulers"]
-# Split from scdr's AUR package; builds against the running kernel's sched_ext.
-aur = ["scx-devbox"]
+# Split from scdr's AUR package. -bin: the release's own build (BPF CO-RE: it loads on any
+# kernel with sched_ext); bindleUP swaps an installed source build for it.
+aur = ["scx-devbox-bin"]
+prebuilt = { scx-devbox = "scx-devbox-bin" }
 enable = ["scx_devbox.service"]
 
 [[module]]

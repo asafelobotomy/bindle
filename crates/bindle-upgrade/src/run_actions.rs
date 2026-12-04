@@ -41,6 +41,11 @@ impl Exec<'_> {
                 let ui = &mut *self.ui;
                 bindle_run::aur_native::update(&mut self.session, names, self.opts.tty.is_some(), &mut |l| ui.line(l))
             }
+            Action::Prebuilt(swaps) => {
+                let pairs: Vec<(String, String)> = swaps.iter().map(|w| (w.to.clone(), w.base.clone())).collect();
+                let ui = &mut *self.ui;
+                bindle_run::aur_prebuilt::swap(&mut self.session, &pairs, self.opts.tty.is_some(), &mut |l| ui.line(l))
+            }
             Action::Each(actions) => actions.iter().try_for_each(|a| self.action(a)),
             Action::Releases(assets) => {
                 let fake = self.rehearsal();

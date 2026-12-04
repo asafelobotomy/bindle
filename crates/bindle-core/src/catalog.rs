@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 mod files;
 mod load;
+mod prebuilt;
 mod validate;
 
 pub use files::FileSpec;
@@ -234,6 +235,11 @@ pub struct Module {
     /// is one of its `satisfied_by`.
     #[serde(default)]
     pub aur_fallback: BTreeMap<String, String>,
+    /// Installed source package → the prebuilt package bindleUP swaps it for,
+    /// beside the ones `aur` and `package_conflicts` already pair up
+    /// (`Catalog::prebuilt`): a second package of the same recipe.
+    #[serde(default)]
+    pub prebuilt: BTreeMap<String, String>,
     /// Pinned GitHub release assets (`[[module.release]]`).
     #[serde(default, rename = "release")]
     pub releases: Vec<ReleaseAsset>,

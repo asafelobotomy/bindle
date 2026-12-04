@@ -40,6 +40,8 @@ pub struct Facts {
     pub candidates: BTreeMap<String, Pkg>,
     /// Why the partners couldn't be checked; pacman still refuses a bad set.
     pub problem: Option<String>,
+    /// Installed source builds the AUR has a prebuilt package for (`prebuilt`).
+    pub swaps: Vec<crate::prebuilt::Swap>,
 }
 
 /// An update that waits, and why.

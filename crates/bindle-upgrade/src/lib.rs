@@ -20,6 +20,7 @@ pub mod leftovers;
 pub mod news;
 pub mod parse;
 pub mod plan;
+pub mod prebuilt;
 pub mod prefs;
 pub mod prefs_cfg;
 pub mod preview;
