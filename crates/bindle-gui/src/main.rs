@@ -48,6 +48,30 @@ pub fn flag(name: &str) -> bool {
     std::env::args().any(|a| a == name)
 }
 
+const HELP: &str = "Usage: bindle-gui [OPTION]
+
+Bindle's setup window. With no option it opens the first-install wizard.
+
+  --upgrade          the system update window (what `bindleup --gui` opens)
+  --recovery         the Recovery window: Roll back, Rebase, Factory Restore
+  --dry-run          show what would be done without changing anything
+  --screenshots DIR  render every screen into DIR without a display, then exit
+  -V, --version      print the version
+  -h, --help         print this help
+";
+
+/// `--version` and `--help` answer on the terminal, before anything needs a display.
+fn answer_version_or_help() {
+    for a in std::env::args_os().skip(1) {
+        match a.to_str() {
+            Some("--version" | "-V") => println!("bindle-gui {}", env!("CARGO_PKG_VERSION")),
+            Some("--help" | "-h") => print!("{HELP}"),
+            _ => continue,
+        }
+        std::process::exit(0);
+    }
+}
+
 fn main() {
     // Bindle's `sudo` for paru, should it ever be pointed at this program:
     // forward the pacman command, never open a window.
@@ -55,6 +79,7 @@ fn main() {
     if args.first().is_some_and(|a| a == "elev-shim") {
         std::process::exit(bindle_run::bridge::shim(&args[1..]));
     }
+    answer_version_or_help();
     bindle_core::uq_diag::init("bindle-gui", "warn");
     if arg("--screenshots").is_some() && std::env::var_os("QT_QPA_PLATFORM").is_none() {
         // SAFETY: single-threaded here, before Qt or any other thread starts.
