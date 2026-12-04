@@ -66,7 +66,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, opts: InstallOpts) -> Result<()> {
     }
 
     let mut config = target::config(facts, &data, &out.choice, &out.answers);
-    let window = std::env::current_exe().map(|e| e.with_file_name("bindle-gui").is_file()).unwrap_or(false);
+    let window = bindle_run::own_exe::own_exe().map(|e| e.with_file_name("bindle-gui").is_file()).unwrap_or(false);
     if window && out.choice.profile != "minimal" {
         add_packages(&mut config, WINDOW_RUNTIME);
     }
@@ -95,7 +95,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, opts: InstallOpts) -> Result<()> {
     write_atomic(&files.plugin, PLUGIN.as_bytes(), 0o600)?;
     write_atomic(&files.selection, selection::render(&out.selection)?.as_bytes(), 0o600)?;
 
-    let exe = std::env::current_exe()?;
+    let exe = bindle_run::own_exe::own_exe()?;
     let mut cmd = Command::new("archinstall");
     cmd.arg("--config")
         .arg(&files.config)

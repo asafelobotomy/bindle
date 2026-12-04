@@ -232,7 +232,7 @@ pub fn watch() -> Result<()> {
         {
             // Give the compositor/WM a moment to start mapping windows.
             std::thread::sleep(Duration::from_secs(6));
-            let mut cmd = Command::new(env::current_exe()?);
+            let mut cmd = Command::new(bindle_run::own_exe::own_exe()?);
             cmd.args(["first-login", "run"]).env(key, value).stdin(Stdio::null());
             if let Some(xauth) =
                 env::var_os("HOME").map(|h| PathBuf::from(h).join(".Xauthority")).filter(|p| p.exists())

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.79 — 2026-12-04
+
+- **Go on works after Bindle updates itself.** When a run updated Bindle, the update window couldn't start the new Bindle ("Couldn't open the new window: No such file or directory"), so the rest of the run (rebuilds, uQ, config files, What's new) stayed waiting. The window restarted itself through the path Linux keeps for the running program, which names the old, deleted file ("/usr/bin/bindle-gui (deleted)") once pacman has put the new one in its place. Bindle now starts the file that is at that path now, everywhere it starts itself again. The fix is in the Bindle that does the updating, so the update to 0.1.79 itself can still stop there once: close the window and run bindleUP again.
+
 ## 0.1.78 — 2026-12-04
 
 - **A choice looks the same as everywhere in uQ.** In Bindle's window the category shown and a filter that is on are a solid fill in the accent colour with a frame, and the one under the pointer or the keyboard is the same fill and frame seen through. The More filters menu follows it (uQ's `UqPick`, from `uq-consts` 1.1.0). Profile and app cards keep their tick marks.

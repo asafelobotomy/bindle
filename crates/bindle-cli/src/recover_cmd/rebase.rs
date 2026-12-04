@@ -139,7 +139,7 @@ fn run(a: &RebaseArgs, id: &str, session: &mut Session) -> Result<()> {
         .filter(|p| p.is_file())
         .unwrap_or_else(|| PathBuf::from(crate::apply::SYSTEM_SELECTION));
     if sel.is_file() {
-        let exe = std::env::current_exe()?;
+        let exe = bindle_run::own_exe::own_exe()?;
         let mut cmd = Command::new(exe);
         cmd.arg("apply").arg("--from").arg(&sel).arg("--yes");
         if let Some(dir) = &a.sandbox {

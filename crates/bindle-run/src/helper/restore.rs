@@ -152,7 +152,7 @@ impl Helper {
                 output(&["bsdtar", "-xOf", &image.display().to_string(), "loader/entries/01-archiso-linux.conf"])?;
             entry.lines().find_map(|l| l.strip_prefix("options")).map(|o| o.trim().to_string()).unwrap_or_default()
         };
-        let exe = std::env::current_exe().context("find Bindle's own program")?;
+        let exe = crate::own_exe::own_exe().context("find Bindle's own program")?;
         fs::copy(&exe, stage.join("bindle")).context("copy Bindle")?;
         if let Some(gui) = exe.parent().map(|d| d.join("bindle-gui")).filter(|g| g.is_file()) {
             let _ = fs::copy(gui, stage.join("bindle-gui"));

@@ -27,7 +27,7 @@ pub enum Ended {
 /// Kirigami installed.
 pub fn available() -> Option<PathBuf> {
     let display = std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some();
-    let gui = std::env::current_exe().ok()?.with_file_name("bindle-gui");
+    let gui = bindle_run::own_exe::own_exe().ok()?.with_file_name("bindle-gui");
     usable(&gui, display, Path::new(KIRIGAMI)).then_some(gui)
 }
 
@@ -107,7 +107,7 @@ pub fn whats_new() -> Result<()> {
         Command::new(gui).arg("--whats-new").spawn()?;
         return Ok(());
     }
-    let exe = std::env::current_exe()?.to_string_lossy().into_owned();
+    let exe = bindle_run::own_exe::own_exe()?.to_string_lossy().into_owned();
     crate::terminal::spawn(&[exe, "whats-new".into()])
 }
 
@@ -118,7 +118,7 @@ pub fn open() -> Result<()> {
     {
         return Ok(());
     }
-    let exe = std::env::current_exe()?.to_string_lossy().into_owned();
+    let exe = bindle_run::own_exe::own_exe()?.to_string_lossy().into_owned();
     crate::terminal::spawn(&[exe])
 }
 
@@ -140,7 +140,7 @@ pub fn upgrade_detached() -> Result<()> {
 
 fn spawn_detached(args: &[&str]) -> Result<()> {
     use std::os::unix::process::CommandExt;
-    let exe = std::env::current_exe()?;
+    let exe = bindle_run::own_exe::own_exe()?;
     let mut cmd = std::process::Command::new(exe);
     cmd.args(args)
         .stdin(std::process::Stdio::null())

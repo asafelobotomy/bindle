@@ -106,7 +106,7 @@ fn set(
         };
         let changed = (want == "on") != notify_on();
         if changed && !dry {
-            let out = Command::new(std::env::current_exe()?).args(["bindo", "update-notify", want]).output()?;
+            let out = Command::new(bindle_run::own_exe::own_exe()?).args(["bindo", "update-notify", want]).output()?;
             if !out.status.success() {
                 bail!(
                     "{}",

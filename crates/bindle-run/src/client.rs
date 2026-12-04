@@ -79,7 +79,7 @@ fn on_path(prog: &str) -> bool {
 /// Root can't read files inside a user's FUSE mount, so an AppImage's binary
 /// is copied to a private, root-readable directory first.
 fn helper_binary() -> Result<(PathBuf, Option<PathBuf>)> {
-    let exe = env::current_exe().context("locate own executable")?;
+    let exe = crate::own_exe::own_exe().context("locate own executable")?;
     if env::var_os("APPIMAGE").is_none() {
         return Ok((exe, None));
     }

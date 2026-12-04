@@ -105,7 +105,7 @@ fn require_root(root: &Path) -> Result<()> {
 pub fn install(root: &Path, tty_hook: bool) -> Result<Vec<String>> {
     require_root(root)?;
     let mut done = Vec::new();
-    let exe = env::current_exe().context("locate own executable")?;
+    let exe = bindle_run::own_exe::own_exe().context("locate own executable")?;
     let target = host(root, BIN);
     let same = fs::canonicalize(&exe).ok() == fs::canonicalize(&target).ok();
     if !same {

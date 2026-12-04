@@ -55,7 +55,7 @@ impl ApplyState {
 /// The `bindle` binary that serves as the root helper: next to this program
 /// (installed together), else on PATH.
 pub fn helper_exe() -> Option<PathBuf> {
-    let sibling = std::env::current_exe().ok()?.with_file_name("bindle");
+    let sibling = bindle_run::own_exe::own_exe().ok()?.with_file_name("bindle");
     if sibling.is_file() {
         return Some(sibling);
     }

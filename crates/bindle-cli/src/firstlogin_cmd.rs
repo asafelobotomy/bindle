@@ -188,7 +188,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, in_terminal: bool, lock: Option<Str
                 return Ok(());
             }
         }
-        let exe = std::env::current_exe()?.to_string_lossy().into_owned();
+        let exe = bindle_run::own_exe::own_exe()?.to_string_lossy().into_owned();
         let mut argv = vec![exe, "first-login".into(), "run".into(), "--in-terminal".into()];
         if let Some(t) = &token {
             argv.extend(["--lock".into(), t.clone()]);
