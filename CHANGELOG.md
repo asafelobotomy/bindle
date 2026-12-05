@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.80 — 2026-12-05
+
+- Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).
+
 ## 0.1.79 — 2026-12-04
 
 - **Go on works after Bindle updates itself.** When a run updated Bindle, the update window couldn't start the new Bindle ("Couldn't open the new window: No such file or directory"), so the rest of the run (rebuilds, uQ, config files, What's new) stayed waiting. The window restarted itself through the path Linux keeps for the running program, which names the old, deleted file ("/usr/bin/bindle-gui (deleted)") once pacman has put the new one in its place. Bindle now starts the file that is at that path now, everywhere it starts itself again. The fix is in the Bindle that does the updating, so the update to 0.1.79 itself can still stop there once: close the window and run bindleUP again.

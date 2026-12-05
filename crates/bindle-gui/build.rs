@@ -6,6 +6,7 @@ fn main() {
         QmlFile::from("qml/Theme.qml").singleton(true),
         QmlFile::from("qml/UqThemeBase.qml"),
         QmlFile::from("qml/UqPick.qml"),
+        QmlFile::from("qml/UqCopy.qml"),
         QmlFile::from("qml/UqMenuItem.qml"),
         QmlFile::from("qml/Panel.qml"),
         QmlFile::from("qml/Pill.qml"),

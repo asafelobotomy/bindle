@@ -221,7 +221,9 @@ Item {
                     width: column.width
                     active: widget.problem !== "" || (widget.found !== null && widget.found.age !== null && !widget.checking)
                     visible: active
-                    sourceComponent: widget.ctx ? widget.ctx.UqText : null
+                    // An error gets a "Copy to clipboard" button (ErrorLine, uQ 0.3.71+).
+                    sourceComponent: !widget.ctx ? null
+                        : widget.problem !== "" && widget.ctx.ErrorLine ? widget.ctx.ErrorLine : widget.ctx.UqText
                     onLoaded: {
                         item.width = Qt.binding(function () { return column.width; });
                         item.wrapMode = Text.Wrap;

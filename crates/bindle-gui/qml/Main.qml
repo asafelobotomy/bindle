@@ -244,6 +244,11 @@ ThemedWindow {
             color: Theme.textMuted
             elide: Text.ElideLeft
         }
+        // What went wrong ("Couldn't open a terminal: …"), whole, even where the line is cut short.
+        UqCopy {
+            objectName: "noticeCopy"
+            copyText: backend.notice
+        }
         ActionButton {
             visible: root.page === 2 && !choose.last
             text: "Skip to summary"

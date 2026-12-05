@@ -22,6 +22,10 @@ files = ["scripts/check-loc.sh"]
 version = "1.0.0"
 files = ["crates/bindle-core/src/uq_fs.rs"]
 
+[uq-copy]
+version = "1.0.0"
+files = ["crates/bindle-gui/qml/UqCopy.qml"]
+
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"

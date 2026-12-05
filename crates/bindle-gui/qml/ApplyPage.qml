@@ -78,15 +78,22 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: page.state === "failed" || page.state === "error"
         edge: Theme.error
-        implicitHeight: problem.implicitHeight + 2 * padding
+        implicitHeight: Math.max(problem.implicitHeight, problemCopy.implicitHeight) + 2 * padding
         QQC2.Label {
             id: problem
-            width: parent.width
+            width: parent.width - problemCopy.width - Kirigami.Units.smallSpacing
             wrapMode: Text.Wrap
             color: Theme.text
             text: page.apply.noAgent
                 ? "Bindle can't show a password prompt here because no polkit agent is running. Continue in a terminal, where it asks for your password instead."
                 : (page.apply.error || "")
+        }
+        UqCopy {
+            id: problemCopy
+            objectName: "problemCopy"
+            anchors.right: parent.right
+            copyText: [page.failedAt >= 0 && page.state === "failed" ? "Stopped at step " + (page.failedAt + 1) : "Nothing was changed",
+                problem.text].filter(s => s !== "").join("\n")
         }
     }
 
@@ -228,6 +235,7 @@ ColumnLayout {
             delegate: RowLayout {
                 id: stepRow
                 required property var modelData
+                required property int index
                 width: ListView.view.width
                 spacing: Kirigami.Units.mediumSpacing
                 QQC2.Label {
@@ -251,6 +259,11 @@ ColumnLayout {
                     HoverHandler {
                         id: stepHover
                     }
+                }
+                UqCopy {
+                    objectName: "stepCopy"
+                    visible: stepRow.modelData.status === "failed"
+                    copyText: "Step " + (stepRow.index + 1) + " failed: " + stepRow.modelData.text
                 }
             }
         }

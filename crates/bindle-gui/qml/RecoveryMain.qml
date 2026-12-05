@@ -233,6 +233,7 @@ ThemedWindow {
                 Layout.fillWidth: true
                 tone: "error"
                 icon: "dialog-warning"
+                copyText: ""
                 text: "Factory Restore erases this computer. Back up your files first: nothing on the erased disk can be brought back."
             }
             Repeater {
@@ -297,6 +298,11 @@ ThemedWindow {
                 : ""
             color: root.confirming !== "" ? Theme.warning : Theme.textMuted
             elide: Text.ElideRight
+        }
+        // What went wrong ("Couldn't open a terminal: …"), whole, even where the line is cut short.
+        UqCopy {
+            objectName: "noticeCopy"
+            copyText: backend.notice
         }
         ActionButton {
             visible: !root.running

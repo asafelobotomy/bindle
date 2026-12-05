@@ -71,6 +71,12 @@ ColumnLayout {
                     : page.state === "error" ? (page.run.error || "") : ""
             }
         }
+        UqCopy {
+            objectName: "errorCopy"
+            visible: page.state === "error" && (page.run.error || "") !== ""
+            copyText: "Nothing was changed\n" + (page.run.error || "")
+            Layout.alignment: Qt.AlignTop
+        }
     }
 
     QQC2.ProgressBar {
@@ -191,6 +197,13 @@ ColumnLayout {
                     HoverHandler {
                         id: hover
                     }
+                }
+                // A failed stage's whole line, even where it is cut short.
+                UqCopy {
+                    objectName: "stageCopy"
+                    visible: stageRow.modelData.status === "failed"
+                    copyText: stageRow.modelData.title + ": " + page.word(stageRow.modelData.status)
+                        + ((stageRow.modelData.detail || stageRow.modelData.summary) ? "\n" + (stageRow.modelData.detail || stageRow.modelData.summary) : "")
                 }
             }
         }
