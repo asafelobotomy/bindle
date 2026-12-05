@@ -149,10 +149,15 @@ impl Exec<'_> {
         for todo in &done.manual {
             self.ui.line(&format!("needs a manual step: {todo}"));
         }
-        self.ui.line(&match done.items {
+        let applied = match done.items {
             0 => "nothing left to apply".to_string(),
             n => format!("applied {n} What's new item(s)"),
-        });
+        };
+        if !done.waiting.is_empty() {
+            // Their AUR package didn't build; what they replace is still there.
+            bail!("{applied}; {} wait for the next run (an AUR package didn't build)", done.waiting.join(", "));
+        }
+        self.ui.line(&applied);
         Ok(())
     }
 

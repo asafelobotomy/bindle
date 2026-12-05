@@ -13,7 +13,7 @@ use bindle_run::client::Launch;
 use bindle_run::session::Session;
 use bindle_run::sys;
 
-use crate::plan::{StagePlan, Todo};
+use crate::plan::{Action, StagePlan, Todo};
 use crate::stage::Stage;
 
 /// What a frontend shows and asks.
@@ -275,27 +275,42 @@ impl Exec<'_> {
             self.block(&plan.stops, "you stopped the upgrade");
             return result(Outcome::Skipped("you said no".into()));
         }
-        for action in actions {
-            if let Err(e) = self.action(action) {
-                let mut msg = format!("{e:#}");
-                // An AUR helper builds one package after another: some may have
-                // upgraded before one failed. Those count as upgraded (uQ's setup,
-                // the reboot check); the rest are named, since the helper's own
-                // error scrolled past on the terminal.
-                if !plan.upgrades.is_empty() && !self.session.dry_run && self.session.sandbox.is_none() {
-                    let (done, left) = partial(&plan.upgrades, &crate::probe::installed_versions());
-                    if !left.is_empty() {
-                        msg.push_str(&format!("; not upgraded: {}", left.join(", ")));
-                    }
-                    self.updated.extend(done);
-                }
-                self.ui.line(&format!("✗ {msg}"));
-                self.failed(plan.stage);
-                return result(Outcome::Failed(msg));
+        // A prebuilt swap that failed leaves its source builds as they were:
+        // the stage's AUR upgrades still go, and the stage reports it after.
+        let (mut late, mut kept) = (None::<String>, Vec::<String>::new());
+        for (n, action) in actions.iter().enumerate() {
+            let Err(e) = self.action(action) else { continue };
+            if let Action::Prebuilt(swaps) = action
+                && n + 1 < actions.len()
+            {
+                let msg = format!("{e:#}");
+                self.ui.line(&format!("✗ {msg}; the other AUR upgrades go on"));
+                kept = swap_left_out(&e, swaps);
+                late = Some(msg);
+                continue;
             }
+            let mut msg = late.take().map(|m| format!("{m}; ")).unwrap_or_default();
+            msg.push_str(&format!("{e:#}"));
+            // An AUR helper builds one package after another: some may have
+            // upgraded before one failed. Those count as upgraded (uQ's setup,
+            // the reboot check); the rest are named, since the helper's own
+            // error scrolled past on the terminal.
+            if !plan.upgrades.is_empty() && !self.session.dry_run && self.session.sandbox.is_none() {
+                let (done, left) = partial(&plan.upgrades, &crate::probe::installed_versions());
+                if !left.is_empty() {
+                    msg.push_str(&format!("; not upgraded: {}", left.join(", ")));
+                }
+                self.updated.extend(done);
+            }
+            self.ui.line(&format!("✗ {msg}"));
+            self.failed(plan.stage);
+            return result(Outcome::Failed(msg));
         }
-        self.updated.extend(plan.packages.iter().cloned());
-        result(Outcome::Done)
+        self.updated.extend(plan.packages.iter().filter(|p| !kept.contains(p)).cloned());
+        match late {
+            Some(msg) => result(Outcome::Failed(msg)),
+            None => result(Outcome::Done),
+        }
     }
 
     fn agreed(&mut self, plan: &StagePlan) -> bool {
@@ -330,6 +345,15 @@ impl Exec<'_> {
             }
             _ => {}
         }
+    }
+}
+
+/// The prebuilt packages a failed swap didn't put in: the ones it names, or
+/// all of them when it went wrong as a whole.
+fn swap_left_out(e: &anyhow::Error, swaps: &[crate::prebuilt::Swap]) -> Vec<String> {
+    match e.downcast_ref::<bindle_run::aur_prebuilt::PrebuiltLeftOut>() {
+        Some(l) => l.packages.clone(),
+        None => swaps.iter().map(|w| w.to.clone()).collect(),
     }
 }
 

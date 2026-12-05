@@ -54,9 +54,24 @@ fn fetch(session: &mut Session, base: &str, tty: bool, line: &mut dyn FnMut(&str
     user::built_files(base, &dir)
 }
 
+/// Prebuilt packages whose recipe couldn't be fetched (a download or its
+/// sha256 failed): their source builds stay, and the others went in.
+#[derive(Debug)]
+pub struct PrebuiltLeftOut {
+    pub packages: Vec<String>,
+}
+
+impl std::fmt::Display for PrebuiltLeftOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "no prebuilt package this time for: {} (their source builds stay)", self.packages.join(", "))
+    }
+}
+
+impl std::error::Error for PrebuiltLeftOut {}
+
 /// Swap in each (`package`, its AUR recipe). A recipe that can't be fetched
-/// leaves its source build as it is (the AUR helper updates that one the old
-/// way); the error names it once the others are in.
+/// leaves its source build as it is; the error ([`PrebuiltLeftOut`]) names
+/// it once the others are in.
 pub fn swap(session: &mut Session, packages: &[(String, String)], tty: bool, line: &mut dyn FnMut(&str)) -> Result<()> {
     let names: Vec<&str> = packages.iter().map(|(p, _)| p.as_str()).collect();
     if session.rehearsal() {
@@ -86,7 +101,7 @@ pub fn swap(session: &mut Session, packages: &[(String, String)], tty: bool, lin
     if failed.is_empty() {
         return Ok(());
     }
-    bail!("no prebuilt package this time for: {} (their source builds stay)", failed.join(", "))
+    Err(PrebuiltLeftOut { packages: failed.into_iter().map(String::from).collect() }.into())
 }
 
 #[cfg(test)]
