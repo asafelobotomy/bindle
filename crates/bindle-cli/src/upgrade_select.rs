@@ -124,7 +124,7 @@ pub fn notify(plans: &[StagePlan]) -> anyhow::Result<()> {
         if work.len() == 1 { "An update is ready".to_string() } else { format!("{} updates are ready", work.len()) };
     let body = work.iter().take(4).cloned().collect::<Vec<_>>().join("\n");
     if crate::notify::show(&summary, &body, &[("update", "Update"), ("later", "Later")])?.as_deref() == Some("update") {
-        let exe = std::env::current_exe()?;
+        let exe = bindle_run::own_exe::own_exe()?;
         let args: &[&str] =
             if crate::gui::available().is_some() { &["upgrade", "--gui"] } else { &["in-terminal", "upgrade"] };
         std::process::Command::new(exe).args(args).spawn()?;

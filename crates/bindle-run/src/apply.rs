@@ -124,7 +124,7 @@ fn run_steps(
     let fake = opts.sandbox.is_some();
     let shim = match &opts.launch.exe {
         Some(exe) => exe.clone(),
-        None => std::env::current_exe()?,
+        None => crate::own_exe::own_exe()?,
     };
     let snapshot = match helper.as_deref_mut() {
         Some(h) => root_request(h, &Request::Snapshot { plan: Box::new(snapshot_plan(plan, facts)) }, &mut |l| {

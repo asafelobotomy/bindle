@@ -211,7 +211,7 @@ pub fn run(
 /// comes from the new Bindle's catalog with no second password. Returns only on failure.
 pub fn go_on(handed: Option<String>) -> std::io::Error {
     use std::os::unix::process::CommandExt;
-    let exe = match std::env::current_exe() {
+    let exe = match bindle_run::own_exe::own_exe() {
         Ok(e) => e,
         Err(e) => return e,
     };

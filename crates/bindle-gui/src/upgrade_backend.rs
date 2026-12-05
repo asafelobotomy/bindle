@@ -290,7 +290,8 @@ impl UpgradeBackend {
     }
 
     fn open_bindle(mut self: Pin<&mut Self>) {
-        let opened = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg("--whats-new").spawn());
+        let opened =
+            bindle_run::own_exe::own_exe().and_then(|exe| std::process::Command::new(exe).arg("--whats-new").spawn());
         let note = match opened {
             Ok(_) => String::new(),
             Err(e) => format!("Couldn't open Bindle: {e}"),
@@ -299,7 +300,7 @@ impl UpgradeBackend {
     }
 
     fn reopen(mut self: Pin<&mut Self>) {
-        let started = std::env::current_exe().and_then(|exe| {
+        let started = bindle_run::own_exe::own_exe().and_then(|exe| {
             std::process::Command::new(exe).arg("--upgrade").env(bindle_upgrade::selfupdate::UPDATED_ENV, "1").spawn()
         });
         match started {

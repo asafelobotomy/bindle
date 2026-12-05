@@ -207,7 +207,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, opts: IsoOpts) -> Result<()> {
 
     let mut preset = preset::build(facts, &data, &choice, overlay.as_ref());
     // The desktop window at first login needs Qt Quick and Kirigami.
-    let window = std::env::current_exe().map(|e| e.with_file_name("bindle-gui").is_file()).unwrap_or(false);
+    let window = bindle_run::own_exe::own_exe().map(|e| e.with_file_name("bindle-gui").is_file()).unwrap_or(false);
     if window && choice.profile != "minimal" {
         add_packages(&mut preset, WINDOW_RUNTIME);
     }
@@ -231,7 +231,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, opts: IsoOpts) -> Result<()> {
     let picked = preset::first_login_selection(&data, &choice);
     write_atomic(&sel, selection::render(&picked)?.as_bytes(), 0o600)?;
 
-    let exe = std::env::current_exe()?;
+    let exe = bindle_run::own_exe::own_exe()?;
     let mut cmd = Command::new("archinstall");
     cmd.arg("--config").arg(&config).arg("--plugin").arg(&plugin).env("BINDLE_BIN", &exe).env("BINDLE_SELECTION", &sel);
     if opts.keep_welcome {

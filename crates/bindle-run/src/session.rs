@@ -145,7 +145,7 @@ impl<'a> Session<'a> {
     fn shim_exe(&self) -> Result<PathBuf> {
         match &self.launch.exe {
             Some(exe) => Ok(exe.clone()),
-            None => std::env::current_exe().context("find this program"),
+            None => crate::own_exe::own_exe().context("find this program"),
         }
     }
 

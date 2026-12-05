@@ -112,7 +112,7 @@ pub fn spawn(argv: &[String]) -> Result<()> {
 /// try again, or a shell to fix the cause (a fresh desktop may have no other
 /// terminal), or close. Arguments travel as "$@", never through the script.
 pub fn retrying(args: Vec<String>) -> anyhow::Result<()> {
-    let exe = std::env::current_exe()?.to_string_lossy().into_owned();
+    let exe = bindle_run::own_exe::own_exe()?.to_string_lossy().into_owned();
     let script = r#"until "$0" "$@"; do
   printf '\nEnter: try again   s: open a shell (exit comes back)   q: close  > '
   read -r a || exit 1

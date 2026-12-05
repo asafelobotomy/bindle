@@ -12,6 +12,7 @@ pub mod client;
 pub mod elevated;
 pub mod helper;
 pub mod net;
+pub mod own_exe;
 pub mod pacman_check;
 pub mod present;
 pub mod protocol;

@@ -139,7 +139,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     if !quiet {
         println!("Checking what can be updated…");
     }
-    let exe = std::env::current_exe()?;
+    let exe = bindle_run::own_exe::own_exe()?;
     // A check only looks: fwupd's list is refreshed by a real run.
     let refresh = !a.check && !rehearsal;
     let probe = probe::gather(&catalog, &opts.prefs, &exe, refresh, &|s| opts.enabled(s), &mut |n| {
