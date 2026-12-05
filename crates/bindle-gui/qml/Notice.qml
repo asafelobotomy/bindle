@@ -5,13 +5,15 @@ import org.kde.kirigami as Kirigami
 
 // A tinted band with an icon and one line of text: replacements, skips,
 // restart notes. tone: accent, success, warning, error, muted. Children
-// (a button) go at the end of the row.
+// (a button) go at the end of the row. An error band has a "Copy to clipboard"
+// button that copies its text (`copyText` to copy something else).
 Rectangle {
     id: notice
 
     property string text
     property string icon
     property string tone: "muted"
+    property string copyText: tone === "error" ? text : ""
     default property alias actions: trailing.data
     readonly property color ink: tone === "accent" ? Theme.accent
         : tone === "success" ? Theme.success
@@ -37,6 +39,11 @@ Rectangle {
             text: notice.text
             wrapMode: Text.Wrap
             color: notice.tone === "muted" ? Theme.textMuted : Theme.text
+        }
+        UqCopy {
+            objectName: "noticeCopy"
+            copyText: notice.copyText
+            Layout.alignment: Qt.AlignTop
         }
         Row {
             id: trailing

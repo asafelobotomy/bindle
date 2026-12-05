@@ -98,6 +98,11 @@ Panel {
                 wrapMode: Text.Wrap
                 color: Theme.error
             }
+            UqCopy {
+                objectName: "unavailableCopy"
+                visible: panel.module !== null && !panel.module.provided && !!panel.module.unavailable
+                copyText: panel.module && panel.module.unavailable ? (panel.module.name || panel.module.id || "") + ": not available here: " + panel.module.unavailable : ""
+            }
             Repeater {
                 model: panel.module ? panel.module.notes : []
                 QQC2.Label {
