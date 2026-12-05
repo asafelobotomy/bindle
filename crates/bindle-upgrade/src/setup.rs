@@ -85,6 +85,8 @@ pub struct Applied {
     pub items: usize,
     /// What the user still has to do (from the steps), one line each.
     pub manual: Vec<String>,
+    /// Items left for the next run: their AUR package didn't build.
+    pub waiting: Vec<String>,
 }
 
 /// Apply the What's new items ticked by default, as `bindle whats-new --yes`
@@ -102,21 +104,31 @@ pub fn apply(
     let facts = Facts::detect();
     let root = Path::new("/");
     let Some((wn, full)) = whatsnew::look(&catalog, &facts, root, false)? else {
-        return Ok(Applied { items: 0, manual: vec![] });
+        return Ok(Applied { items: 0, manual: vec![], waiting: vec![] });
     };
-    let picks = whatsnew::default_picks(&wn);
-    if picks.items.is_empty() {
-        return Ok(Applied { items: 0, manual: vec![] });
-    }
-    let plan = whatsnew::plan_choice(&catalog, &facts, root, &wn, &full, &picks)?;
-    bindle_run::present::plan_lines(&plan).iter().for_each(|l| line(l));
+    let mut picks = whatsnew::default_picks(&wn);
     let opts = bindle_run::apply::Options { yes: true, launch: launch.clone(), ..Default::default() };
-    let mut progress = Lines { line, total: 0 };
-    let report = bindle_run::apply::run_in(&plan, &facts, &opts, &mut progress, helper, log)?;
-    if let Some((i, e)) = report.failed {
-        let undo = if report.snapshot.is_some() { "; `bindle undo` reverts what it changed" } else { "" };
-        anyhow::bail!("What's new stopped at step {}/{}: {e:#}{undo}", i + 1, report.total);
-    }
+    let mut waiting: Vec<String> = vec![];
+    let report = loop {
+        if picks.items.is_empty() {
+            return Ok(Applied { items: 0, manual: vec![], waiting });
+        }
+        let plan = whatsnew::plan_choice(&catalog, &facts, root, &wn, &full, &picks)?;
+        bindle_run::present::plan_lines(&plan).iter().for_each(|l| line(l));
+        let mut progress = Lines { line: &mut *line, total: 0 };
+        let report = bindle_run::apply::run_in(&plan, &facts, &opts, &mut progress, helper, log)?;
+        let Some((i, e)) = &report.failed else { break report };
+        // An AUR package that didn't build left what it replaces in place:
+        // the rest goes on without its items, once (steps are idempotent).
+        let out = (waiting.is_empty()).then(|| left_out(&catalog, &picks, &plan, e)).flatten();
+        let Some(out) = out else {
+            let undo = if report.snapshot.is_some() { "; `bindle undo` reverts what it changed" } else { "" };
+            anyhow::bail!("What's new stopped at step {}/{}: {e:#}{undo}", i + 1, report.total);
+        };
+        line(&format!("✗ {e:#}; carrying on without {}", out.join(", ")));
+        picks.items.retain(|id| !out.contains(id));
+        waiting = out;
+    };
     if let (Some((sel, _)), Some(path)) = (whatsnew::saved(), selection::default_path()) {
         selection::save(&whatsnew::selection_after(&sel, &wn, &picks), &path)?;
     }
@@ -125,7 +137,22 @@ pub fn apply(
     if report.relogin {
         manual.push("log out and back in for the new group memberships".into());
     }
-    Ok(Applied { items: picks.items.len(), manual })
+    Ok(Applied { items: picks.items.len(), manual, waiting })
+}
+
+/// The picked items to leave out after `e`: the modules whose AUR packages
+/// didn't build (nothing they replace was removed), and the ones that need
+/// them. None when the failure was anything else.
+fn left_out(
+    catalog: &Catalog,
+    picks: &bindle_run::whatsnew::Picks,
+    plan: &bindle_core::Plan,
+    e: &anyhow::Error,
+) -> Option<Vec<String>> {
+    let failed = &e.downcast_ref::<bindle_run::AurLeftOut>()?.packages;
+    let sel = bindle_core::Selection { include: picks.items.iter().cloned().collect(), ..Default::default() };
+    let (_, out) = bindle_core::plan::without_packages(catalog, &sel, &plan.modules, failed)?;
+    Some(out)
 }
 
 /// An apply's progress as the run's lines.
@@ -182,5 +209,23 @@ mod tests {
         );
         assert_eq!(missing_drives(&text, &|u| u == "root"), ["the drive for /mnt/data (UUID aaaa) isn't connected"]);
         assert!(missing_drives(&text, &|_| true).is_empty());
+    }
+
+    #[test]
+    fn a_prebuilt_that_didnt_build_leaves_out_only_its_item() {
+        let catalog = Catalog::arch().unwrap();
+        let picks =
+            bindle_run::whatsnew::Picks { items: set(&["kyko", "uqtasks", "build-tools"]), ..Default::default() };
+        let plan = bindle_core::Plan {
+            modules: ["build-tools", "aur-helper", "kyko", "uqtasks"].map(String::from).to_vec(),
+            ..Default::default()
+        };
+        let built = anyhow::Error::from(bindle_run::AurLeftOut {
+            packages: vec!["kyko-bin".into()],
+            kept: vec!["kyko".into()],
+        });
+        assert_eq!(left_out(&catalog, &picks, &plan, &built), Some(vec!["kyko".to_string()]));
+        let other = anyhow::anyhow!("pacman failed");
+        assert_eq!(left_out(&catalog, &picks, &plan, &other), None, "anything else still stops What's new");
     }
 }

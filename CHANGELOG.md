@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.81 — 2026-12-05
+
+- **One broken prebuilt package no longer holds up the rest of bindleUP.** When a prebuilt package's download failed its checksum check (kyko-bin 1.4.3 on the AUR had a wrong one, since fixed), bindleUP stopped the AUR stage there: the other prebuilt packages went in, but none of the waiting AUR updates did. Now the AUR helper's updates go ahead, and the app whose prebuilt failed is updated from source as before. The stage still shows the failure.
+- **What's new carries on past an AUR package that didn't build.** It stopped at that step and left the rest undone. When nothing was removed (the installed app stays), it now applies the other items and leaves that one for the next run, which says so.
+
 ## 0.1.80 — 2026-12-05
 
 - Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).

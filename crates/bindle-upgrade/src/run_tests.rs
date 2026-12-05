@@ -122,6 +122,45 @@ fn a_failed_user_stage_doesnt_stop_the_run() {
 }
 
 #[test]
+fn a_failed_prebuilt_swap_lets_the_aur_upgrades_go_on() {
+    // The recipe's name is refused before any download: its fetch fails like
+    // a bad sha256 would, and the helper's upgrade still runs after it.
+    let swap = crate::prebuilt::Swap {
+        from: "kyko".into(),
+        to: "kyko-bin".into(),
+        base: "not a name".into(),
+        old: "1".into(),
+        new: "2".into(),
+    };
+    let aur = StagePlan {
+        stage: Stage::Aur,
+        todo: Todo::Run(vec![Action::Prebuilt(vec![swap]), Action::User(vec!["true".into()])]),
+        summary: "s".into(),
+        details: vec![],
+        ask: None,
+        stops: vec![],
+        packages: vec!["kyko-bin".into(), "oysterav".into()],
+        upgrades: vec![],
+    };
+    let mut ui = Script::default();
+    let mut heard = vec![];
+    let results = run(
+        vec![aur],
+        &mut |u, _| {
+            heard = u.to_vec();
+            vec![]
+        },
+        &RunOpts::default(),
+        &mut ui,
+    );
+    assert!(
+        matches!(&results[0].outcome, Outcome::Failed(m) if m.contains("no prebuilt package this time for: kyko-bin"))
+    );
+    assert!(ui.lines.iter().any(|l| l.ends_with("the other AUR upgrades go on")), "{:?}", ui.lines);
+    assert_eq!(heard, ["oysterav"], "the swap that failed isn't counted as upgraded");
+}
+
+#[test]
 fn a_failed_system_upgrade_holds_the_aur() {
     let mut ex_ui = Script::default();
     let opts = dry(true);
