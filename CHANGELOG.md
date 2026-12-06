@@ -6,6 +6,11 @@
 - **New opt-in module "pacman and makepkg through Hauler"** (`hauler-system`, Downloads, off by default). It sets pacman's XferCommand and makepkg's DLAGENTS to `hauler curl`, and turns on Hauler's "From the system" hand-off. pacman then downloads one package at a time (its parallel downloads don't apply to XferCommand), while each package uses Hauler's segmented download. Remove the module to go back.
 - **New module "Browser downloads through hauler"** (`hauler-browser`, Downloads, opt-in, needs Hauler 0.3.1). It installs Hauler's extension into Chromium, Chrome, Brave, Vivaldi and Edge from this computer (`hauler browser install`, signed with the computer's own key, no web store) and lets your browsers reach Hauler (`hauler browser connect`). Browser downloads then follow Hauler's "From the browser" setting.
 
+## 0.1.85 — 2026-12-06
+
+- **Event sounds for every app on uQ.** uQ's essentials now include libcanberra, so GTK and other apps that play event sounds use the sound pack chosen in uQ Settings › Sound › Sounds (uQ 0.3.81's six sound packs).
+- **Update notifications have a sound:** Bindle's reminders ask for the sound theme's update sound (`software-update-available`), which uQ's packs have.
+
 ## 0.1.84 — 2026-12-06
 
 - **Icon packs.** A new Icon packs category offers nine popular packs: Papirus, Breeze, Adwaita and Tela Circle from the Arch repositories, and Tango, Colloid, Qogir, WhiteSur and Kora from the AUR. Each one's description gives its licence. Tango is the only public-domain one (like CC0); the others are free licences (GPL, LGPL, CC-BY-SA), installed as their own packages. uQ Settings › Appearance › Cursor and icons installs them with one click. They are not offered in What's new.
