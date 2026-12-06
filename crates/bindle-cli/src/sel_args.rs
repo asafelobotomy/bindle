@@ -26,6 +26,10 @@ pub struct SelArgs {
     /// conflicting modules are skipped unless this is given.
     #[arg(long)]
     replace_conflicts: bool,
+    /// Exactly the `--with` modules (and what they need): no profile, no defaults. The saved
+    /// selection keeps everything it had and gains them (uQ Settings' icon pack Install).
+    #[arg(long, requires = "include", conflicts_with_all = ["profile", "from", "exclude"])]
+    only: bool,
 }
 
 impl SelArgs {
@@ -37,6 +41,7 @@ impl SelArgs {
             None => cli,
         };
         sel.replace_conflicts = self.replace_conflicts;
+        sel.exact = self.only;
         Ok(sel)
     }
 }

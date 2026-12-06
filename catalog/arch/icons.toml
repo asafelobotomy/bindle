@@ -1,0 +1,77 @@
+[category]
+id = "icons"
+name = "Icon packs"
+description = "Popular icon packs for your apps, files and folders. Pick one in uQ Settings › Appearance › Cursor and icons."
+order = 41
+
+# uQ Settings' icon pack gallery installs these one at a time (`bindle apply --with icons-<id> --yes`)
+# and keeps its own copy of each pack's folder name and licence (uq: apps/uq-settings/src/icon_packs.rs).
+# Only Tango is public domain (CC0-like); the rest are free licences, installed as their own packages.
+
+[[module]]
+id = "icons-papirus"
+group = "Icon packs"
+name = "Papirus"
+description = "Flat, colourful icons with thousands of app icons; uQ's default. Licence: GPL-3.0."
+packages = ["papirus-icon-theme"]
+
+[[module]]
+id = "icons-breeze"
+group = "Icon packs"
+name = "Breeze"
+description = "KDE Plasma's clean, flat icons. Licence: LGPL."
+packages = ["breeze-icons"]
+
+[[module]]
+id = "icons-adwaita"
+group = "Icon packs"
+name = "Adwaita"
+description = "GNOME's own icons. Licence: CC-BY-SA-3.0 or LGPL-3.0."
+packages = ["adwaita-icon-theme"]
+
+[[module]]
+id = "icons-tela-circle"
+group = "Icon packs"
+name = "Tela Circle"
+description = "Round, colourful app icons on circles. Licence: GPL-3.0."
+packages = ["tela-circle-icon-theme-standard"]
+
+[[module]]
+id = "icons-tango"
+group = "Icon packs"
+name = "Tango"
+description = "The classic freedesktop icons, released into the public domain (CC0-like). Older and smaller: apps it lacks keep their own icons. Licence: public domain."
+requires = ["aur-helper"]
+aur = ["tango-icon-theme"]
+
+[[module]]
+id = "icons-colloid"
+group = "Icon packs"
+name = "Colloid"
+description = "Soft, rounded icons in many accent colours, light and dark. Licence: GPL-3.0."
+requires = ["aur-helper"]
+aur = ["colloid-icon-theme"]
+
+[[module]]
+id = "icons-qogir"
+group = "Icon packs"
+name = "Qogir"
+description = "Flat, modern icons with light and dark folders. Licence: GPL-3.0."
+requires = ["aur-helper"]
+aur = ["qogir-icon-theme"]
+
+[[module]]
+id = "icons-whitesur"
+group = "Icon packs"
+name = "WhiteSur"
+description = "macOS-style rounded-square icons, light and dark. Licence: GPL-3.0."
+requires = ["aur-helper"]
+aur = ["whitesur-icon-theme"]
+
+[[module]]
+id = "icons-kora"
+group = "Icon packs"
+name = "Kora"
+description = "Bright, detailed icons with a soft 3D look. Licence: GPL-3.0."
+requires = ["aur-helper"]
+aur = ["kora-icon-theme"]
