@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.89 — 2026-12-06
+
+- **uQ's own icon packs.** Three new modules in Icon packs, `icons-uq-ring`, `icons-uq-island` and `icons-uq-line`, install uQ's own icons from the AUR (`uq-icons`, CC0): Ring (uQ's default), Island and Line, each drawn in every uQ theme's colours and changing with the theme. uQ Settings' icon pack gallery installs them by these ids. Papirus's description no longer calls it uQ's default.
+
 ## 0.1.88 — 2026-12-06
 
 - **uQ wallpapers.** A new `uq-wallpapers` module in uQ desktop installs uQ's own wallpaper collection from the AUR: 46 pictures anyone may use freely (CC0), photos from Wikimedia Commons and paintings from the Cleveland Museum of Art, in collections for times of day, seasons, landscapes, sea, cities and paintings. It is pre-selected with uQ, and What's new offers it ticked on uQ systems.
