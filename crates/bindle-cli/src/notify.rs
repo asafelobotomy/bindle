@@ -109,6 +109,8 @@ async fn send(summary: &str, body: &str, buttons: &[(&str, &str)]) -> Result<(Pr
     hints.insert("desktop-entry", Value::from("bindle"));
     hints.insert("resident", Value::from(true));
     hints.insert("urgency", Value::from(1u8));
+    // Bindle's notifications are about updates: the sound theme's update sound (uQ's packs have one).
+    hints.insert("sound-name", Value::from("software-update-available"));
     let id: u32 = proxy
         .call("Notify", &("Bindle", 0u32, "bindle", summary, body, actions.as_slice(), hints, 0i32))
         .await
