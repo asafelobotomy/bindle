@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.86 — 2026-12-06
+## 0.1.85 — 2026-12-06
 
 - **Event sounds for every app on uQ.** uQ's essentials now include libcanberra, so GTK and other apps that play event sounds use the sound pack chosen in uQ Settings › Sound › Sounds (uQ 0.3.81's six sound packs).
 - **Update notifications have a sound:** Bindle's reminders ask for the sound theme's update sound (`software-update-available`), which uQ's packs have.
