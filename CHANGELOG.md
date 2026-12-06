@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.82 — 2026-12-06
+
+- **USB drive formats installs ntfsprogs.** Arch moved the programs that format, rename and repair NTFS drives (mkfs.ntfs, ntfsfix, ntfslabel) out of `ntfs-3g` into `ntfsprogs`, so the module stopped giving them. It now installs `ntfsprogs` with `exfatprogs` and `dosfstools`, and What's new offers it ticked on systems that have `ntfs-3g`. `ntfs-3g` itself is no longer needed: the kernel opens NTFS drives (uQ prefers its newer driver, which keeps a hibernated Windows drive read-only). An installed copy stays.
+
 ## 0.1.81 — 2026-12-05
 
 - **One broken prebuilt package no longer holds up the rest of bindleUP.** When a prebuilt package's download failed its checksum check (kyko-bin 1.4.3 on the AUR had a wrong one, since fixed), bindleUP stopped the AUR stage there: the other prebuilt packages went in, but none of the waiting AUR updates did. Now the AUR helper's updates go ahead, and the app whose prebuilt failed is updated from source as before. The stage still shows the failure.

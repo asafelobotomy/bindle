@@ -225,7 +225,7 @@ fn set_up_lists_modules_whose_content_is_all_here() {
     assert!(!set_up(&catalog, &facts(&[]), &none).contains("bash-completion"));
     let here = set_up(&catalog, &facts(&["bash-completion", "exfatprogs", "dosfstools"]), &none);
     assert!(here.contains("bash-completion"));
-    assert!(!here.contains("disk-formats"), "ntfs-3g is still missing");
+    assert!(!here.contains("disk-formats"), "ntfsprogs is still missing");
     // A file module counts only when the file is exactly Bindle's.
     let m = catalog.module("makepkg-parallel").unwrap();
     let (path, text) = (m.files[0].path.clone(), m.files[0].content.clone());

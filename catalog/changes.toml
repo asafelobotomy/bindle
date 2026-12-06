@@ -153,3 +153,9 @@ version = "0.1.69"
 modules = ["uqtasks"]
 why = "New in Bindle 0.1.69: uQ Tasks, uQ's task manager. It shows what is running grouped by app with CPU, memory and graphics use, ends what hangs, graphs every device, and shows and sets scdr's priorities."
 ticked_with = "uq"
+
+[[added]]
+version = "0.1.82"
+modules = ["disk-formats"]
+why = "Changed in Bindle 0.1.82: USB drive formats now installs ntfsprogs. Arch moved the tools that format and repair NTFS drives out of ntfs-3g, so the module no longer gave them. The kernel opens NTFS drives by itself; ntfs-3g isn't needed for that."
+ticked_with = "ntfs-3g"
