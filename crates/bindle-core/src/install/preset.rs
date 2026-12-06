@@ -228,7 +228,18 @@ mod tests {
         let pick = |d: Option<&str>| IsoChoice { desktop: d.map(String::from), profile: "desktop".into() };
         let sel = first_login_selection(&data, &pick(Some("uq")));
         let include = [
-            "uq", "kyko", "scdr", "crumbs", "noti-fi", "uqview", "uqtasks", "uqword", "uqexec", "reelo", "uqbit",
+            "uq",
+            "kyko",
+            "scdr",
+            "crumbs",
+            "noti-fi",
+            "uqview",
+            "uqtasks",
+            "uqword",
+            "uqexec",
+            "uq-wallpapers",
+            "reelo",
+            "uqbit",
             "uqportal",
         ]
         .map(String::from)

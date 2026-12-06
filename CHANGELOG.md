@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.85 — 2026-12-06
+
+- **uQ wallpapers.** A new `uq-wallpapers` module in uQ desktop installs uQ's own wallpaper collection from the AUR: 46 pictures anyone may use freely (CC0), photos from Wikimedia Commons and paintings from the Cleveland Museum of Art, in collections for times of day, seasons, landscapes, sea, cities and paintings. It is pre-selected with uQ, and What's new offers it ticked on uQ systems.
+
 ## 0.1.84 — 2026-12-06
 
 - **Icon packs.** A new Icon packs category offers nine popular packs: Papirus, Breeze, Adwaita and Tela Circle from the Arch repositories, and Tango, Colloid, Qogir, WhiteSur and Kora from the AUR. Each one's description gives its licence. Tango is the only public-domain one (like CC0); the others are free licences (GPL, LGPL, CC-BY-SA), installed as their own packages. uQ Settings › Appearance › Cursor and icons installs them with one click. They are not offered in What's new.

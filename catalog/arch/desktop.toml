@@ -135,6 +135,16 @@ argv = ["sh", "-c", 'case "$(xdg-mime query default text/plain 2>/dev/null)" in 
 unless = [{ path = "~/.config/mimeapps.list", contains = "text/plain=io.github.asafelobotomy.uqword.desktop" }]
 
 [[module]]
+id = "uq-wallpapers"
+group = "uQ desktop"
+name = "uQ wallpapers"
+description = "46 wallpapers anyone may use freely (CC0): photos from Wikimedia Commons and paintings from the Cleveland Museum of Art, in collections for times of day, seasons, landscapes, sea, cities and more. By asafelobotomy."
+notes = ["Pick one, or a whole collection as a slideshow, in uQ Settings › Wallpaper › Collection. The Changes tab switches them by time of day, season, theme or battery. About 90 MB."]
+when = ["desktop"]
+requires = ["aur-helper"]
+aur = ["uq-wallpapers"]
+
+[[module]]
 id = "uqexec"
 group = "uQ desktop"
 name = "uQexec (Windows apps)"
