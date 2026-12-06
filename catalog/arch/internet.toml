@@ -264,6 +264,25 @@ aur = ["hauler-bin"]
 package_conflicts = ["hauler"]
 
 [[module]]
+id = "hauler-system"
+group = "Downloads"
+name = "Package downloads through hauler"
+description = "pacman and AUR builds download through hauler (several connections per file, resume). pacman then fetches one package at a time instead of ten at once: faster for big packages, slower for many small ones."
+requires = ["hauler"]
+# `hauler curl` takes curl's options; anything it can't do, and any time hauler can't, it runs curl.
+pacman = { XferCommand = "/usr/bin/hauler curl --hauler-from pacman -L -C - -f -o %o %u" }
+[[module.files]]
+path = "/etc/makepkg.conf.d/50-bindle-hauler.conf"
+content = '''
+# Managed by Bindle: AUR sources download through hauler (curl when hauler can't).
+DLAGENTS=("${DLAGENTS[@]/#https::\/usr\/bin\/curl /https::\/usr\/bin\/hauler curl --hauler-from makepkg }")
+DLAGENTS=("${DLAGENTS[@]/#http::\/usr\/bin\/curl /http::\/usr\/bin\/hauler curl --hauler-from makepkg }")
+'''
+# AUR builds run as you, so your hauler takes them once its hand-off for package tools is on.
+[[module.user_commands]]
+argv = ["hauler", "config", "set", "handoff_system", "headless"]
+
+[[module]]
 id = "av-morning-star"
 group = "Downloads"
 name = "AV Morning Star (video downloader)"

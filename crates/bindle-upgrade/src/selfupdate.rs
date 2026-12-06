@@ -180,7 +180,8 @@ pub fn latest_tag() -> Result<String, String> {
 }
 
 fn curl(url: &str, to: &Path) -> Result<()> {
-    let ok = Command::new("curl")
+    // Through hauler when it is there, so Bindle's own update shows in its list.
+    let ok = bindle_core::curl::command()
         // An AppImage on a slow link: generous, but not forever.
         .args(["-fsSL", "--retry", "3", "--proto", "=https", "--tlsv1.2", "--max-time", "900", "-o"])
         .arg(to)

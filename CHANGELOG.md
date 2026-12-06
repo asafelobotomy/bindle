@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.87 — 2026-12-06
+
+- **Bindle downloads through Hauler.** When Hauler is installed, Bindle's own downloads (release files, bindleUP's self-update, `bindle recover` restores) go through `hauler curl`, so they show in Hauler. Without Hauler, Bindle uses curl as before.
+- **New opt-in module "pacman and makepkg through Hauler"** (`hauler-system`, Downloads, off by default). It sets pacman's XferCommand and makepkg's DLAGENTS to `hauler curl`, and turns on Hauler's "From the system" hand-off. pacman then downloads one package at a time (its parallel downloads don't apply to XferCommand), while each package uses Hauler's segmented download. Remove the module to go back.
+
 ## 0.1.84 — 2026-12-06
 
 - **Icon packs.** A new Icon packs category offers nine popular packs: Papirus, Breeze, Adwaita and Tela Circle from the Arch repositories, and Tango, Colloid, Qogir, WhiteSur and Kora from the AUR. Each one's description gives its licence. Tango is the only public-domain one (like CC0); the others are free licences (GPL, LGPL, CC-BY-SA), installed as their own packages. uQ Settings › Appearance › Cursor and icons installs them with one click. They are not offered in What's new.

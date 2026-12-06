@@ -59,7 +59,8 @@ fn download(rehearsal: bool) -> Result<(PathBuf, PathBuf)> {
     println!("Downloading the Arch Linux installer (about 1.4 GB)…");
     for (url, dest, progress) in [(format!("{mirror}/{ISO}.sig"), &sig, false), (format!("{mirror}/{ISO}"), &iso, true)]
     {
-        let mut cmd = Command::new("curl");
+        // Through hauler when it is there: 1.4 GB is what it is for.
+        let mut cmd = bindle_core::curl::command();
         cmd.args(["-fL", "--retry", "3"]);
         if mirror == MIRROR {
             cmd.args(["--proto", "=https", "--tlsv1.2"]);
