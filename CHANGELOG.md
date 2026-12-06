@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.83 — 2026-12-06
+
+- **uQexec, uQ's Windows app support.** The new `uqexec` module (uqexec-bin from the AUR) is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. Open a Windows `.exe` or `.msi` and uQexec installs it in a Wine folder and sandbox of its own, with its programs and their icons in the app menu. Apps run on Wine, or Proton for games, and see only Documents, Downloads, Pictures, Music and Videos unless you allow more. It brings Wine (about 1 GB with Mono and Gecko).
+
 ## 0.1.82 — 2026-12-06
 
 - **USB drive formats installs ntfsprogs.** Arch moved the programs that format, rename and repair NTFS drives (mkfs.ntfs, ntfsfix, ntfslabel) out of `ntfs-3g` into `ntfsprogs`, so the module stopped giving them. It now installs `ntfsprogs` with `exfatprogs` and `dosfstools`, and What's new offers it ticked on systems that have `ntfs-3g`. `ntfs-3g` itself is no longer needed: the kernel opens NTFS drives (uQ prefers its newer driver, which keeps a hibernated Windows drive read-only). An installed copy stays.
