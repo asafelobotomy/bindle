@@ -283,6 +283,20 @@ DLAGENTS=("${DLAGENTS[@]/#http::\/usr\/bin\/curl /http::\/usr\/bin\/hauler curl 
 argv = ["hauler", "config", "set", "handoff_system", "headless"]
 
 [[module]]
+id = "hauler-browser"
+group = "Downloads"
+name = "Browser downloads through hauler"
+description = "Puts hauler's extension into Chromium, Chrome, Brave, Vivaldi and Edge, from this computer with no web store. Downloads then go to hauler as its \"From the browser\" setting says (in the background, with its window, ask, or off). Private windows keep their downloads."
+requires = ["hauler"]
+notes = ["Browsers add the extension the next time they start. To take it out again: run0 hauler browser remove"]
+# Signs the extension with this computer's own key and sets each installed browser's policy to it.
+[[module.root_commands]]
+argv = ["hauler", "browser", "install"]
+# Brave, Vivaldi and Edge look for the native helper in your own folders only.
+[[module.user_commands]]
+argv = ["hauler", "browser", "connect"]
+
+[[module]]
 id = "av-morning-star"
 group = "Downloads"
 name = "AV Morning Star (video downloader)"

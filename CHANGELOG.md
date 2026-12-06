@@ -4,6 +4,7 @@
 
 - **Bindle downloads through Hauler.** When Hauler is installed, Bindle's own downloads (release files, bindleUP's self-update, `bindle recover` restores) go through `hauler curl`, so they show in Hauler. Without Hauler, Bindle uses curl as before.
 - **New opt-in module "pacman and makepkg through Hauler"** (`hauler-system`, Downloads, off by default). It sets pacman's XferCommand and makepkg's DLAGENTS to `hauler curl`, and turns on Hauler's "From the system" hand-off. pacman then downloads one package at a time (its parallel downloads don't apply to XferCommand), while each package uses Hauler's segmented download. Remove the module to go back.
+- **New module "Browser downloads through hauler"** (`hauler-browser`, Downloads, opt-in, needs Hauler 0.3.1). It installs Hauler's extension into Chromium, Chrome, Brave, Vivaldi and Edge from this computer (`hauler browser install`, signed with the computer's own key, no web store) and lets your browsers reach Hauler (`hauler browser connect`). Browser downloads then follow Hauler's "From the browser" setting.
 
 ## 0.1.84 — 2026-12-06
 
