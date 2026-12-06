@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.85 — 2026-12-06
+## 0.1.86 — 2026-12-06
 
 - **uQ wallpapers.** A new `uq-wallpapers` module in uQ desktop installs uQ's own wallpaper collection from the AUR: 46 pictures anyone may use freely (CC0), photos from Wikimedia Commons and paintings from the Cleveland Museum of Art, in collections for times of day, seasons, landscapes, sea, cities and paintings. It is pre-selected with uQ, and What's new offers it ticked on uQ systems.
 

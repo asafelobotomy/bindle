@@ -167,7 +167,7 @@ why = "New in Bindle 0.1.83: uQexec, uQ's Windows app support. Open a .exe or .m
 ticked_with = "uq"
 
 [[added]]
-version = "0.1.85"
+version = "0.1.86"
 modules = ["uq-wallpapers"]
-why = "New in Bindle 0.1.85: uQ's own wallpapers, 46 pictures anyone may use freely (CC0), in collections for morning, day, evening and night, the seasons, landscapes, sea, cities and paintings. Pick them in uQ Settings › Wallpaper, where slideshows can now change with the time of day, the season or the theme. About 90 MB."
+why = "New in Bindle 0.1.86: uQ's own wallpapers, 46 pictures anyone may use freely (CC0), in collections for morning, day, evening and night, the seasons, landscapes, sea, cities and paintings. Pick them in uQ Settings › Wallpaper, where slideshows can now change with the time of day, the season or the theme. About 90 MB."
 ticked_with = "uq"
