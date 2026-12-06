@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.83 — 2026-12-06
+
+- **uQexec, uQ's Windows app support.** The new `uqexec` module (uqexec-bin from the AUR) is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. Open a Windows `.exe` or `.msi` and uQexec installs it in a Wine folder and sandbox of its own, with its programs and their icons in the app menu. Apps run on Wine, or Proton for games, and see only Documents, Downloads, Pictures, Music and Videos unless you allow more. It brings Wine (about 1 GB with Mono and Gecko).
+
 ## 0.1.81 — 2026-12-05
 
 - **One broken prebuilt package no longer holds up the rest of bindleUP.** When a prebuilt package's download failed its checksum check (kyko-bin 1.4.3 on the AUR had a wrong one, since fixed), bindleUP stopped the AUR stage there: the other prebuilt packages went in, but none of the waiting AUR updates did. Now the AUR helper's updates go ahead, and the app whose prebuilt failed is updated from source as before. The stage still shows the failure.

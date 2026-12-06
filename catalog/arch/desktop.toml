@@ -135,6 +135,18 @@ argv = ["sh", "-c", 'case "$(xdg-mime query default text/plain 2>/dev/null)" in 
 unless = [{ path = "~/.config/mimeapps.list", contains = "text/plain=io.github.asafelobotomy.uqword.desktop" }]
 
 [[module]]
+id = "uqexec"
+group = "uQ desktop"
+name = "uQexec (Windows apps)"
+description = "Open a Windows .exe or .msi and it installs in a sandbox of its own, with its programs in your app menu. Runs on Wine, or Proton for games, and sees only the folders you allow. By asafelobotomy."
+notes = ["Brings Wine (about 1 GB with Mono and Gecko). Proton needs umu-launcher too (multilib): install it from Gaming or with pacman."]
+when = ["desktop"]
+requires = ["aur-helper"]
+# -bin: the release's own build, so nothing compiles; it takes the source package's place.
+aur = ["uqexec-bin"]
+package_conflicts = ["uqexec"]
+
+[[module]]
 id = "uqtasks"
 group = "uQ desktop"
 name = "uQ Tasks (task manager)"
@@ -178,7 +190,7 @@ packages = ["github-cli", "jq", "lua", "shellcheck", "qt6-base", "qt6-declarativ
 argv = ["sh", "-ec", """
 mkdir -p "$HOME/Projects"
 failed=""
-for r in uq bindle bindaru noti-fi scdr crumbs appofholding scale_tail romforge hauler emobie oysterAV XZram reelo uqview uqtasks uqword uqbit uqportal kyko AV-Morning-Star; do
+for r in uq bindle bindaru noti-fi scdr crumbs appofholding scale_tail romforge hauler emobie oysterAV XZram reelo uqview uqtasks uqword uqexec uqbit uqportal kyko AV-Morning-Star; do
   [ -d "$HOME/Projects/$r/.git" ] && continue
   git clone -q "https://github.com/asafelobotomy/$r.git" "$HOME/Projects/$r" || failed="$failed $r"
 done
@@ -193,6 +205,7 @@ unless = [
   { path = "~/Projects/oysterAV/.git/HEAD" }, { path = "~/Projects/XZram/.git/HEAD" },
   { path = "~/Projects/reelo/.git/HEAD" }, { path = "~/Projects/uqview/.git/HEAD" },
   { path = "~/Projects/uqtasks/.git/HEAD" }, { path = "~/Projects/uqword/.git/HEAD" },
+  { path = "~/Projects/uqexec/.git/HEAD" },
   { path = "~/Projects/uqbit/.git/HEAD" }, { path = "~/Projects/uqportal/.git/HEAD" },
   { path = "~/Projects/kyko/.git/HEAD" }, { path = "~/Projects/AV-Morning-Star/.git/HEAD" },
 ]

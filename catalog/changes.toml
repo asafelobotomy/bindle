@@ -153,3 +153,9 @@ version = "0.1.69"
 modules = ["uqtasks"]
 why = "New in Bindle 0.1.69: uQ Tasks, uQ's task manager. It shows what is running grouped by app with CPU, memory and graphics use, ends what hangs, graphs every device, and shows and sets scdr's priorities."
 ticked_with = "uq"
+
+[[added]]
+version = "0.1.83"
+modules = ["uqexec"]
+why = "New in Bindle 0.1.83: uQexec, uQ's Windows app support. Open a .exe or .msi and it installs in a sandbox of its own, with its programs and their icons in your app menu. Apps run on Wine, or Proton for games, and see only Documents, Downloads, Pictures, Music and Videos unless you allow more. It brings Wine (about 1 GB)."
+ticked_with = "uq"
