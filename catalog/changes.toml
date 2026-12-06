@@ -155,6 +155,12 @@ why = "New in Bindle 0.1.69: uQ Tasks, uQ's task manager. It shows what is runni
 ticked_with = "uq"
 
 [[added]]
+version = "0.1.82"
+modules = ["disk-formats"]
+why = "Changed in Bindle 0.1.82: USB drive formats now installs ntfsprogs. Arch moved the tools that format and repair NTFS drives out of ntfs-3g, so the module no longer gave them. The kernel opens NTFS drives by itself; ntfs-3g isn't needed for that."
+ticked_with = "ntfs-3g"
+
+[[added]]
 version = "0.1.83"
 modules = ["uqexec"]
 why = "New in Bindle 0.1.83: uQexec, uQ's Windows app support. Open a .exe or .msi and it installs in a sandbox of its own, with its programs and their icons in your app menu. Apps run on Wine, or Proton for games, and see only Documents, Downloads, Pictures, Music and Videos unless you allow more. It brings Wine (about 1 GB)."
