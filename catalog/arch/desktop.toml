@@ -305,9 +305,9 @@ builtin = "spellcheck"
 id = "disk-formats"
 group = "Desktop basics"
 name = "USB drive formats"
-description = "Format and repair exFAT, FAT and NTFS drives: what USB sticks, SD cards and Windows disks use."
+description = "Format, rename and repair exFAT, FAT and NTFS drives: what USB sticks, SD cards and Windows disks use."
 profiles = ["desktop", "gaming", "developer"]
-packages = ["exfatprogs", "dosfstools", "ntfs-3g"]
+packages = ["exfatprogs", "dosfstools", "ntfsprogs"]
 
 [[module]]
 id = "appimage"
