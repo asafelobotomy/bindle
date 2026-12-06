@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.84 — 2026-12-06
+
+- **Icon packs.** A new Icon packs category offers nine popular packs: Papirus, Breeze, Adwaita and Tela Circle from the Arch repositories, and Tango, Colloid, Qogir, WhiteSur and Kora from the AUR. Each one's description gives its licence. Tango is the only public-domain one (like CC0); the others are free licences (GPL, LGPL, CC-BY-SA), installed as their own packages. uQ Settings › Appearance › Cursor and icons installs them with one click. They are not offered in What's new.
+- **`bindle apply --only --with <module>`** applies exactly those modules (and what they need), without a profile or the default modules, and adds them to your saved selection instead of replacing it.
+
 ## 0.1.83 — 2026-12-06
 
 - **uQexec, uQ's Windows app support.** The new `uqexec` module (uqexec-bin from the AUR) is one of uQ's apps, pre-selected on first login, and What's new offers it to existing uQ setups. Open a Windows `.exe` or `.msi` and uQexec installs it in a Wine folder and sandbox of its own, with its programs and their icons in the app menu. Apps run on Wine, or Proton for games, and see only Documents, Downloads, Pictures, Music and Videos unless you allow more. It brings Wine (about 1 GB with Mono and Gecko).

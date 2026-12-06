@@ -245,8 +245,7 @@ pub fn apply_selection(catalog: &Catalog, facts: &Facts, sel: &Selection, opts: 
         && opts.sandbox.is_none()
         && let Some(path) = selection::default_path()
     {
-        selection::save(sel, &path)?;
-        println!("Selection saved to {} (replay with `bindle apply --from`).", path.display());
+        save_after(sel, &path)?;
     }
     if let Some(names) = without {
         bail!("the setup is done except for {names}: run Bindle again to retry");
@@ -255,6 +254,32 @@ pub fn apply_selection(catalog: &Catalog, facts: &Facts, sel: &Selection, opts: 
         bail!("apply failed");
     }
     Ok(outcome != Outcome::Cancelled)
+}
+
+/// Remember what was applied. An exact (`--only`) run adds its modules to the saved selection
+/// rather than replacing it, and saves nothing where no selection was saved yet.
+fn save_after(sel: &Selection, path: &Path) -> Result<()> {
+    let keep = if sel.exact {
+        let Ok(saved) = selection::load(path) else { return Ok(()) };
+        only_into(saved, sel)
+    } else {
+        sel.clone()
+    };
+    selection::save(&keep, path)?;
+    println!("Selection saved to {} (replay with `bindle apply --from`).", path.display());
+    Ok(())
+}
+
+/// `saved` with the exact run's modules added (once) and no longer excluded.
+fn only_into(saved: Selection, exact: &Selection) -> Selection {
+    let mut s = saved;
+    s.exclude.retain(|m| !exact.include.contains(m));
+    for m in &exact.include {
+        if !s.include.contains(m) {
+            s.include.push(m.clone());
+        }
+    }
+    s
 }
 
 /// Part of the AUR step failed: apply the rest of the selection without the modules
@@ -298,5 +323,26 @@ pub fn wizard(catalog: &Catalog, facts: &Facts, sandbox: Option<PathBuf>) -> Res
     match tui::run(catalog, facts, seed)? {
         Some(sel) => apply_selection(catalog, facts, &sel, Options { yes: false, sandbox, ..Default::default() }),
         None => Ok(false),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_only_run_adds_to_the_saved_selection() {
+        let saved = Selection {
+            profile: Some("desktop".into()),
+            include: vec!["uq".into()],
+            exclude: vec!["icons-tango".into(), "gimp".into()],
+            ..Default::default()
+        };
+        let only = Selection { include: vec!["icons-tango".into(), "uq".into()], exact: true, ..Default::default() };
+        let s = only_into(saved, &only);
+        assert_eq!(s.profile.as_deref(), Some("desktop"));
+        assert_eq!(s.include, ["uq", "icons-tango"]);
+        assert_eq!(s.exclude, ["gimp"]);
+        assert!(!s.exact);
     }
 }
