@@ -4,6 +4,11 @@
 
 - **uQ wallpapers.** A new `uq-wallpapers` module in uQ desktop installs uQ's own wallpaper collection from the AUR: 46 pictures anyone may use freely (CC0), photos from Wikimedia Commons and paintings from the Cleveland Museum of Art, in collections for times of day, seasons, landscapes, sea, cities and paintings. It is pre-selected with uQ, and What's new offers it ticked on uQ systems.
 
+## 0.1.85 — 2026-12-06
+
+- **Event sounds for every app on uQ.** uQ's essentials now include libcanberra, so GTK and other apps that play event sounds use the sound pack chosen in uQ Settings › Sound › Sounds (uQ 0.3.81's six sound packs).
+- **Update notifications have a sound:** Bindle's reminders ask for the sound theme's update sound (`software-update-available`), which uQ's packs have.
+
 ## 0.1.84 — 2026-12-06
 
 - **Icon packs.** A new Icon packs category offers nine popular packs: Papirus, Breeze, Adwaita and Tela Circle from the Arch repositories, and Tango, Colloid, Qogir, WhiteSur and Kora from the AUR. Each one's description gives its licence. Tango is the only public-domain one (like CC0); the others are free licences (GPL, LGPL, CC-BY-SA), installed as their own packages. uQ Settings › Appearance › Cursor and icons installs them with one click. They are not offered in What's new.
