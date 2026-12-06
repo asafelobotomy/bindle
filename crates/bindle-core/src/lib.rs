@@ -3,6 +3,7 @@
 
 pub mod builtins;
 pub mod catalog;
+pub mod curl;
 pub mod desktops;
 pub mod detect;
 pub mod fstab;

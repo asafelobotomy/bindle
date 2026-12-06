@@ -44,8 +44,9 @@ fn fetch(a: &ReleaseAsset, dir: &Path) -> Result<PathBuf> {
     }
     let part = dir.join(format!(".{}.part", a.asset));
     let _ = fs::remove_file(&part);
-    let argv = ["curl", "-fL", "--retry", "3", "--proto", "=https", "--tlsv1.2", "-o"];
-    let mut argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+    // Through hauler when it is there (bindle_core::curl), so the download shows in its list.
+    let mut argv = bindle_core::curl::argv();
+    argv.extend(["-fL", "--retry", "3", "--proto", "=https", "--tlsv1.2", "-o"].map(String::from));
     argv.extend([part.to_string_lossy().into_owned(), a.url()]);
     run(&argv, false, &mut |_| {}).with_context(|| format!("download {}", a.url()))?;
     let got = file_sha256(&part)?;
