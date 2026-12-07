@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.1.89 — 2026-12-06
+## 0.1.89 — 2026-12-07
 
 - **uQ's own icon packs.** Three new modules in Icon packs, `icons-uq-ring`, `icons-uq-island` and `icons-uq-line`, install uQ's own icons from the AUR (`uq-icons`, CC0): Ring (uQ's default), Island and Line, each drawn in every uQ theme's colours and changing with the theme. uQ Settings' icon pack gallery installs them by these ids. Papirus's description no longer calls it uQ's default.
+- Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- uQ's shared kits are current: uq-theme 1.2.0 and uq-consts 1.2.0 (inside a Flatpak, uQ's theme and folders are found on the host, where uQ writes them), and the Settings page is checked against uQ 0.3.85.
 
 ## 0.1.88 — 2026-12-06
 
