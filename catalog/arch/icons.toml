@@ -6,13 +6,39 @@ order = 41
 
 # uQ Settings' icon pack gallery installs these one at a time (`bindle apply --with icons-<id> --yes`)
 # and keeps its own copy of each pack's folder name and licence (uq: apps/uq-settings/src/icon_packs.rs).
-# Only Tango is public domain (CC0-like); the rest are free licences, installed as their own packages.
+# Only Tango (and uQ's own packs) are public domain (CC0-like); the rest are free licences, installed as their own packages.
+
+# uQ's own packs: one AUR package (uq-icons, also a dependency of uq) holds all three, drawn in
+# every uQ theme's colours. Three modules so the gallery can install by the pack it shows.
+[[module]]
+id = "icons-uq-ring"
+group = "Icon packs"
+name = "uQ Ring"
+description = "uQ's own icons: glyphs on a ring in your theme's accent colour, changing with the theme; uQ's default. Licence: CC0 1.0."
+requires = ["aur-helper"]
+aur = ["uq-icons"]
+
+[[module]]
+id = "icons-uq-island"
+group = "Icon packs"
+name = "uQ Island"
+description = "uQ's own icons: glyphs on rounded tiles like uQ's bar islands, in your theme's colours. Licence: CC0 1.0."
+requires = ["aur-helper"]
+aur = ["uq-icons"]
+
+[[module]]
+id = "icons-uq-line"
+group = "Icon packs"
+name = "uQ Line"
+description = "uQ's own icons: thin line glyphs with no background, in your theme's colours. Licence: CC0 1.0."
+requires = ["aur-helper"]
+aur = ["uq-icons"]
 
 [[module]]
 id = "icons-papirus"
 group = "Icon packs"
 name = "Papirus"
-description = "Flat, colourful icons with thousands of app icons; uQ's default. Licence: GPL-3.0."
+description = "Flat, colourful icons with thousands of app icons; uQ's own packs fill their gaps from it. Licence: GPL-3.0."
 packages = ["papirus-icon-theme"]
 
 [[module]]
