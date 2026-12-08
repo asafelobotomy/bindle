@@ -38,6 +38,14 @@ mod tests {
 
     const CHILD: &str = "BINDLE_TEST_OWN_EXE_CHILD";
 
+    /// Copies a binary that is exec'd next. `cp` writes it, not this process:
+    /// another test's fork could inherit our write handle and make the exec
+    /// fail with ETXTBSY ("Text file busy").
+    fn copy_to_run(from: &Path, to: &Path) {
+        let status = Command::new("cp").arg("--").arg(from).arg(to).status().unwrap();
+        assert!(status.success(), "cp {} {}", from.display(), to.display());
+    }
+
     #[test]
     fn deleted_mark_is_dropped_only_when_a_file_replaced_it() {
         let dir = crate::sys::test_dir("own-exe-mark");
@@ -57,7 +65,7 @@ mod tests {
         if let Some(expected) = std::env::var_os(CHILD) {
             let me = std::env::current_exe().unwrap();
             let fresh = me.with_extension("new");
-            fs::copy(&me, &fresh).unwrap();
+            copy_to_run(&me, &fresh);
             fs::rename(&fresh, &me).unwrap();
             assert!(std::env::current_exe().unwrap().to_string_lossy().ends_with(DELETED), "kernel marks the old file");
             assert_eq!(own_exe().unwrap(), PathBuf::from(expected));
@@ -68,7 +76,7 @@ mod tests {
         }
         let dir = crate::sys::test_dir("own-exe-replace");
         let copy = dir.join("bindle-gui");
-        fs::copy(std::env::current_exe().unwrap(), &copy).unwrap();
+        copy_to_run(&std::env::current_exe().unwrap(), &copy);
         let status = Command::new(&copy)
             .args(["--exact", "own_exe::tests::finds_itself_after_its_file_is_replaced", "--nocapture"])
             .env(CHILD, &copy)
