@@ -1,12 +1,22 @@
 # Changelog
 
-## 0.1.92 — 2026-12-09
+## 0.1.94 — 2026-12-09
 
 - **Start an earlier snapshot from the boot menu.** When an update leaves the system unable to start, the boot menu now lists the newest snapper snapshots: a "Start an earlier snapshot (Bindle)" submenu in GRUB, "Snapshot …" entries in systemd-boot, with UKIs or a plain kernel and initramfs. The one you pick starts as it was, and whatever changes while it runs stays in memory, so trying one costs nothing. To keep it, run `bindle rollback` there or press "Keep this system" in the Recovery window; a plain restart goes back to the normal system. New module `snapshot-boot` (Snapshots), on by default with snapper and ticked in What's new where snapper is installed.
 - **The kernel from before each kernel update is kept** on the boot partition (`bindle/recovery/`, one per kernel package, only when there's room), so a snapshot from before the update starts with the kernel it was taken with. A snapshot with no kernel of its own left borrows today's kernel and its modules.
 - While a snapshot started from the boot menu runs, pacman and bindleUP refuse to change it: nothing would last, and an update would change the real system's kernels.
 - `bindle rollback` works from such a snapshot, defaulting to it, and `bindle recovery --status` says `snapshotStart` and `bootMenu`.
 - grub-btrfs is retired in favour of `snapshot-boot` (it couldn't start a snapshot writable, or with its own kernel when /boot is a separate partition).
+## 0.1.93 — 2026-12-09
+
+- **A Privacy add-on.** The wizard's add-ons now offer Privacy next to Gaming and Developer, built from what Tails, Whonix, Kicksecure and secureblue do by default and kept to what an everyday desktop lives with. It ticks Proton's apps (VPN, Mail, Pass, Authenticator and the Drive command line), Tor Browser, Mullvad Browser, Signal, KeePassXC, Metadata Cleaner, Firefox without telemetry, and these settings:
+  - **Tell networks less about you** (`network-privacy`): your computer's name stays out of DHCP, IPv6 uses temporary addresses, and each wired network sees its own stable random address (Wi-Fi already did, with `wifi-mac-privacy`).
+  - **Private DNS** (`private-dns`): systemd-resolved takes over lookups and oysterAV sets Quad9 over DNS-over-TLS with LLMNR off; change or undo it in oysterAV › Security › Firewall.
+  - **WebRTC** (`webrtc-privacy`): oysterAV's browser policy keeps your local and real address out of video calls.
+  - **Authenticated time** (`nts-time`): chrony sets the clock from NTS servers (Cloudflare, Netnod, PTB), two of which must agree; systemd-timesyncd is turned off.
+  - **No crash memory dumps** (`no-coredumps`): a crashed app's memory, which can hold passwords and messages, isn't kept on disk.
+- **A Privacy category** with the rest, one tick away: LibreWolf, Tor for other apps (tor, torsocks, nyx), OnionShare, SimpleX Chat, Session, BleachBit, Cryptomator, VeraCrypt, Mullvad VPN, and no NetworkManager connectivity checks. What's new offers them all to existing systems, unticked.
+- **Fix: a module that needs an AUR module waits for it.** Its root commands and services ran before the AUR packages were built, so on a fresh setup "Browser downloads through hauler" ran `hauler browser install` before hauler was there. They now run after the AUR step, as the AUR module's own do.
 
 ## 0.1.91 — 2026-12-09
 

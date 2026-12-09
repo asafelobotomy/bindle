@@ -172,7 +172,7 @@ enum Cmd {
         /// Pre-select a desktop (bindle id, e.g. plasma, gnome, hyprland).
         #[arg(long)]
         desktop: Option<String>,
-        /// Bindle profile for first login: desktop, gaming, developer, minimal.
+        /// Bindle profile for first login: desktop, gaming, developer, privacy, minimal.
         #[arg(long, short)]
         profile: Option<String>,
         /// Skip the pre-install screen (needs --profile).

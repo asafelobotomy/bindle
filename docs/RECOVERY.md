@@ -100,7 +100,7 @@ systemd-boot entries) after every pacman transaction and, through
 clear` removes the entries and kept kernels. Pure parts:
 `crates/bindle-core/src/recover/bootmenu.rs`; the root side:
 `crates/bindle-cli/src/recover_cmd/bootmenu.rs`. It replaces grub-btrfs
-(retired in 0.1.92), which couldn't start a snapshot writable or with its own
+(retired in 0.1.94), which couldn't start a snapshot writable or with its own
 kernel on a separate /boot, and had no systemd-boot or UKI support.
 
 **Testing.** A QEMU/OVMF rig (Arch from pacstrap, GPT image assembled with

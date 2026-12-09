@@ -27,7 +27,7 @@ On an existing install, Bindle comes from the AUR (`bindle`).
 
 ## Status
 
-**Status:** 0.1.91, hardening (Phase 1.5). The live-ISO installer, detection,
+**Status:** 0.1.93, hardening (Phase 1.5). The live-ISO installer, detection,
 planning, apply (with snapshots and undo), first-login autostart, the desktop
 window, bindo, bindleup and What's new work. Installs and applies are
 verified in VMs for every archinstall desktop through `bindle iso`
@@ -51,7 +51,7 @@ run0 ./target/debug/bindle first-login install         # open on each user's fir
 make gui                                               # bindle-gui, the desktop window (needs Qt 6 and Kirigami)
 ```
 
-Profiles: `minimal`, `desktop`, and the add-ons `gaming` and `developer`.
+Profiles: `minimal`, `desktop`, and the add-ons `gaming`, `developer` and `privacy`.
 Categories: System · Hardware · Performance · Desktop & apps · Internet ·
 Creative · Development · AI tools · Gaming · Security
 (every module: [docs/CATALOG.md](docs/CATALOG.md#arch-modules)).

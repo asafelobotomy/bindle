@@ -9,7 +9,7 @@ use clap::Args;
 
 #[derive(Args)]
 pub struct SelArgs {
-    /// Start from a profile: minimal, desktop, gaming, developer.
+    /// Start from a profile: minimal, desktop, gaming, developer, privacy.
     #[arg(long, short)]
     profile: Option<String>,
     /// Add a module (repeatable).

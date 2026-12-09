@@ -51,7 +51,7 @@ pub(super) fn collect(
     let mut p = Parts::default();
     for id in ordered {
         let m = catalog.module(id).expect("validated");
-        let late = m.installs_late();
+        let late = m.waits_for_aur(catalog);
         if selection.replace_conflicts {
             let installed: Vec<String> =
                 m.package_conflicts.iter().filter(|p| facts.installed.contains(*p)).cloned().collect();

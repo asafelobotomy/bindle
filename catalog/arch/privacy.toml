@@ -1,0 +1,212 @@
+[category]
+id = "privacy"
+name = "Privacy"
+description = "Private browsing, messaging and DNS, metadata clean-up, and a computer that tells networks less about you."
+order = 65
+
+# The Privacy add-on picks the apps and settings that privacy-first systems
+# (Tails, Whonix, Kicksecure, secureblue) ship by default and that still
+# suit an everyday desktop. What would break one (USBGuard, no IPv6, Tor for
+# everything) is left for the person to choose.
+
+[[module]]
+id = "tor-browser"
+group = "Private browsing"
+name = "Tor Browser"
+description = "Browse through the Tor network, so sites can't see who or where you are. torbrowser-launcher downloads Tor Browser and checks its signature."
+profiles = ["privacy"]
+packages = ["torbrowser-launcher"]
+notes = ["The first start downloads Tor Browser from the Tor Project and checks its signature; later starts keep it up to date."]
+
+[[module]]
+id = "mullvad-browser"
+group = "Private browsing"
+name = "Mullvad Browser"
+description = "Tor Browser's protection against fingerprinting and tracking, without the Tor network: for everyday browsing, best with a VPN."
+profiles = ["privacy"]
+requires = ["aur-helper"]
+aur = ["mullvad-browser-bin"]
+
+[[module]]
+id = "librewolf"
+group = "Private browsing"
+name = "LibreWolf"
+description = "Firefox without telemetry, with uBlock Origin and stricter privacy settings out of the box."
+packages = ["librewolf"]
+
+[[module]]
+id = "tor-service"
+group = "Private browsing"
+name = "Tor for other apps"
+description = "Tor running in the background, so any app can go through it: torsocks <app>. Nyx shows what Tor is doing."
+risk = "moderate"
+packages = ["tor", "torsocks", "nyx"]
+enable = ["tor.service"]
+notes = ["Only apps you start with torsocks (or point at the SOCKS proxy 127.0.0.1:9050) use Tor; everything else connects as before."]
+
+[[module]]
+id = "onionshare"
+group = "Private browsing"
+name = "OnionShare"
+description = "Share files, host a site or chat over Tor, with nobody in between and no account."
+packages = ["onionshare"]
+
+[[module]]
+id = "simplex-chat"
+group = "Private messaging"
+name = "SimpleX Chat"
+description = "Messenger with no user IDs at all, not even a phone number: contacts connect by a one-time link."
+requires = ["aur-helper"]
+aur = ["simplex-desktop-bin"]
+
+[[module]]
+id = "session"
+group = "Private messaging"
+name = "Session"
+description = "End-to-end encrypted messenger without a phone number, routed through an onion network."
+requires = ["aur-helper"]
+aur = ["session-desktop-bin"]
+
+[[module]]
+id = "metadata-cleaner"
+group = "Files and metadata"
+name = "Metadata Cleaner"
+description = "Removes hidden details (location, camera, author, edit history) from photos, PDFs and documents before you share them. mat2 does the same in a terminal."
+profiles = ["privacy"]
+packages = ["metadata-cleaner"]
+
+[[module]]
+id = "bleachbit"
+group = "Files and metadata"
+name = "BleachBit"
+description = "Clears caches, browser history, cookies and other traces apps leave behind."
+packages = ["bleachbit"]
+
+[[module]]
+id = "cryptomator"
+group = "Files and metadata"
+name = "Cryptomator"
+description = "Encrypts files before they reach your cloud storage (Proton Drive, Nextcloud, Dropbox…), file by file."
+requires = ["aur-helper"]
+aur = ["cryptomator-bin"]
+
+[[module]]
+id = "veracrypt"
+group = "Files and metadata"
+name = "VeraCrypt"
+description = "Encrypted containers and drives that open on Linux, Windows and macOS."
+packages = ["veracrypt"]
+
+[[module]]
+id = "mullvad-vpn"
+group = "VPN"
+name = "Mullvad VPN"
+description = "VPN you can pay for without an email address, with a kill switch and DNS that doesn't leak."
+requires = ["aur-helper"]
+aur = ["mullvad-vpn-bin", "mullvad-vpn-daemon-bin"]
+enable = ["mullvad-daemon.service"]
+
+[[module]]
+id = "network-privacy"
+group = "Network privacy"
+name = "Tell networks less about you"
+description = "Your computer's name stays off the networks you join, IPv6 uses short-lived addresses, and each wired network sees its own address for this computer."
+when = ["nm"]
+profiles = ["privacy"]
+risk = "moderate"
+files = [{ path = "/etc/NetworkManager/conf.d/50-bindle-privacy.conf", content = """
+# Managed by Bindle
+[connection]
+ipv4.dhcp-send-hostname=false
+ipv6.dhcp-send-hostname=false
+ipv6.ip6-privacy=2
+ethernet.cloned-mac-address=stable
+""" }]
+notes = ["Routers that know this computer by name or by its wired address (reservations, parental controls) will see a new one."]
+
+[[module]]
+id = "private-dns"
+group = "Network privacy"
+name = "Private DNS"
+description = "Looks up names through Quad9, encrypted, instead of the network's DNS, so Wi-Fi and internet providers can't see which sites you visit. Change the provider in oysterAV."
+when = ["nm"]
+profiles = ["privacy"]
+risk = "moderate"
+requires = ["oysterav"]
+enable = ["systemd-resolved.service"]
+# NetworkManager hands its DNS to systemd-resolved once /etc/resolv.conf
+# points at resolved's stub. A tmpfiles line sets that at every boot, which
+# also works when setting up from the live ISO, where the chroot's
+# resolv.conf is bind-mounted and can't be replaced.
+files = [{ path = "/etc/tmpfiles.d/50-bindle-resolv.conf", content = "# Managed by Bindle: use systemd-resolved\nL+ /etc/resolv.conf - - - - ../run/systemd/resolve/stub-resolv.conf\n" }]
+root_commands = [
+  { argv = ["sh", "-ec", "systemd-detect-virt -q --chroot || systemd-tmpfiles --create /etc/tmpfiles.d/50-bindle-resolv.conf"], unless = [{ path = "/etc/resolv.conf", contains = "nameserver 127.0.0.53" }] },
+  # oysterAV owns the provider setting (Security › Firewall › Private DNS): it
+  # writes the drop-in, and switches or removes it later.
+  { argv = ["/usr/lib/oysterav/oyst-helper", "net-fix", "dns-quad9"], unless = [{ path = "/etc/systemd/resolved.conf.d/90-oysterav-dns.conf" }] },
+]
+notes = ["Hotel and café Wi-Fi sign-in pages can't load while encrypted DNS is on: switch to \"Use the network's DNS\" in oysterAV › Security › Firewall, sign in, then switch back."]
+
+[[module]]
+id = "webrtc-privacy"
+group = "Network privacy"
+name = "Keep your address out of WebRTC"
+description = "Video calls in Firefox and Chromium browsers stop revealing your local and real IP address, even behind a VPN."
+profiles = ["privacy"]
+requires = ["oysterav"]
+# After firefox-privacy's policies.json: oysterAV adds its two prefs to it.
+root_commands = [
+  { argv = ["/usr/lib/oysterav/oyst-helper", "net-fix", "webrtc-on"], unless = [{ path = "/etc/firefox/policies/policies.json", contains = "media.peerconnection.ice.no_host" }] },
+]
+notes = ["Undo in oysterAV › Security › Firewall, or with `oyst-cli hardening set webrtc-off`."]
+
+[[module]]
+id = "no-connectivity-ping"
+group = "Network privacy"
+name = "No connectivity checks"
+description = "NetworkManager stops contacting archlinux.org every few minutes to see whether you're online."
+when = ["nm"]
+risk = "moderate"
+files = [{ path = "/etc/NetworkManager/conf.d/50-bindle-no-ping.conf", content = "# Managed by Bindle\n[connectivity]\nenabled=false\n" }]
+notes = ["Without the check, hotel and café Wi-Fi no longer prompts you to sign in: open any http:// page to reach the sign-in page."]
+
+[[module]]
+id = "nts-time"
+group = "Network privacy"
+name = "Authenticated time (NTS)"
+description = "The clock is set from time servers over an encrypted, signed connection (chrony with NTS), so nobody on the network can see or fake it."
+profiles = ["privacy"]
+risk = "moderate"
+packages = ["chrony"]
+enable = ["chronyd.service"]
+# chrony reads one file (no drop-in folder). NTS servers from three operators:
+# at least two must agree before the clock moves; nocerttimecheck lets the
+# first sync work when the clock is too far off to check certificates.
+files = [{ path = "/etc/chrony.conf", content = """
+# Managed by Bindle: time from NTS servers only (chrony.conf(5)).
+server time.cloudflare.com iburst nts
+server nts.netnod.se iburst nts
+server ptbtime1.ptb.de iburst nts
+server ptbtime2.ptb.de iburst nts
+minsources 2
+authselectmode require
+nocerttimecheck 1
+driftfile /var/lib/chrony/drift
+ntsdumpdir /var/lib/chrony
+leapseclist /usr/share/zoneinfo/leap-seconds.list
+makestep 1.0 3
+rtcsync
+""" }]
+root_commands = [
+  # chronyd and timesyncd would both set the clock: turn timesyncd off once.
+  { argv = ["sh", "-ec", "[ ! -e /etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service ] || systemctl disable --now systemd-timesyncd.service"] },
+]
+notes = ["NTS uses TCP port 4460: networks that block it leave the clock as it is until you're on another network."]
+
+[[module]]
+id = "no-coredumps"
+group = "Network privacy"
+name = "No crash memory dumps"
+description = "When an app crashes, its memory (which can hold passwords and messages) isn't saved to disk. The crash is still logged."
+profiles = ["privacy"]
+files = [{ path = "/etc/systemd/coredump.conf.d/60-bindle-privacy.conf", content = "# Managed by Bindle\n[Coredump]\nStorage=none\nProcessSizeMax=0\n" }]

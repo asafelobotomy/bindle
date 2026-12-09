@@ -235,6 +235,8 @@ mod emit;
 mod gather;
 mod mounts;
 #[cfg(test)]
+mod privacy_tests;
+#[cfg(test)]
 mod release_tests;
 pub mod retire;
 #[cfg(test)]
