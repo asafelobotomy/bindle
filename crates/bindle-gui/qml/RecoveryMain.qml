@@ -16,6 +16,10 @@ ThemedWindow {
     property int chosen: -1
     property string confirming: ""
     readonly property var status: JSON.parse(backend.statusJson || "{}")
+    // Started as an earlier snapshot from the boot menu: its number, else -1.
+    property int shotStart: -1
+    readonly property int started: shotStart >= 0 ? shotStart
+        : (typeof status.snapshotStart === "number" ? status.snapshotStart : -1)
     readonly property var snaps: JSON.parse(backend.snapshotsJson || '{"state": "none"}')
     readonly property var run: JSON.parse(backend.runJson || '{"state": "idle"}')
     readonly property bool running: run.state === "running"
@@ -88,6 +92,23 @@ ThemedWindow {
                     font.pointSize: Theme.headingSize
                     font.weight: Font.DemiBold
                     color: Theme.text
+                }
+                Notice {
+                    Layout.fillWidth: true
+                    visible: root.started >= 0
+                    tone: "warning"
+                    icon: "edit-undo"
+                    text: "This is snapshot " + root.started + ", started from the boot menu. What changes here stays in memory and is gone at the next start. Keep it to make it the system."
+                    ActionButton {
+                        text: "Keep this system"
+                        enabled: !root.running
+                        onClicked: {
+                            root.chosen = root.started;
+                            root.page = 1;
+                            if (root.snaps.state === "none")
+                                backend.loadSnapshots();
+                        }
+                    }
                 }
                 Repeater {
                     model: root.tools
@@ -335,7 +356,8 @@ ThemedWindow {
     ShotDriver {
         appBackend: backend
         plan: [
-            { name: "r1-recovery", page: 0 },
+            { name: "r0-snapshot-start", page: 0, start: 12 },
+            { name: "r1-recovery", page: 0, start: -1 },
             { name: "r2-rollback", page: 1, list: true },
             { name: "r3-rebase", page: 2 },
             { name: "r4-restore", page: 3 },
@@ -346,6 +368,8 @@ ThemedWindow {
                 backend.loadSnapshots();
                 root.chosen = 41;
             }
+            if (s.start !== undefined)
+                root.shotStart = s.start;
             if (s.page !== undefined)
                 root.page = s.page;
             if (s.page === 3)

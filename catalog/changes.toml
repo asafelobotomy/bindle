@@ -176,3 +176,14 @@ ticked_with = "uq"
 version = "0.1.93"
 modules = ["tor-browser", "mullvad-browser", "metadata-cleaner", "network-privacy", "private-dns", "webrtc-privacy", "nts-time", "no-coredumps", "librewolf", "tor-service", "onionshare", "simplex-chat", "session", "bleachbit", "cryptomator", "veracrypt", "mullvad-vpn", "no-connectivity-ping"]
 why = "New in Bindle 0.1.93: a Privacy add-on and category, from what Tails, Whonix, Kicksecure and secureblue do by default. Tor Browser and Mullvad Browser, SimpleX and Session, Metadata Cleaner, Cryptomator and VeraCrypt, Mullvad VPN; and settings that keep your computer's name and real addresses off the networks you join, look names up through encrypted private DNS, set the clock over authenticated NTS, and don't save crashed apps' memory to disk."
+[[retired]]
+id = "grub-btrfs"
+version = "0.1.94"
+replaced_by = "snapshot-boot"
+why = "Bindle now lists snapshots in the boot menu itself, for GRUB and systemd-boot, with unified kernel images too. A snapshot started from there keeps its changes in memory instead of failing on a read-only disk, and starts with the kernel it was taken with, which grub-btrfs couldn't do with the kernels on a separate boot partition."
+
+[[added]]
+version = "0.1.94"
+modules = ["snapshot-boot"]
+why = "New in Bindle 0.1.94: when an update leaves the system unable to start, pick one of the latest snapshots in the boot menu. It starts as it was, with the kernel it had, and whatever changes while it runs stays in memory. `bindle rollback` or the Recovery window keeps it for good; a restart goes back. Bindle keeps the kernel from before each kernel update on the boot partition for this."
+ticked_with = "snapper"

@@ -42,8 +42,15 @@ pub enum RecoverCmd {
         #[command(subcommand)]
         cmd: snapshot::SnapshotCmd,
     },
+    /// The boot menu's snapshot entries (root; the module's hooks run it).
+    #[command(hide = true)]
+    BootMenu {
+        #[command(subcommand)]
+        cmd: bootmenu::BootMenuCmd,
+    },
 }
 
+mod bootmenu;
 mod offline;
 mod rebase;
 mod restore;
@@ -84,6 +91,7 @@ pub fn main(cmd: RecoverCmd) -> Result<()> {
         RecoverCmd::Rebase(a) => rebase::main(a),
         RecoverCmd::Restore(a) => restore::main(a),
         RecoverCmd::Snapshot { cmd } => snapshot::main(cmd),
+        RecoverCmd::BootMenu { cmd } => bootmenu::main(cmd),
     }
 }
 
@@ -107,7 +115,11 @@ fn rollback(a: RollbackArgs) -> Result<()> {
         if a.list {
             return Ok(());
         }
-        let number = match a.number {
+        let started = started_snapshot();
+        if let Some(n) = started {
+            println!("This is snapshot {n}, started from the boot menu: rolling back to it keeps it as the system.");
+        }
+        let number = match a.number.or(started) {
             Some(n) => n,
             None if snaps.is_empty() => bail!("there's no snapshot to roll back to"),
             None => pick(&snaps)?,
@@ -136,12 +148,35 @@ fn rollback(a: RollbackArgs) -> Result<()> {
     result
 }
 
+/// The snapshot this system was started as from the boot menu, if it was.
+pub fn started_snapshot() -> Option<u32> {
+    let marker = std::fs::read_to_string(bindle_core::recover::bootmenu::MARKER).ok()?;
+    marker.lines().find_map(|l| l.strip_prefix("number=")?.trim().parse().ok())
+}
+
+/// Updates change the real system's kernels on /boot, and nothing else they
+/// do would last: refused on a snapshot started from the boot menu.
+pub fn refuse_in_snapshot(what: &str) -> Result<()> {
+    match started_snapshot() {
+        Some(n) => bail!(
+            "this is snapshot {n}, started from the boot menu: {what} would change nothing that lasts. \
+             Keep this system first (bindle rollback {n}), or restart into the normal one"
+        ),
+        None => Ok(()),
+    }
+}
+
 /// snapper's snapshots, through the root helper (/.snapshots is root's).
 fn list(session: &mut Session) -> Result<Vec<Snapshot>> {
     let mut json = String::new();
+    // Lines before the JSON are the session's own (asking for the password).
     session.root(&Request::Snapshots, &mut |l| {
-        json.push_str(l);
-        json.push('\n');
+        if !json.is_empty() || l.trim_start().starts_with('{') {
+            json.push_str(l);
+            json.push('\n');
+        } else {
+            println!("{l}");
+        }
     })?;
     if session.rehearsal() {
         return Ok(vec![]);

@@ -43,6 +43,72 @@ the layout from the system's fstab (`layout_from_fstab`) and the snapshots
 from snapper's `info.xml` files, then runs the same script (the ESP mounted
 from fstab's UUID).
 
+## Start an earlier snapshot (from the boot menu)
+
+The `snapshot-boot` module (Snapshots, on by default with snapper, ticked in
+What's new where snapper is installed) is for when the system won't start.
+GRUB gets a submenu "Start an earlier snapshot (Bindle)", systemd-boot gets
+"Snapshot …" entries: the newest snapper snapshots (10 in GRUB, 5 in
+systemd-boot), each "N  date  description".
+
+**Starting one.** The entry starts the kernel with
+`rootflags=subvol=/<snapshots>/N/snapshot ro bindle.snapshot=N` (the rest of the
+command line is the image's own: a UKI's `.cmdline`, or the running one). The
+initramfs hook `bindle-snapshot` (`/etc/initcpio/install/bindle-snapshot`, added
+to every image by `/etc/mkinitcpio.conf.d/50-bindle-snapshot.conf`; a late hook
+with busybox, `bindle-snapshot-root.service` with systemd's) runs
+`catalog/files/bindle-snapshot-root.sh`:
+
+1. A bind of the read-only snapshot at `/run/bindle/snapshot/lower` (private,
+   so the overlay doesn't show there too) and an overlay on the root with a
+   tmpfs upper: what changes stays in memory, gone at the next start.
+2. When the snapshot has no modules for the running kernel, the system's own
+   root (named by the snapshot's fstab) lends them (a bind mount), and its
+   Bindle goes first on PATH (`/usr/local/bin/bindle`), so a snapshot taken with
+   an older Bindle can still be kept.
+3. A pacman hook in the overlay refuses every transaction (an update would
+   change the real system's kernels on /boot); bindleUP refuses too.
+4. `/run/bindle/snapshot-boot` (`number=`, `kernel=`, `modules=own|lent|none`).
+
+`systemd.mask=systemd-remount-fs.service` is on the entry's command line: the
+snapshot's fstab names `/` with the subvolume it was taken from.
+
+**Keeping it.** `bindle rollback` there defaults to the snapshot started
+(the Recovery window shows "Keep this system"); the layout comes from
+`rollback::snapshot_start` (the lower mount and the snapshot's fstab), the
+list from snapper's `info.xml` files (snapper itself refuses an overlay root),
+and the record is written straight into the new root. The restart that
+follows is the boot menu's default entry, the rolled-back system: nothing is
+left selected (the trap CachyOS users hit with Limine).
+
+**Kernels.** A snapshot starts with an image whose kernel it has modules for:
+the boot partition's own (UKIs in `EFI/Linux`, or `vmlinuz-<pkgbase>` +
+`initramfs-<pkgbase>.img`), else a kept copy, else today's kernel with its
+modules lent (the title says "(today's kernel)"). Copies are kept on the ESP
+in `bindle/recovery/<version>/` with `kept.conf`: `bindle boot-menu keep` (pacman
+hook before a kernel changes) copies each installed kernel's image when there
+is room (size + 32 MiB); `bindle boot-menu prune` (after every transaction)
+deletes copies of kernels still installed (pacman owns their vmlinuz) and all
+but the newest per kernel package, then updates the menu. With /boot inside
+the Btrfs root, GRUB starts each snapshot's own kernel from the snapshot.
+
+**Keeping the menu current.** GRUB's `/etc/grub.d/41_bindle_snapshots` only
+sources `/boot/grub/bindle-snapshots.cfg` at each start, so a new snapshot
+needs no grub-mkconfig: `bindle boot-menu update` rewrites that file (and the
+systemd-boot entries) after every pacman transaction and, through
+`bindle-boot-menu.path`, whenever `/.snapshots` changes. `bindle boot-menu
+clear` removes the entries and kept kernels. Pure parts:
+`crates/bindle-core/src/recover/bootmenu.rs`; the root side:
+`crates/bindle-cli/src/recover_cmd/bootmenu.rs`. It replaces grub-btrfs
+(retired in 0.1.94), which couldn't start a snapshot writable or with its own
+kernel on a separate /boot, and had no systemd-boot or UKI support.
+
+**Testing.** A QEMU/OVMF rig (Arch from pacstrap, GPT image assembled with
+sgdisk and dd, serial console autologin, `grub-editenv set next_entry=
+"bindle-snapshots>bindle-snapshot-N"` or `bootctl set-oneshot` to pick the
+entry): GRUB + UKI with the systemd initramfs, the busybox initramfs, and
+systemd-boot.
+
 ## Rebase
 
 `bindle rebase [--undo-config ID]`:
@@ -119,7 +185,8 @@ runs these):
 
 `bindle recovery --status` prints what this computer allows as JSON
 (`recover::status`): `rollback` and `restore` are null or why not,
-`imageKept` and `snapper` are true or false. The Recovery window reads the same.
+`imageKept`, `snapper` and `bootMenu` are true or false, `snapshotStart` the
+snapshot started from the boot menu (else null). The Recovery window reads the same.
 
 ## Testing
 

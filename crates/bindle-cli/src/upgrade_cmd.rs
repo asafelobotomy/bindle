@@ -91,7 +91,7 @@ fn validate(a: &UpgradeArgs) -> Result<()> {
 }
 
 pub fn main(mut a: UpgradeArgs) -> Result<()> {
-    validate(&a)?;
+    validate(&a).and_then(|()| crate::recover_cmd::refuse_in_snapshot("bindleUP"))?;
     // Nobody is there to answer: take the default answers, as --yes does.
     a.yes |= a.ndjson;
     let prefs = prefs::load(&mut |w| {
