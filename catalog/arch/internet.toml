@@ -94,6 +94,7 @@ id = "proton-mail"
 group = "Proton"
 name = "Proton Mail"
 description = "Proton Mail and Calendar desktop app."
+profiles = ["privacy"]
 requires = ["aur-helper"]
 aur = ["proton-mail-bin"]
 
@@ -109,6 +110,7 @@ id = "proton-pass"
 group = "Proton"
 name = "Proton Pass"
 description = "Proton's password manager."
+profiles = ["privacy"]
 requires = ["aur-helper"]
 aur = ["proton-pass-bin"]
 
@@ -127,6 +129,7 @@ id = "proton-vpn"
 group = "Proton"
 name = "Proton VPN"
 description = "Proton VPN app."
+profiles = ["privacy"]
 packages = ["proton-vpn-gtk-app"]
 
 [[module]]
@@ -134,6 +137,7 @@ id = "proton-authenticator"
 group = "Proton"
 name = "Proton Authenticator"
 description = "Proton's 2FA code app, with encrypted sync."
+profiles = ["privacy"]
 requires = ["aur-helper"]
 aur = ["proton-authenticator-bin"]
 
@@ -142,6 +146,7 @@ id = "proton-drive-cli"
 group = "Proton"
 name = "Proton Drive (CLI)"
 description = "Proton Drive command-line client; there is no Proton Drive desktop app for Linux yet."
+profiles = ["privacy"]
 requires = ["aur-helper"]
 aur = ["proton-drive-cli-bin"]
 

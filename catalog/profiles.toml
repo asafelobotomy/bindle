@@ -28,4 +28,4 @@ description = "Desktop plus languages, Docker, Neovim, Git and modern CLI tools.
 id = "privacy"
 addon = true
 name = "Privacy"
-description = "Desktop plus Tor Browser, Mullvad Browser, Signal, private DNS, metadata cleaning and a computer that tells networks less about you."
+description = "Desktop plus Proton (VPN, Mail, Pass, Authenticator, Drive), Tor Browser, Mullvad Browser, Signal, private DNS, metadata cleaning and a computer that tells networks less about you."

@@ -2,7 +2,7 @@
 
 ## 0.1.93 — 2026-12-09
 
-- **A Privacy add-on.** The wizard's add-ons now offer Privacy next to Gaming and Developer, built from what Tails, Whonix, Kicksecure and secureblue do by default and kept to what an everyday desktop lives with. It ticks Tor Browser, Mullvad Browser, Signal, KeePassXC, Metadata Cleaner, Firefox without telemetry, and these settings:
+- **A Privacy add-on.** The wizard's add-ons now offer Privacy next to Gaming and Developer, built from what Tails, Whonix, Kicksecure and secureblue do by default and kept to what an everyday desktop lives with. It ticks Proton's apps (VPN, Mail, Pass, Authenticator and the Drive command line), Tor Browser, Mullvad Browser, Signal, KeePassXC, Metadata Cleaner, Firefox without telemetry, and these settings:
   - **Tell networks less about you** (`network-privacy`): your computer's name stays out of DHCP, IPv6 uses temporary addresses, and each wired network sees its own stable random address (Wi-Fi already did, with `wifi-mac-privacy`).
   - **Private DNS** (`private-dns`): systemd-resolved takes over lookups and oysterAV sets Quad9 over DNS-over-TLS with LLMNR off; change or undo it in oysterAV › Security › Firewall.
   - **WebRTC** (`webrtc-privacy`): oysterAV's browser policy keeps your local and real address out of video calls.

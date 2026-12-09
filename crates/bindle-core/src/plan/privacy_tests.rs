@@ -35,6 +35,11 @@ fn privacy_addon_picks_its_apps_and_settings() {
         "tor-browser",
         "mullvad-browser",
         "signal",
+        "proton-vpn",
+        "proton-mail",
+        "proton-pass",
+        "proton-authenticator",
+        "proton-drive-cli",
         "keepassxc",
         "metadata-cleaner",
         "network-privacy",
@@ -48,7 +53,7 @@ fn privacy_addon_picks_its_apps_and_settings() {
         assert!(p.modules.contains(&id.to_string()), "{id}: {:?} skipped {:?}", p.modules, p.skipped);
     }
     // Left for the person to choose: they change how the computer behaves.
-    for id in ["tor-service", "no-connectivity-ping", "mullvad-vpn", "opensnitch"] {
+    for id in ["tor-service", "no-connectivity-ping", "mullvad-vpn", "opensnitch", "proton-mail-bridge"] {
         assert!(!p.modules.contains(&id.to_string()), "{id}");
     }
 }
