@@ -3,6 +3,7 @@
 ## 0.1.90 — 2026-12-09
 
 - **The update window no longer freezes while the AUR builds.** A package whose build prints thousands of lines a second (grub copying its source tree, for one) made bindleUP's window "Not Responding": every line sent the whole 400-line log to the window, which couldn't keep up. Output now reaches the window at most about seven times a second, so it stays responsive and ends on the newest line; the full log is still saved to `~/.cache/bindle/upgrade-<time>.log`. The build itself no longer waits on the window either.
+- serde 1.0.230 (1.0.229 was yanked).
 
 ## 0.1.89 — 2026-12-07
 
