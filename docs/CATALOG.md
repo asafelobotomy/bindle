@@ -271,4 +271,4 @@ their own, recommended or not.
 | Development | rustup, python, nodejs, js-runtimes, go, c-cpp, java, dotnet, zig, mise, git-tools, jujutsu, cli-tools, neovim, helix, code-oss, vscodium, vscode, zed, ghostty, kitty, alacritty, fish, zsh, docker, podman, distrobox, virt-manager |
 | AI tools | claude-code, codex, gemini-cli, grok-build, copilot-cli, opencode, claude-desktop, cursor, ollama, ollama-cuda, ollama-rocm, lmstudio |
 | Gaming | steam, gamemode, mangohud, goverlay, gamescope, wine, protontricks, protonup-qt, lutris, heroic, bottles, discord, vesktop, lact, emulators, pcsx2, azahar, moonlight, prismlauncher, romforge, reshadelinux, ntsync, shader-cache |
-| Security | ufw, firewalld, opensnitch, snapper, grub-btrfs, timeshift, btrfs-maintenance, secure-boot-tools, oysterav, keepassxc, bitwarden, backup-gtk, backup-deja-dup, kernel-hardening, gentle-lockout, wifi-mac-privacy, firejail, auditd |
+| Security | ufw, firewalld, opensnitch, snapper, snapshot-boot, timeshift, btrfs-maintenance, secure-boot-tools, oysterav, keepassxc, bitwarden, backup-gtk, backup-deja-dup, kernel-hardening, gentle-lockout, wifi-mac-privacy, firejail, auditd |

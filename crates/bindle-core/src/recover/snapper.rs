@@ -73,6 +73,19 @@ pub fn from_info(xml: &str) -> Option<Snapshot> {
     })
 }
 
+/// Every snapshot under snapper's directory (`<N>/info.xml`), as the JSON
+/// [`parse`] reads; None when there is none to read.
+pub fn listing_from_dir(dir: &std::path::Path) -> Option<String> {
+    let mut snaps: Vec<Snapshot> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| std::fs::read_to_string(e.path().join("info.xml")).ok())
+        .filter_map(|x| from_info(&x))
+        .collect();
+    snaps.sort_by_key(|s| s.number);
+    (!snaps.is_empty()).then(|| serde_json::json!({ "root": snaps }).to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

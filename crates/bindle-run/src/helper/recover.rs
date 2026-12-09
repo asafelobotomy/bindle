@@ -3,9 +3,10 @@
 //! table): the client names only a snapshot number.
 
 use std::fs;
+use std::path::Path;
 
 use anyhow::{Context, Result, anyhow};
-use bindle_core::recover::{rebase, rollback};
+use bindle_core::recover::{rebase, rollback, snapper};
 use serde::{Deserialize, Serialize};
 
 use super::Helper;
@@ -65,6 +66,12 @@ impl Helper {
             .output()
             .context("start snapper")?;
         if !out.status.success() {
+            // snapper won't work on a snapshot started from the boot menu
+            // (/ is an overlay): its own records still list them.
+            if let Some(json) = snapper::listing_from_dir(Path::new("/.snapshots")) {
+                self.output(&json);
+                return Ok(());
+            }
             return Err(anyhow!("snapper: {}", String::from_utf8_lossy(&out.stderr).trim()));
         }
         for line in String::from_utf8_lossy(&out.stdout).lines() {
@@ -79,11 +86,25 @@ impl Helper {
             return Err(anyhow!("snapshot 0 is the running system"));
         }
         let info = fs::read_to_string("/proc/self/mountinfo").context("read the mount table")?;
-        let layout = rollback::layout(&info).map_err(|e| anyhow!(e))?;
+        let fstab = fs::read_to_string("/etc/fstab").unwrap_or_default();
+        // Started from the boot menu's snapshot entry, / is an overlay.
+        let started = rollback::snapshot_start(&info, &fstab);
+        let in_memory = started.is_some();
+        let layout = match started {
+            Some(found) => found.map(|(l, _)| l),
+            None => rollback::layout(&info),
+        }
+        .map_err(|e| anyhow!(e))?;
         let stamp = now_id();
-        let script = rollback::script(&layout, number, &stamp);
-        self.cmd_owned(&["sh".into(), "-ec".into(), script])?;
         let record = RollbackRecord { number, when: stamp.clone(), kept_as: rollback::aside(&layout, &stamp) };
+        let mut script = rollback::script(&layout, number, &stamp);
+        if in_memory {
+            script.push_str(&rollback::record_into_new_root(&serde_json::to_string_pretty(&record)?));
+        }
+        self.cmd_owned(&["sh".into(), "-ec".into(), script])?;
+        if in_memory {
+            return Ok(());
+        }
         let path = host(self.root(), ROLLBACK_RECORD);
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;

@@ -1,0 +1,148 @@
+# More of the Security category: starting an earlier snapshot from the boot menu.
+extends = "security"
+
+# When an update leaves the system unable to start, the boot menu offers the
+# newest snapper snapshots ("Start an earlier snapshot"). The one picked
+# starts with its changes kept in memory (an overlay the initramfs puts over
+# the read-only snapshot), so nothing is lost by trying one; `bindle rollback`
+# from there makes it the system for good, and a plain restart goes back.
+# Each snapshot starts with a kernel it has modules for: the boot partition's,
+# or the copy kept from before the last kernel update (one per kernel package,
+# on the ESP under bindle/recovery). Works with GRUB and systemd-boot, UKIs or
+# a kernel and initramfs. docs/RECOVERY.md "Start an earlier snapshot".
+[[module]]
+id = "snapshot-boot"
+group = "Snapshots"
+name = "Start an earlier snapshot from the boot menu"
+description = "When the system won't start, pick one of the latest snapshots in the boot menu: it starts as it was, with what changes kept in memory, and `bindle rollback` keeps it. The kernel from before the last kernel update is kept for it."
+risk = "moderate"
+when = ["fs:btrfs"]
+profiles = ["desktop", "gaming", "developer"]
+requires = ["snapper"]
+package_conflicts = ["grub-btrfs"]
+files = [
+  { path = "/usr/local/lib/bindle/snapshot-root", source = "bindle-snapshot-root.sh", mode = 0o755 },
+  { path = "/etc/mkinitcpio.conf.d/50-bindle-snapshot.conf", content = '''
+# Managed by Bindle: lets the boot menu's snapshot entries start a snapshot
+# with its changes kept in memory. Does nothing on a normal start.
+HOOKS+=(bindle-snapshot)
+''' },
+  { path = "/etc/initcpio/install/bindle-snapshot", content = '''
+#!/bin/bash
+# Managed by Bindle
+
+build() {
+    add_module overlay
+    map add_binary mount umount mkdir findmnt
+    add_file /usr/local/lib/bindle/snapshot-root /usr/lib/bindle/snapshot-root 755
+    if [[ " ${HOOKS[*]} " == *" systemd "* ]]; then
+        add_binary bash
+        add_file /usr/local/lib/bindle/bindle-snapshot-root.service /usr/lib/systemd/system/bindle-snapshot-root.service 644
+        add_symlink /usr/lib/systemd/system/initrd-root-fs.target.wants/bindle-snapshot-root.service ../bindle-snapshot-root.service
+    else
+        add_runscript
+    fi
+}
+
+help() {
+    cat <<HELPEOF
+Starts the Btrfs snapshot named by bindle.snapshot=N (Bindle's boot menu
+entries) with an overlay in memory over it, lending it this kernel's modules
+when it has none. Nothing happens without bindle.snapshot= on the command line.
+HELPEOF
+}
+''' },
+  { path = "/etc/initcpio/hooks/bindle-snapshot", content = '''
+#!/usr/bin/ash
+# Managed by Bindle
+
+run_latehook() {
+    sh /usr/lib/bindle/snapshot-root /sysroot
+}
+''' },
+  { path = "/usr/local/lib/bindle/bindle-snapshot-root.service", content = '''
+# Managed by Bindle: copied into the initramfs (systemd's) by the bindle-snapshot hook.
+[Unit]
+Description=Start an earlier snapshot with its changes in memory
+DefaultDependencies=no
+ConditionKernelCommandLine=bindle.snapshot
+Requires=sysroot.mount
+After=sysroot.mount
+Before=initrd-root-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/bash /usr/lib/bindle/snapshot-root /sysroot
+''' },
+  { path = "/etc/grub.d/41_bindle_snapshots", mode = 0o755, content = '''
+#!/bin/sh
+# Managed by Bindle
+exec tail -n +4 "$0"
+if [ -f "${config_directory}/bindle-snapshots.cfg" ]; then
+    source "${config_directory}/bindle-snapshots.cfg"
+fi
+''' },
+  { path = "/etc/pacman.d/hooks/00-bindle-keep-kernel.hook", content = '''
+# Managed by Bindle: before a kernel changes, keep a copy of its boot image
+# for the boot menu's older snapshots (one per kernel package).
+[Trigger]
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Keeping the current kernel for the boot menu's snapshots...
+When = PreTransaction
+Exec = /usr/bin/bindle boot-menu keep
+''' },
+  { path = "/etc/pacman.d/hooks/zzz-bindle-boot-menu.hook", content = '''
+# Managed by Bindle: after snap-pac's snapshot, list it in the boot menu.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Updating the boot menu's snapshots...
+When = PostTransaction
+Exec = /usr/bin/bindle boot-menu prune
+''' },
+  { path = "/etc/systemd/system/bindle-boot-menu.path", content = '''
+# Managed by Bindle: snapshots taken or deleted outside pacman (the timeline,
+# cleanup, by hand) update the boot menu too.
+[Unit]
+Description=Watch snapper's snapshots for the boot menu
+
+[Path]
+PathChanged=/.snapshots
+Unit=bindle-boot-menu.service
+
+[Install]
+WantedBy=multi-user.target
+''' },
+  { path = "/etc/systemd/system/bindle-boot-menu.service", content = '''
+# Managed by Bindle
+[Unit]
+Description=Update the boot menu's snapshots
+
+[Service]
+Type=oneshot
+# snapper writes a snapshot's info.xml just after its folder.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/bin/bindle boot-menu update
+''' },
+]
+root_commands = [
+  ["sh", "-ec", "if command -v mkinitcpio >/dev/null; then mkinitcpio -P; fi"],
+  { argv = ["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], when = ["boot:grub"] },
+  ["bindle", "boot-menu", "update"],
+]
+enable = ["bindle-boot-menu.path"]
+notes = [
+  "In the boot menu, \"Start an earlier snapshot (Bindle)\" (GRUB) or the \"Snapshot …\" entries (systemd-boot) list the newest snapshots. Nothing you change while one runs is kept; `bindle rollback` keeps it, a restart goes back.",
+  "Taken out again: `sudo bindle boot-menu clear` removes the entries and the kept kernels.",
+]

@@ -1,10 +1,18 @@
 # Changelog
 
-## 0.1.94 — 2026-12-09
+## 0.1.95 — 2026-12-09
 
 - **Your computer's name stays off networks, for everyone** (`network-quiet`, on in every profile): DHCP no longer sends the hostname and IPv6 uses temporary addresses that change. What's new sets it up on existing systems. The Privacy add-on's `network-privacy` now only adds the per-network wired address.
 - **Ask before new USB devices work** (`usbguard`, ticked by the Privacy add-on): what is plugged in when Bindle runs is allowed; anything new stays off until you allow it, and uQ asks "Allow this device?" (uQ 0.3.89+). Devices that are only a keyboard or mouse always work, so a new keyboard can't lock you out. People in `wheel` may allow devices; it starts with the next restart. The policy is never written empty.
 - **Flathub: verified apps only** (`flathub-verified`, off unless picked): Flathub's verified subset. Apps already installed from Flathub that aren't verified stop updating; the note says how to undo it.
+
+## 0.1.94 — 2026-12-09
+
+- **Start an earlier snapshot from the boot menu.** When an update leaves the system unable to start, the boot menu now lists the newest snapper snapshots: a "Start an earlier snapshot (Bindle)" submenu in GRUB, "Snapshot …" entries in systemd-boot, with UKIs or a plain kernel and initramfs. The one you pick starts as it was, and whatever changes while it runs stays in memory, so trying one costs nothing. To keep it, run `bindle rollback` there or press "Keep this system" in the Recovery window; a plain restart goes back to the normal system. New module `snapshot-boot` (Snapshots), on by default with snapper and ticked in What's new where snapper is installed.
+- **The kernel from before each kernel update is kept** on the boot partition (`bindle/recovery/`, one per kernel package, only when there's room), so a snapshot from before the update starts with the kernel it was taken with. A snapshot with no kernel of its own left borrows today's kernel and its modules.
+- While a snapshot started from the boot menu runs, pacman and bindleUP refuse to change it: nothing would last, and an update would change the real system's kernels.
+- `bindle rollback` works from such a snapshot, defaulting to it, and `bindle recovery --status` says `snapshotStart` and `bootMenu`.
+- grub-btrfs is retired in favour of `snapshot-boot` (it couldn't start a snapshot writable, or with its own kernel when /boot is a separate partition).
 
 ## 0.1.93 — 2026-12-09
 
