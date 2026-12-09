@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.93 — 2026-12-09
+
+- **A Privacy add-on.** The wizard's add-ons now offer Privacy next to Gaming and Developer, built from what Tails, Whonix, Kicksecure and secureblue do by default and kept to what an everyday desktop lives with. It ticks Proton's apps (VPN, Mail, Pass, Authenticator and the Drive command line), Tor Browser, Mullvad Browser, Signal, KeePassXC, Metadata Cleaner, Firefox without telemetry, and these settings:
+  - **Tell networks less about you** (`network-privacy`): your computer's name stays out of DHCP, IPv6 uses temporary addresses, and each wired network sees its own stable random address (Wi-Fi already did, with `wifi-mac-privacy`).
+  - **Private DNS** (`private-dns`): systemd-resolved takes over lookups and oysterAV sets Quad9 over DNS-over-TLS with LLMNR off; change or undo it in oysterAV › Security › Firewall.
+  - **WebRTC** (`webrtc-privacy`): oysterAV's browser policy keeps your local and real address out of video calls.
+  - **Authenticated time** (`nts-time`): chrony sets the clock from NTS servers (Cloudflare, Netnod, PTB), two of which must agree; systemd-timesyncd is turned off.
+  - **No crash memory dumps** (`no-coredumps`): a crashed app's memory, which can hold passwords and messages, isn't kept on disk.
+- **A Privacy category** with the rest, one tick away: LibreWolf, Tor for other apps (tor, torsocks, nyx), OnionShare, SimpleX Chat, Session, BleachBit, Cryptomator, VeraCrypt, Mullvad VPN, and no NetworkManager connectivity checks. What's new offers them all to existing systems, unticked.
+- **Fix: a module that needs an AUR module waits for it.** Its root commands and services ran before the AUR packages were built, so on a fresh setup "Browser downloads through hauler" ran `hauler browser install` before hauler was there. They now run after the AUR step, as the AUR module's own do.
+
 ## 0.1.91 — 2026-12-09
 
 - **bindleUP reviews AUR updates and holds the risky ones.** Before the AUR stage it diffs each update's recipe (PKGBUILD, install script and the rest) against the recipe of the version you have, straight from the AUR's history, and checks the lines the update adds with the same rules as bindaru's review. An update whose new lines pipe a download into a shell, call sudo, decode hidden text or write outside the package is held back and named (`held back: foo's new recipe needs a look: … see bindle review foo`); everything else updates as before. Nothing is asked and it's still one password. Softer findings (no checksum, plain HTTP, a new install script, eval) are only mentioned.

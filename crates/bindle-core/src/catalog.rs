@@ -7,6 +7,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 mod files;
+mod late;
 mod load;
 mod prebuilt;
 mod validate;
@@ -28,6 +29,7 @@ const ARCH_FILES: &[(&str, &str)] = &[
     ("development", include_str!("../../../catalog/arch/development.toml")),
     ("ai", include_str!("../../../catalog/arch/ai.toml")),
     ("gaming", include_str!("../../../catalog/arch/gaming.toml")),
+    ("privacy", include_str!("../../../catalog/arch/privacy.toml")),
     ("security", include_str!("../../../catalog/arch/security.toml")),
 ];
 const PROFILES: &str = include_str!("../../../catalog/profiles.toml");
