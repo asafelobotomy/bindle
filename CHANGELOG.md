@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.94 — 2026-12-09
+
+- **Your computer's name stays off networks, for everyone** (`network-quiet`, on in every profile): DHCP no longer sends the hostname and IPv6 uses temporary addresses that change. What's new sets it up on existing systems. The Privacy add-on's `network-privacy` now only adds the per-network wired address.
+- **Ask before new USB devices work** (`usbguard`, ticked by the Privacy add-on): what is plugged in when Bindle runs is allowed; anything new stays off until you allow it, and uQ asks "Allow this device?" (uQ 0.3.89+). Devices that are only a keyboard or mouse always work, so a new keyboard can't lock you out. People in `wheel` may allow devices; it starts with the next restart. The policy is never written empty.
+- **Flathub: verified apps only** (`flathub-verified`, off unless picked): Flathub's verified subset. Apps already installed from Flathub that aren't verified stop updating; the note says how to undo it.
+
 ## 0.1.93 — 2026-12-09
 
 - **A Privacy add-on.** The wizard's add-ons now offer Privacy next to Gaming and Developer, built from what Tails, Whonix, Kicksecure and secureblue do by default and kept to what an everyday desktop lives with. It ticks Proton's apps (VPN, Mail, Pass, Authenticator and the Drive command line), Tor Browser, Mullvad Browser, Signal, KeePassXC, Metadata Cleaner, Firefox without telemetry, and these settings:

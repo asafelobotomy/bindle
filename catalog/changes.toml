@@ -176,3 +176,8 @@ ticked_with = "uq"
 version = "0.1.93"
 modules = ["tor-browser", "mullvad-browser", "metadata-cleaner", "network-privacy", "private-dns", "webrtc-privacy", "nts-time", "no-coredumps", "librewolf", "tor-service", "onionshare", "simplex-chat", "session", "bleachbit", "cryptomator", "veracrypt", "mullvad-vpn", "no-connectivity-ping"]
 why = "New in Bindle 0.1.93: a Privacy add-on and category, from what Tails, Whonix, Kicksecure and secureblue do by default. Tor Browser and Mullvad Browser, SimpleX and Session, Metadata Cleaner, Cryptomator and VeraCrypt, Mullvad VPN; and settings that keep your computer's name and real addresses off the networks you join, look names up through encrypted private DNS, set the clock over authenticated NTS, and don't save crashed apps' memory to disk."
+
+[[added]]
+version = "0.1.94"
+modules = ["network-quiet", "usbguard", "flathub-verified"]
+why = "New in Bindle 0.1.94: networks you join no longer learn your computer's name, and IPv6 uses short-lived addresses (on for everyone). For the Privacy add-on: new USB devices stay switched off until you allow them, and uQ asks \"Allow this device?\" when one is plugged in. And an option to install only verified apps from Flathub."

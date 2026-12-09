@@ -106,23 +106,39 @@ requires = ["aur-helper"]
 aur = ["mullvad-vpn-bin", "mullvad-vpn-daemon-bin"]
 enable = ["mullvad-daemon.service"]
 
+# Every install: what Tails, Kicksecure and phones do. The hostname stays off DHCP and IPv6
+# uses short-lived addresses; neither changes how a network treats this computer.
 [[module]]
-id = "network-privacy"
+id = "network-quiet"
 group = "Network privacy"
-name = "Tell networks less about you"
-description = "Your computer's name stays off the networks you join, IPv6 uses short-lived addresses, and each wired network sees its own address for this computer."
+name = "Keep your computer's name off networks"
+description = "Networks you join don't learn your computer's name, and IPv6 uses short-lived addresses that change, so sites can't follow this computer by its address."
 when = ["nm"]
-profiles = ["privacy"]
-risk = "moderate"
-files = [{ path = "/etc/NetworkManager/conf.d/50-bindle-privacy.conf", content = """
+default = true
+files = [{ path = "/etc/NetworkManager/conf.d/40-bindle-network.conf", content = """
 # Managed by Bindle
 [connection]
 ipv4.dhcp-send-hostname=false
 ipv6.dhcp-send-hostname=false
 ipv6.ip6-privacy=2
+""" }]
+notes = ["A router that lists devices by name shows this computer by its address instead."]
+
+[[module]]
+id = "network-privacy"
+group = "Network privacy"
+name = "Hide your wired address from networks"
+description = "Each wired network sees its own address for this computer instead of the real one, as Wi-Fi does with \"Hide your Wi-Fi address\"."
+when = ["nm"]
+profiles = ["privacy"]
+risk = "moderate"
+requires = ["network-quiet"]
+files = [{ path = "/etc/NetworkManager/conf.d/50-bindle-privacy.conf", content = """
+# Managed by Bindle
+[connection]
 ethernet.cloned-mac-address=stable
 """ }]
-notes = ["Routers that know this computer by name or by its wired address (reservations, parental controls) will see a new one."]
+notes = ["Routers that know this computer by its wired address (reservations, parental controls) will see a new one."]
 
 [[module]]
 id = "private-dns"
@@ -210,3 +226,42 @@ name = "No crash memory dumps"
 description = "When an app crashes, its memory (which can hold passwords and messages) isn't saved to disk. The crash is still logged."
 profiles = ["privacy"]
 files = [{ path = "/etc/systemd/coredump.conf.d/60-bindle-privacy.conf", content = "# Managed by Bindle\n[Coredump]\nStorage=none\nProcessSizeMax=0\n" }]
+
+# USBGuard: devices plugged in later are blocked until you allow them; uQ asks "Allow this
+# device?" (uq services/UsbGuard.qml, via `usbguard watch`, so wheel gets IPC rights).
+# Plain keyboards and mice always work, so a new keyboard can never lock you out.
+[[module]]
+id = "usbguard"
+group = "Devices"
+name = "Ask before new USB devices work"
+description = "What is plugged in now keeps working. Anything new stays switched off until you allow it, so a stranger's USB stick or cable can't act as a keyboard or network card. uQ asks \"Allow this device?\" when one is plugged in. Plain keyboards and mice always work."
+profiles = ["privacy"]
+risk = "moderate"
+packages = ["usbguard"]
+files = [{ path = "/etc/usbguard/rules.d/50-bindle-input.conf", content = """
+# Managed by Bindle: devices that are only a keyboard, mouse or other input device.
+allow with-interface match-all { 03:*:* }
+""" }]
+root_commands = [
+  # generate-policy prints nothing (and still exits 0) when it can't read the devices:
+  # never write an empty policy, which would block everything but input devices.
+  { argv = ["sh", "-ec", "p=$(usbguard generate-policy); [ -n \"$p\" ]; printf '%s\\n' \"$p\" > /etc/usbguard/rules.conf"], unless = [{ path = "/etc/usbguard/rules.conf", contains = "allow id" }] },
+  { argv = ["usbguard", "add-user", "-g", "wheel", "--devices", "list,modify,listen", "--policy", "list,modify", "--exceptions", "listen"], unless = [{ path = "/etc/usbguard/IPCAccessControl.d/:wheel" }] },
+  # Not `enable` (that starts it at once, before the policy above exists): from the next start.
+  { argv = ["systemctl", "enable", "usbguard.service"], unless = [{ path = "/etc/systemd/system/basic.target.wants/usbguard.service" }] },
+]
+notes = ["Starts with the next restart.", "A new device does nothing until you allow it: a USB drive, webcam, Wi-Fi stick or phone. uQ asks when one is plugged in; elsewhere run `usbguard list-devices` and `usbguard allow-device -p ID`."]
+
+# Flathub's verified subset: only apps published by their own developers. Off by default:
+# apps already installed from Flathub that aren't verified stop getting updates.
+[[module]]
+id = "flathub-verified"
+group = "Apps"
+name = "Flathub: verified apps only"
+description = "Flathub shows and installs only apps published by their own developers, not repackaged by others."
+risk = "moderate"
+requires = ["flatpak"]
+root_commands = [
+  { argv = ["flatpak", "remote-modify", "--subset=verified", "flathub"], unless = [{ path = "/var/lib/flatpak/repo/config", contains = "xa.subset=verified" }] },
+]
+notes = ["Apps you already installed from Flathub that aren't verified stop getting updates. To undo: sudo flatpak remote-modify --subset= flathub"]

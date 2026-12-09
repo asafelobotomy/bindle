@@ -42,8 +42,10 @@ fn privacy_addon_picks_its_apps_and_settings() {
         "proton-drive-cli",
         "keepassxc",
         "metadata-cleaner",
+        "network-quiet",
         "network-privacy",
         "wifi-mac-privacy",
+        "usbguard",
         "private-dns",
         "webrtc-privacy",
         "firefox-privacy",
@@ -53,7 +55,9 @@ fn privacy_addon_picks_its_apps_and_settings() {
         assert!(p.modules.contains(&id.to_string()), "{id}: {:?} skipped {:?}", p.modules, p.skipped);
     }
     // Left for the person to choose: they change how the computer behaves.
-    for id in ["tor-service", "no-connectivity-ping", "mullvad-vpn", "opensnitch", "proton-mail-bridge"] {
+    for id in
+        ["tor-service", "no-connectivity-ping", "mullvad-vpn", "opensnitch", "proton-mail-bridge", "flathub-verified"]
+    {
         assert!(!p.modules.contains(&id.to_string()), "{id}");
     }
 }
@@ -92,7 +96,7 @@ fn without_networkmanager_the_network_settings_are_skipped() {
     let mut f = facts();
     f.networkmanager = false;
     let p = plan(&f);
-    for id in ["network-privacy", "private-dns"] {
+    for id in ["network-quiet", "network-privacy", "private-dns"] {
         assert!(p.skipped.iter().any(|(m, _)| m == id), "{id}");
     }
 }
@@ -109,4 +113,25 @@ fn commands_of_a_module_that_needs_an_aur_module_wait_for_it() {
     );
     let cmd = position(&p, |s| matches!(s, Step::RunAsRoot { module, .. } if module == "hauler-browser"));
     assert!(aur < cmd, "AUR {aur}, hauler browser install {cmd}");
+}
+
+#[test]
+fn every_profile_keeps_the_hostname_off_networks() {
+    for profile in ["minimal", "desktop"] {
+        let sel = Selection { profile: Some(profile.into()), ..Default::default() };
+        let p = resolve(&Catalog::arch().unwrap(), &facts(), &sel, &|_| None).unwrap();
+        assert!(p.modules.contains(&"network-quiet".to_string()), "{profile}: {:?}", p.modules);
+        assert!(!p.modules.contains(&"usbguard".to_string()), "{profile}");
+    }
+}
+
+#[test]
+fn usbguard_allows_what_is_plugged_in_before_it_starts() {
+    let p = plan(&facts());
+    let run = |want: &str| position(&p, |s| matches!(s, Step::RunAsRoot { argv, .. } if argv.join(" ").contains(want)));
+    // Enabled (from the next start) only once the policy holds what is plugged in now.
+    assert!(run("generate-policy") < run("systemctl enable usbguard.service"));
+    let starts_now =
+        |s: &Step| matches!(s, Step::EnableUnits { units } if units.iter().any(|u| u == "usbguard.service"));
+    assert!(!p.steps.iter().any(starts_now));
 }
