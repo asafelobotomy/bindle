@@ -25,6 +25,8 @@ jobs:
             printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
           pacman -Syu --noconfirm --needed rust rust-musl git python cargo-deny
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # uQ's kits (uq/native.toml) are exactly the pinned releases
       - run: scripts/check-uq-native.sh
       # Every source file is within 400 lines of code (uQ's uq-loc)
@@ -54,6 +56,7 @@ jobs:
       - run: pacman -Syu --noconfirm --needed rust git python hyperfine
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           path: head
           fetch-depth: 0
       - name: Build this change
@@ -91,6 +94,8 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed rust git qt6-base qt6-declarative kirigami ttf-dejavu
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: cargo clippy -p bindle-gui --all-targets --locked -- -D warnings
       - run: cargo test -p bindle-gui --locked
       - run: make gui-shots
@@ -124,6 +129,8 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed rustup git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: |
           msrv=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
           rustup toolchain install "$msrv" --profile minimal
