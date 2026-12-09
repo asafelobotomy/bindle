@@ -134,7 +134,7 @@ pub fn gather(updates: &[Update], prebuilt: &BTreeMap<String, String>) -> Facts 
     match run(&curl).and_then(|j| candidates(&j)) {
         Ok(candidates) => {
             let swaps = crate::prebuilt::find(prebuilt, &installed, &candidates);
-            Facts { installed, candidates, problem: None, swaps }
+            Facts { installed, candidates, swaps, ..Facts::default() }
         }
         Err(why) => Facts { problem: Some(why), ..Facts::default() },
     }

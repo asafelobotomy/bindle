@@ -26,6 +26,8 @@ pub mod prefs_cfg;
 pub mod preview;
 pub mod probe;
 pub mod rebuild_state;
+pub mod recipe_review;
+pub mod recipe_scan;
 pub mod releases;
 pub mod report;
 pub mod run;
@@ -38,6 +40,8 @@ pub mod vercmp;
 
 #[cfg(test)]
 mod compat_tests;
+#[cfg(test)]
+mod recipe_review_tests;
 
 pub use plan::{Action, Options, StagePlan, Todo};
 pub use stage::Stage;

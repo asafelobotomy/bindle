@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.91 — 2026-12-09
+
+- **bindleUP reviews AUR updates and holds the risky ones.** Before the AUR stage it diffs each update's recipe (PKGBUILD, install script and the rest) against the recipe of the version you have, straight from the AUR's history, and checks the lines the update adds with the same rules as bindaru's review. An update whose new lines pipe a download into a shell, call sudo, decode hidden text or write outside the package is held back and named (`held back: foo's new recipe needs a look: … see bindle review foo`); everything else updates as before. Nothing is asked and it's still one password. Softer findings (no checksum, plain HTTP, a new install script, eval) are only mentioned.
+- **`bindle review`** lists what is held; `bindle review foo` shows the findings and the diff and lets that exact recipe through on the next run (`--allow` without asking, `--json`). A later change to the recipe is reviewed again.
 ## 0.1.90 — 2026-12-09
 
 - **The update window no longer freezes while the AUR builds.** A package whose build prints thousands of lines a second (grub copying its source tree, for one) made bindleUP's window "Not Responding": every line sent the whole 400-line log to the window, which couldn't keep up. Output now reaches the window at most about seven times a second, so it stays responsive and ends on the newest line; the full log is still saved to `~/.cache/bindle/upgrade-<time>.log`. The build itself no longer waits on the window either.

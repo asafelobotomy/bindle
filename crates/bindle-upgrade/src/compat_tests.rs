@@ -14,7 +14,7 @@ fn up(name: &str, old: &str, new: &str) -> Update {
 
 fn facts(installed: &[(&str, Pkg)], candidates: &[(&str, Pkg)]) -> Facts {
     let m = |l: &[(&str, Pkg)]| l.iter().map(|(n, p)| (n.to_string(), p.clone())).collect();
-    Facts { installed: m(installed), candidates: m(candidates), problem: None, swaps: vec![] }
+    Facts { installed: m(installed), candidates: m(candidates), ..Default::default() }
 }
 
 fn held(v: &Verdict) -> Vec<&str> {

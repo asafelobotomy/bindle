@@ -103,9 +103,9 @@ fn aur_native(p: &Probe) -> StagePlan {
     let going: Vec<&Update> = list.iter().filter(|u| names.contains(&u.name)).collect();
     let mut details: Vec<String> = going.iter().map(|u| format!("{} {} → {}", u.name, u.old, u.new)).collect();
     details.extend(verdict.held.iter().map(|h| format!("held back: {}", h.reason)));
+    details.extend(p.aur_compat.review_notes.iter().cloned());
     if names.is_empty() {
-        let n = plural(held.len(), "AUR package", "AUR packages");
-        return StagePlan::new(s, Todo::Report, format!("{n} held back until a partner is ready")).details(details);
+        return StagePlan::new(s, Todo::Report, held_summary(&p.aur_compat, &held)).details(details);
     }
     let n = plural(names.len(), "AUR package", "AUR packages");
     let summary = format!("{n} to upgrade, built here with makepkg (no paru or yay installed)");
@@ -113,6 +113,20 @@ fn aur_native(p: &Probe) -> StagePlan {
     pl.packages = names;
     pl.upgrades = going.into_iter().cloned().collect();
     pl
+}
+
+/// "2 held back until a partner is ready; 1 held for a look at its recipe".
+fn held_summary(f: &crate::compat::Facts, held: &[&str]) -> String {
+    let look = held.iter().filter(|n| f.flagged.contains_key(**n)).count();
+    let wait = held.len() - look;
+    let mut parts = vec![];
+    if wait > 0 {
+        parts.push(format!("{wait} held back until a partner is ready"));
+    }
+    if look > 0 {
+        parts.push(format!("{look} held for a look at the recipe (`bindle review`)"));
+    }
+    parts.join("; ")
 }
 
 fn no_aur_helper() -> StagePlan {
@@ -139,10 +153,11 @@ pub(super) fn aur(p: &Probe, o: &Options) -> StagePlan {
     let mut details: Vec<String> = swaps.iter().map(crate::prebuilt::shown).collect();
     details.extend(going.iter().map(|u| format!("{} {} → {}", u.name, u.old, u.new)));
     details.extend(verdict.held.iter().map(|h| format!("held back: {}", h.reason)));
+    details.extend(p.aur_compat.review_notes.iter().cloned());
     if let Some(why) = &p.aur_compat.problem {
         details.push(format!("couldn't check partner versions ({why}); pacman still refuses a set that clashes"));
     }
-    let held_note = (!waiting.is_empty()).then(|| format!("{} held back until a partner is ready", waiting.len()));
+    let held_note = (!waiting.is_empty()).then(|| held_summary(&facts, &waiting));
     if going.is_empty() && swaps.is_empty() {
         let summary = held_note.unwrap_or_else(|| "up to date".into());
         return StagePlan::new(s, Todo::Report, summary).details(details);

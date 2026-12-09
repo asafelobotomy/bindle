@@ -71,3 +71,23 @@ pub fn quiet_broken_pipe() {
         default(info);
     }));
 }
+
+/// `bindle detect`: the facts, as text or JSON.
+pub fn detect_cmd(facts: &Facts, json: bool) -> anyhow::Result<()> {
+    if json {
+        println!("{}", serde_json::to_string_pretty(facts)?);
+    } else {
+        self::facts(facts);
+    }
+    Ok(())
+}
+
+/// `bindle archinstall`: what the install left, as text or JSON.
+pub fn archinstall_cmd(facts: &Facts, json: bool) -> anyhow::Result<()> {
+    if json {
+        println!("{}", serde_json::to_string_pretty(&facts.install)?);
+    } else {
+        install_lines(facts).iter().for_each(|l| println!("{l}"));
+    }
+    Ok(())
+}

@@ -23,7 +23,8 @@ none does another's. This page is the map; change it when a job moves.
   add packages to an Arch system, not an update run).
 - **bindleUP** doesn't install anything you didn't have, apart from what
   this Bindle's catalog adds to modules you already chose (What's new). It
-  asks nothing and reviews no AUR recipe: that is by choice.
+  asks nothing: an AUR update whose recipe change looks risky is held back
+  (`bindle review` shows it), the rest update without a question.
 - **bindaru** doesn't upgrade the system or update a package, and has no
   setting about updates. It has no curated sets and writes no settings for
   the apps it installs.
@@ -89,14 +90,14 @@ they do it the same way:
 | Installs | root-owned copies with `pacman -U` | root-owned copies with `pacman -U` |
 | `-debug` splits | left out | left out |
 | Cores | `-jN` unless makepkg.conf or the environment chose | the same |
-| Review | none (hands-off by choice) | always, before anything is installed |
+| Review | the update's recipe diff, same rules; a risky change is held, nothing asked (`bindle review`) | always, before anything is installed |
 | Replacing a package | builds first, removes after | not its job |
 
 ## Kept in step
 
 `scripts/check-family.sh` (the same file in both repositories, run by the
 `family` workflow on every change and weekly) compares a checkout of each:
-the uQ kit versions both vendor, the lock path, the polkit defaults
+the uQ kit versions both vendor, the lock path, the AUR review's rules, the polkit defaults
 (`auth_admin`, never `_keep`), the launcher ids each opens of the other, and
 the AUR sources.
 
