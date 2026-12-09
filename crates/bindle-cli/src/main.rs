@@ -18,6 +18,7 @@ mod print;
 mod recover_cmd;
 
 mod relnotes_cmd;
+mod review_cmd;
 mod sel_args;
 mod session;
 mod status;
@@ -138,6 +139,9 @@ enum Cmd {
     /// Flatpak, firmware, Bindle's apps, then leftovers and reboot.
     #[command(visible_alias = "bindleup")]
     Upgrade(upgrade_cmd::UpgradeArgs),
+    /// An AUR update bindleUP held for a look at its recipe: the diff, what
+    /// was found, and letting it through.
+    Review(review_cmd::ReviewArgs),
     /// What the last update check found (no network): uQ's bar icon reads it.
     Updates(updates_cmd::UpdatesArgs),
     /// bindleup's preferences and daily update check.
@@ -284,6 +288,7 @@ fn run() -> Result<()> {
         Cmd::Upgrade(args) => return upgrade_cmd::main(args),
         Cmd::Config { cmd } => return config_cmd::main(cmd),
         Cmd::Updates(a) => return updates_cmd::main(a.json),
+        Cmd::Review(a) => return review_cmd::main(a),
         Cmd::Recover(cmd) => return recover_cmd::main(cmd),
         // The plain catalog needs no detection, so it prints at once.
         Cmd::List { here: false } => {
@@ -340,22 +345,8 @@ fn run() -> Result<()> {
         Cmd::FirstLogin { action: FirstLoginCmd::Run { in_terminal, lock } } => {
             firstlogin_cmd::run(&catalog, &facts, in_terminal, lock)
         }
-        Cmd::Detect { json } => {
-            if json {
-                println!("{}", serde_json::to_string_pretty(&facts)?);
-            } else {
-                print::facts(&facts);
-            }
-            Ok(())
-        }
-        Cmd::Archinstall { json } => {
-            if json {
-                println!("{}", serde_json::to_string_pretty(&facts.install)?);
-            } else {
-                print::install_lines(&facts).iter().for_each(|l| println!("{l}"));
-            }
-            Ok(())
-        }
+        Cmd::Detect { json } => print::detect_cmd(&facts, json),
+        Cmd::Archinstall { json } => print::archinstall_cmd(&facts, json),
         Cmd::List { .. } => {
             print::list(&catalog, Some(&facts));
             Ok(())
@@ -392,6 +383,7 @@ fn run() -> Result<()> {
         | Cmd::Upgrade(_)
         | Cmd::Config { .. }
         | Cmd::Updates(_)
+        | Cmd::Review(_)
         | Cmd::Recover(_)
         | Cmd::FirstLogin { .. } => {
             unreachable!("handled above")

@@ -42,6 +42,10 @@ pub struct Facts {
     pub problem: Option<String>,
     /// Installed source builds the AUR has a prebuilt package for (`prebuilt`).
     pub swaps: Vec<crate::prebuilt::Swap>,
+    /// Updates held for a look at their recipe (`recipe_review`): name → why.
+    pub flagged: BTreeMap<String, String>,
+    /// What the recipe review noticed without holding anything.
+    pub review_notes: Vec<String>,
 }
 
 /// An update that waits, and why.
@@ -167,7 +171,11 @@ fn before(facts: &Facts, a: &str, b: &str) -> bool {
 
 /// Which updates wait, and in what runs the rest go in.
 pub fn check(facts: &Facts, updates: &[Update]) -> Verdict {
-    let mut held: Vec<Held> = vec![];
+    // A recipe that needs a look waits first; its partners follow below.
+    let mut held: Vec<Held> = updates
+        .iter()
+        .filter_map(|u| facts.flagged.get(&u.name).map(|r| Held { name: u.name.clone(), reason: r.clone() }))
+        .collect();
     // An update the AUR said nothing about can't be judged: it goes.
     let names: BTreeSet<&str> = updates.iter().map(|u| u.name.as_str()).collect();
     loop {

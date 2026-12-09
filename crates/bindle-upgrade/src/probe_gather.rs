@@ -51,7 +51,11 @@ pub fn gather(
         let prebuilt = catalog.prebuilt();
         let aur = on(s, has(Stage::Aur, aur_checked), move || {
             let list = if aur_native { crate::compat_probe::foreign_updates() } else { aur_updates(&helper) };
-            let facts = list.as_ref().map(|l| crate::compat_probe::gather(l, &prebuilt)).unwrap_or_default();
+            let mut facts = list.as_ref().map(|l| crate::compat_probe::gather(l, &prebuilt)).unwrap_or_default();
+            if let Ok(l) = &list {
+                let review = crate::recipe_review::gather(l, &facts);
+                (facts.flagged, facts.review_notes) = (review.flagged, review.notes);
+            }
             (list, facts)
         });
         let flatpak = on(s, enabled(Stage::Flatpak) && on_path("flatpak"), flatpak_updates);

@@ -27,7 +27,7 @@ On an existing install, Bindle comes from the AUR (`bindle`).
 
 ## Status
 
-**Status:** 0.1.90, hardening (Phase 1.5). The live-ISO installer, detection,
+**Status:** 0.1.91, hardening (Phase 1.5). The live-ISO installer, detection,
 planning, apply (with snapshots and undo), first-login autostart, the desktop
 window, bindo, bindleup and What's new work. Installs and applies are
 verified in VMs for every archinstall desktop through `bindle iso`

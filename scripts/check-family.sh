@@ -56,5 +56,16 @@ for repo in "$bindle/crates/bindle-run/src/user.rs" "$bindaru/crates/bindaru-cor
     grep -q 'https://github.com/archlinux/aur.git' "$repo" || fail "$repo: the AUR's GitHub copy is no longer the fallback"
 done
 
+# 6. bindleUP's AUR update review uses bindaru's risky-line rules: the same rules, in the same
+#    order (compared without whitespace, which each repository's rustfmt sets).
+rules() { sed -n '/^fn has_all/,/^];/p' "$1" | tr -d ' \n\t' | sed 's/,)/)/g; s/,}/}/g; s/,]/]/g'; }
+# A Bindle older than 0.1.91 has no review: nothing to compare.
+if [ -f "$bindle/crates/bindle-upgrade/src/recipe_scan.rs" ]; then
+    ours=$(rules "$bindle/crates/bindle-upgrade/src/recipe_scan.rs")
+    theirs=$(rules "$bindaru/crates/bindaru-core/src/review.rs")
+    [ -n "$ours" ] && [ "$ours" = "$theirs" ] ||
+        fail "the AUR review rules differ: bindle-upgrade/src/recipe_scan.rs and bindaru-core/src/review.rs must match"
+fi
+
 [ $bad -eq 0 ] && echo "check-family: Bindle and bindaru agree"
 exit $bad
