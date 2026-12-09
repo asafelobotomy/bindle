@@ -12,6 +12,8 @@ use bindle_upgrade::run::{Outcome, RunOpts, StageResult, Ui};
 use bindle_upgrade::{Stage, StagePlan, report};
 use serde::Serialize;
 
+use super::live::Live;
+
 /// Lines of command output the page keeps (the log file has them all).
 const LOG_LINES: usize = 400;
 
@@ -116,38 +118,40 @@ impl RunState {
     }
 }
 
-/// The window's side of a run: publishes a fresh state on every change.
-struct Window<F: FnMut(&RunState)> {
-    state: RunState,
+/// The window's side of a run: publishes the state as it changes
+/// (output lines at most once per [`super::live::PERIOD`]).
+struct Window<'a, F: FnMut(&RunState) + Send> {
+    live: &'a Live<F>,
     answers: BTreeMap<Stage, bool>,
     current: Option<Stage>,
     all: Vec<String>,
-    publish: F,
 }
 
-impl<F: FnMut(&RunState)> Ui for Window<F> {
+impl<F: FnMut(&RunState) + Send> Ui for Window<'_, F> {
     fn stage(&mut self, _index: usize, _total: usize, plan: &StagePlan) {
-        for row in &mut self.state.stages {
-            if row.status == "running" {
-                row.status = "ran".into();
+        self.live.change(true, |state| {
+            for row in &mut state.stages {
+                if row.status == "running" {
+                    row.status = "ran".into();
+                }
+                if row.id == plan.stage.id() {
+                    row.status = "running".into();
+                    row.summary.clone_from(&plan.summary);
+                }
             }
-            if row.id == plan.stage.id() {
-                row.status = "running".into();
-                row.summary.clone_from(&plan.summary);
-            }
-        }
+        });
         self.current = Some(plan.stage);
         self.all.push(format!("==> {}: {}", plan.stage.title(), plan.summary));
-        (self.publish)(&self.state);
     }
 
     fn line(&mut self, line: &str) {
         self.all.push(format!("    {line}"));
-        if self.state.log.len() == LOG_LINES {
-            self.state.log.remove(0);
-        }
-        self.state.log.push(line.to_string());
-        (self.publish)(&self.state);
+        self.live.change(false, |state| {
+            if state.log.len() >= LOG_LINES {
+                state.log.drain(..=state.log.len() - LOG_LINES);
+            }
+            state.log.push(line.to_string());
+        });
     }
 
     /// A stage's own question: its switch. Any other (remove unused
@@ -174,16 +178,16 @@ pub fn run(
     answers: BTreeMap<Stage, bool>,
     after: &mut bindle_upgrade::run::Closing,
     how: How,
-    publish: impl FnMut(&RunState),
+    publish: impl FnMut(&RunState) + Send,
 ) -> RunState {
     let rehearsal = how.dry_run || how.sandbox.is_some();
-    let mut w = Window { state: RunState::starting(&plans, rehearsal), answers, current: None, all: vec![], publish };
-    w.state.new_features = how.new_features;
+    let mut state = RunState::starting(&plans, rehearsal);
+    state.new_features = how.new_features;
     let exe = crate::apply::helper_exe();
     if exe.is_none() && !how.dry_run {
-        w.state.state = "error".into();
-        w.state.error = "The bindle program isn't installed next to this window, so it can't make changes.".into();
-        return w.state;
+        state.state = "error".into();
+        state.error = "The bindle program isn't installed next to this window, so it can't make changes.".into();
+        return state;
     }
     let opts = RunOpts {
         yes: false,
@@ -193,16 +197,28 @@ pub fn run(
         tty: None,
         packaged: how.packaged,
     };
-    let (results, handed) = bindle_upgrade::run::run_handing_over(plans, after, &opts, &mut w, true);
+    let live = Live::new(state, publish);
+    let mut w = Window { live: &live, answers, current: None, all: vec![] };
+    let (results, handed) = std::thread::scope(|scope| {
+        let ticker = scope.spawn(|| live.tick());
+        let out = bindle_upgrade::run::run_handing_over(plans, after, &opts, &mut w, true);
+        // The last lines of a burst, then the ticker stops.
+        live.change(true, |_| ());
+        live.stop();
+        ticker.thread().unpark();
+        out
+    });
+    let mut all = w.all;
+    let mut state = live.finish();
     if !rehearsal {
         report::log_problems(&results);
     }
-    w.state.finish(&results);
-    w.all.push(String::new());
-    w.all.extend(report::table(&results, rehearsal));
-    w.state.log_path = save_log(&w.all).unwrap_or_default();
-    w.state.handed = handed;
-    w.state
+    state.finish(&results);
+    all.push(String::new());
+    all.extend(report::table(&results, rehearsal));
+    state.log_path = save_log(&all).unwrap_or_default();
+    state.handed = handed;
+    state
 }
 
 /// Bindle was updated in this run (it replaced itself, or the AUR stage
