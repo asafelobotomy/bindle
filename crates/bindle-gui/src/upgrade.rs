@@ -5,6 +5,7 @@
 //! only turns it into what the Check page shows. `UpgradeBackend`
 //! (`upgrade_backend.rs`) is the Qt bridge over it.
 
+mod live;
 pub mod run;
 pub mod sample;
 
