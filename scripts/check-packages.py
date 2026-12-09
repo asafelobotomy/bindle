@@ -29,8 +29,10 @@ for f in (root / "arch").glob("*.toml"):
     for m in tomllib.loads(f.read_text()).get("module", []):
         names.update(m.get("packages", []))
         # Units of AUR and release modules ship with what they install, not the sync DBs.
+        # A unit the module writes itself (its `files`) needs no package.
+        own = {f["path"].rsplit("/", 1)[-1] for f in m.get("files", []) if "/systemd/" in f["path"]}
         if not (m.get("aur") or m.get("release")):
-            units.update(m.get("enable", []))
+            units.update(u for u in m.get("enable", []) if u not in own)
         aur.update(m.get("aur", []))
         module_aur[m["id"]] = set(m.get("aur", []))
         releases += m.get("release", [])
