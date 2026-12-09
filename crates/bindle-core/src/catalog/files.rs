@@ -12,6 +12,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("chromium-vaapi.sh", include_str!("../../../../catalog/files/chromium-vaapi.sh")),
     ("copyq-commands.sh", include_str!("../../../../catalog/files/copyq-commands.sh")),
     ("print-key.sh", include_str!("../../../../catalog/files/print-key.sh")),
+    ("bindle-snapshot-root.sh", include_str!("../../../../catalog/files/bindle-snapshot-root.sh")),
 ];
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]

@@ -13,16 +13,35 @@ use super::rollback;
 /// snapper's root config: there are snapshots to list, take and roll back to.
 pub const SNAPPER_CONFIG: &str = "/etc/snapper/configs/root";
 
-/// `{rollback, restore, imageKept, snapper}`: `rollback` and `restore` are
-/// null when allowed, else why not; `snapper` is whether snapshots work here.
+/// The initramfs hook the boot menu's snapshot entries need (the
+/// "Start an earlier snapshot" module installs it).
+pub const BOOT_MENU_HOOK: &str = "/etc/initcpio/install/bindle-snapshot";
+
+/// `{rollback, restore, imageKept, snapper, snapshotStart, bootMenu}`:
+/// `rollback` and `restore` are null when allowed, else why not; `snapper`
+/// is whether snapshots work here; `snapshotStart` the snapshot started from
+/// the boot menu (null on a normal start); `bootMenu` whether the boot menu
+/// offers snapshots.
 pub fn status() -> Value {
-    let info = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
-    from_parts(&info, Path::new(SNAPPER_CONFIG).exists(), Path::new(IMAGE).is_file())
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+    let mut v = from_parts(
+        &read("/proc/self/mountinfo"),
+        &read("/etc/fstab"),
+        Path::new(SNAPPER_CONFIG).exists(),
+        Path::new(IMAGE).is_file(),
+    );
+    v["bootMenu"] = Path::new(BOOT_MENU_HOOK).exists().into();
+    v
 }
 
-/// [`status`] from a mount table and what's on the disk.
-pub fn from_parts(mountinfo: &str, snapper: bool, image_kept: bool) -> Value {
-    let layout = rollback::layout(mountinfo);
+/// [`status`] from a mount table, fstab and what's on the disk.
+pub fn from_parts(mountinfo: &str, fstab: &str, snapper: bool, image_kept: bool) -> Value {
+    let started = rollback::snapshot_start(mountinfo, fstab);
+    let number = started.as_ref().and_then(|r| r.as_ref().ok()).map(|(_, n)| *n);
+    let layout = match started {
+        Some(found) => found.map(|(l, _)| l),
+        None => rollback::layout(mountinfo),
+    };
     let rollback = match &layout {
         Err(why) => Some(why.clone()),
         Ok(_) if !snapper => Some(
@@ -39,6 +58,8 @@ pub fn from_parts(mountinfo: &str, snapper: bool, image_kept: bool) -> Value {
         "restore": encrypted.then_some("this computer's disk is encrypted: start the installer from a USB stick instead (see bindle iso)"),
         "imageKept": image_kept,
         "snapper": snapper,
+        "snapshotStart": number,
+        "bootMenu": false,
     })
 }
 
@@ -51,16 +72,26 @@ mod tests {
 
     #[test]
     fn no_btrfs_no_rollback() {
-        let s = from_parts(EXT4, true, false);
+        let s = from_parts(EXT4, "", true, false);
         assert!(s["rollback"].is_string());
         assert!(s["restore"].is_null());
         assert_eq!(s["snapper"], true);
         assert_eq!(s["imageKept"], false);
+        assert!(s["snapshotStart"].is_null());
+    }
+
+    #[test]
+    fn started_from_a_snapshot() {
+        let info = "50 1 0:40 / / rw - overlay bindle-snapshot rw\n\
+                    45 30 0:30 /@.snapshots/7/snapshot /run/bindle/snapshot/lower ro - btrfs /dev/vda2 ro\n";
+        let s = from_parts(info, "UUID=r / btrfs rw,subvol=/@ 0 0\n", true, false);
+        assert_eq!(s["snapshotStart"], 7);
+        assert!(s["rollback"].is_null(), "{s}");
     }
 
     #[test]
     fn encrypted_root_refuses_restore() {
-        assert!(from_parts(LUKS, false, true)["restore"].is_string());
-        assert_eq!(from_parts(LUKS, false, true)["imageKept"], true);
+        assert!(from_parts(LUKS, "", false, true)["restore"].is_string());
+        assert_eq!(from_parts(LUKS, "", false, true)["imageKept"], true);
     }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.92 — 2026-12-09
+
+- **Start an earlier snapshot from the boot menu.** When an update leaves the system unable to start, the boot menu now lists the newest snapper snapshots: a "Start an earlier snapshot (Bindle)" submenu in GRUB, "Snapshot …" entries in systemd-boot, with UKIs or a plain kernel and initramfs. The one you pick starts as it was, and whatever changes while it runs stays in memory, so trying one costs nothing. To keep it, run `bindle rollback` there or press "Keep this system" in the Recovery window; a plain restart goes back to the normal system. New module `snapshot-boot` (Snapshots), on by default with snapper and ticked in What's new where snapper is installed.
+- **The kernel from before each kernel update is kept** on the boot partition (`bindle/recovery/`, one per kernel package, only when there's room), so a snapshot from before the update starts with the kernel it was taken with. A snapshot with no kernel of its own left borrows today's kernel and its modules.
+- While a snapshot started from the boot menu runs, pacman and bindleUP refuse to change it: nothing would last, and an update would change the real system's kernels.
+- `bindle rollback` works from such a snapshot, defaulting to it, and `bindle recovery --status` says `snapshotStart` and `bootMenu`.
+- grub-btrfs is retired in favour of `snapshot-boot` (it couldn't start a snapshot writable, or with its own kernel when /boot is a separate partition).
+
 ## 0.1.91 — 2026-12-09
 
 - **bindleUP reviews AUR updates and holds the risky ones.** Before the AUR stage it diffs each update's recipe (PKGBUILD, install script and the rest) against the recipe of the version you have, straight from the AUR's history, and checks the lines the update adds with the same rules as bindaru's review. An update whose new lines pipe a download into a shell, call sudo, decode hidden text or write outside the package is held back and named (`held back: foo's new recipe needs a look: … see bindle review foo`); everything else updates as before. Nothing is asked and it's still one password. Softer findings (no checksum, plain HTTP, a new install script, eval) are only mentioned.

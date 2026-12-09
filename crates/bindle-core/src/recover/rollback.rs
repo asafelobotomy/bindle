@@ -72,6 +72,30 @@ pub fn layout(mountinfo: &str) -> Result<Layout, String> {
     Ok(Layout { device: root.source.to_string(), root: sub.to_string(), snapshots, boot })
 }
 
+/// Started from the boot menu's snapshot entry (`bootmenu`): `/` is an
+/// overlay over the snapshot, which the initramfs left mounted at
+/// `bootmenu::LOWER`. The layout (the root's name from the snapshot's own
+/// fstab) and the snapshot's number; None when this isn't such a start.
+pub fn snapshot_start(mountinfo: &str, fstab: &str) -> Option<Result<(Layout, u32), String>> {
+    let at = |point: &str| mounts(mountinfo).filter(|m| m.point == point).last();
+    if at("/")?.fstype != "overlay" {
+        return None;
+    }
+    let lower = mounts(mountinfo).find(|m| m.point == super::bootmenu::LOWER && m.fstype == "btrfs")?;
+    Some((|| {
+        let path = lower.root.trim_matches('/');
+        let (snapshots, number) = path
+            .strip_suffix("/snapshot")
+            .and_then(|p| p.rsplit_once('/'))
+            .and_then(|(dir, n)| Some((dir.to_string(), n.parse::<u32>().ok()?)))
+            .ok_or_else(|| format!("the snapshot started is /{path}, not one of snapper's"))?;
+        let device = lower.source.to_string();
+        let root = layout_from_fstab(fstab, &device)?.root;
+        let boot = if at("/boot").is_some_and(|m| m.source != lower.source) { Boot::Mounted } else { Boot::InRoot };
+        Ok((Layout { device, root, snapshots, boot }, number))
+    })())
+}
+
 /// The layout of a system that isn't running (from the live system: Rollback
 /// from the boot menu), from its fstab. `device`: its Btrfs filesystem.
 pub fn layout_from_fstab(fstab: &str, device: &str) -> Result<Layout, String> {
@@ -112,6 +136,16 @@ pub fn layout_from_fstab(fstab: &str, device: &str) -> Result<Layout, String> {
 /// Shell-quote one word.
 fn q(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+/// A line for the end of [`script`]: writes `json` as the new root's
+/// rollback record. From a snapshot started from the boot menu the running
+/// root is in memory, so the record must go straight into the new one.
+pub fn record_into_new_root(json: &str) -> String {
+    format!(
+        "mkdir -p \"$top/$root/var/lib/bindle\"\nprintf '%s\\n' {} >\"$top/$root/var/lib/bindle/rollback.json\"\n",
+        q(json)
+    )
 }
 
 /// The name the running root is moved to.
@@ -259,6 +293,30 @@ mod tests {
     }
 
     #[test]
+    fn from_a_snapshot_started_from_the_boot_menu() {
+        let info = "\
+50 1 0:40 / / rw - overlay bindle-snapshot rw,lowerdir=/run/bindle/snapshot/lower
+45 30 0:30 /@.snapshots/12/snapshot /run/bindle/snapshot/lower ro - btrfs /dev/vda2 ro,subvol=/@.snapshots/12/snapshot
+51 50 259:1 / /boot rw - vfat /dev/vda1 rw
+";
+        let fstab = "UUID=r / btrfs rw,subvol=/@ 0 0\nUUID=r /.snapshots btrfs rw,subvol=/@.snapshots 0 0\n";
+        let (l, n) = snapshot_start(info, fstab).unwrap().unwrap();
+        assert_eq!(n, 12);
+        assert_eq!(
+            l,
+            Layout {
+                device: "/dev/vda2".into(),
+                root: "@".into(),
+                snapshots: "@.snapshots".into(),
+                boot: Boot::Mounted
+            }
+        );
+        assert!(snapshot_start(ARCHINSTALL, fstab).is_none(), "a normal start");
+        let odd = info.replace("/@.snapshots/12/snapshot /run", "/elsewhere /run");
+        assert!(snapshot_start(&odd, fstab).unwrap().is_err());
+    }
+
+    #[test]
     fn what_cant_be_rolled_back() {
         assert!(layout("33 2 8:2 / / rw - ext4 /dev/sda2 rw\n").unwrap_err().contains("ext4"));
         assert!(layout("33 2 0:30 / / rw - btrfs /dev/sda2 rw\n").is_err(), "the top level itself");
@@ -273,7 +331,7 @@ mod tests {
         let nested = layout("33 2 0:30 /@ / rw - btrfs /dev/vda2 rw\n").unwrap();
         let live = Layout { boot: Boot::Device("/dev/vda1".into()), ..layout(ARCHINSTALL).unwrap() };
         for (i, l) in [layout(ARCHINSTALL).unwrap(), nested, live].iter().enumerate() {
-            let text = script(l, 4, "s");
+            let text = script(l, 4, "s") + &record_into_new_root("{\n  \"kept_as\": \"it's\"\n}");
             if let Some(dir) = std::env::var_os("BINDLE_SHOW_SCRIPT") {
                 std::fs::write(std::path::Path::new(&dir).join(format!("rollback-{i}.sh")), &text).unwrap();
             }

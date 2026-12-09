@@ -32,6 +32,16 @@ fn u32_at(b: &[u8], at: usize) -> Option<usize> {
 /// The `.uname` section of a PE image; None when it isn't a PE file or has
 /// no such section.
 pub fn uname<R: Read + Seek>(r: &mut R) -> Option<String> {
+    section(r, b".uname", 4096)
+}
+
+/// The `.cmdline` section of a UKI: the kernel command line it starts with.
+pub fn cmdline<R: Read + Seek>(r: &mut R) -> Option<String> {
+    section(r, b".cmdline", 64 * 1024)
+}
+
+/// A text section of a PE image (at most `max` bytes), trimmed.
+fn section<R: Read + Seek>(r: &mut R, wanted: &[u8], max: usize) -> Option<String> {
     let mut dos = [0u8; 0x40];
     r.read_exact(&mut dos).ok()?;
     if &dos[..2] != b"MZ" {
@@ -50,11 +60,11 @@ pub fn uname<R: Read + Seek>(r: &mut R) -> Option<String> {
         let mut s = [0u8; 40];
         r.read_exact(&mut s).ok()?;
         let name = s[..8].split(|&c| c == 0).next().unwrap_or_default();
-        if name != b".uname" {
+        if name != wanted {
             continue;
         }
         let (size, offset) = (u32_at(&s, 16)?, u32_at(&s, 20)?);
-        if size == 0 || size > 4096 {
+        if size == 0 || size > max {
             return None;
         }
         r.seek(SeekFrom::Start(offset as u64)).ok()?;
@@ -164,6 +174,7 @@ mod tests {
         assert_eq!(uname(&mut Cursor::new(fake_image("7.3.5-zen1-1-zen"))).as_deref(), Some("7.3.5-zen1-1-zen"));
         assert_eq!(uname(&mut Cursor::new(b"not an image".to_vec())), None);
         assert_eq!(uname(&mut Cursor::new(Vec::new())), None);
+        assert_eq!(cmdline(&mut Cursor::new(fake_image("7.3.5-zen1-1-zen"))), None, "no .cmdline section");
         let mut cut = fake_image("7.3.5-zen1-1-zen");
         cut.truncate(0x40 + 30);
         assert_eq!(uname(&mut Cursor::new(cut)), None);

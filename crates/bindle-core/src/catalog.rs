@@ -29,6 +29,7 @@ const ARCH_FILES: &[(&str, &str)] = &[
     ("ai", include_str!("../../../catalog/arch/ai.toml")),
     ("gaming", include_str!("../../../catalog/arch/gaming.toml")),
     ("security", include_str!("../../../catalog/arch/security.toml")),
+    ("snapshot-boot", include_str!("../../../catalog/arch/snapshot-boot.toml")),
 ];
 const PROFILES: &str = include_str!("../../../catalog/profiles.toml");
 

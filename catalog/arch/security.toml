@@ -96,7 +96,7 @@ mkdir -p -m 750 /.snapshots
 mount /.snapshots"""], when = ["snapshots-mount"], unless = [{ path = "/proc/self/mounts", contains = " /.snapshots " }] },
 ]
 enable = ["snapper-timeline.timer", "snapper-cleanup.timer"]
-notes = ["To boot into snapshots from GRUB, add grub-btrfs too."]
+notes = ["To start a snapshot from the boot menu when the system won't start, add \"Start an earlier snapshot from the boot menu\" too."]
 
 [[module.recipe]]
 name = "snapshots"
@@ -142,18 +142,6 @@ for s in "$top"/*.bindle-before-rollback-*; do
 done
 [ "$found" = 1 ] || echo "No system kept aside by a rollback."
 '''
-
-[[module]]
-id = "grub-btrfs"
-group = "Snapshots"
-name = "Boot into snapshots (grub-btrfs)"
-description = "Adds snapper snapshots to the GRUB menu and keeps them current as snapshots come and go."
-risk = "moderate"
-when = ["fs:btrfs", "boot:grub"]
-requires = ["snapper"]
-packages = ["grub-btrfs", "inotify-tools"]
-enable = ["grub-btrfsd.service"]
-root_commands = [["grub-mkconfig", "-o", "/boot/grub/grub.cfg"]]
 
 [[module]]
 id = "timeshift"
