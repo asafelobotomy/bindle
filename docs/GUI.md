@@ -40,7 +40,7 @@ that goes back to any screen already visited.
   into its category). The installer's full summary folds under "System
   details".
 - **Profile** (`ProfilePage.qml`): a base (Minimal, Desktop) and any add-ons
-  on top (Gaming, Developer: profiles with `addon = true` in
+  on top (Gaming, Developer, Privacy: profiles with `addon = true` in
   `catalog/profiles.toml`), each naming what it brings. Changing the base
   after editing picks asks first.
 - **Choose** (`ChoosePage.qml`): one category at a time, its groups of

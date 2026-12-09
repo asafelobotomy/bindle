@@ -223,6 +223,7 @@ id = "firefox-privacy"
 group = "Desktop basics"
 name = "Firefox without telemetry"
 description = "Firefox stops sending usage data and joining studies (a system policy; it shows as \"managed by your organisation\")."
+profiles = ["privacy"]
 requires = ["firefox"]
 files = [{ path = "/etc/firefox/policies/policies.json", content = '''
 {

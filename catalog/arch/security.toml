@@ -217,6 +217,7 @@ id = "keepassxc"
 group = "Passwords"
 name = "KeePassXC"
 description = "Offline password manager with browser integration."
+profiles = ["privacy"]
 packages = ["keepassxc"]
 
 [[module]]
@@ -283,6 +284,7 @@ id = "wifi-mac-privacy"
 group = "Hardening & scans"
 name = "Hide your Wi-Fi address from networks"
 description = "Scans use random addresses and each Wi-Fi network sees its own fixed one, so you can't be tracked between networks."
+profiles = ["privacy"]
 when = ["nm", "wifi"]
 risk = "moderate"
 files = [{ path = "/etc/NetworkManager/conf.d/50-bindle-mac.conf", content = "# Managed by Bindle\n[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=stable\n" }]

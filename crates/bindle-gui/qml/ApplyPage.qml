@@ -27,7 +27,7 @@ ColumnLayout {
     readonly property var current: steps.find(s => s.status === "running") || null
     // Apps the run added, to point at: the categories that hold apps.
     readonly property var apps: (review.groups || [])
-        .filter(g => ["internet", "creative", "gaming", "ai", "development"].includes(g.id))
+        .filter(g => ["internet", "creative", "gaming", "ai", "development", "privacy"].includes(g.id))
         .reduce((all, g) => all.concat(g.modules), [])
 
     spacing: Kirigami.Units.mediumSpacing

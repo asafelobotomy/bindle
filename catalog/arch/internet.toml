@@ -72,6 +72,7 @@ id = "signal"
 group = "Mail & messaging"
 name = "Signal"
 description = "Signal messenger."
+profiles = ["privacy"]
 packages = ["signal-desktop"]
 
 [[module]]
