@@ -53,6 +53,9 @@ pub struct Probe {
     pub aur_compat: crate::compat::Facts,
     /// None: Flatpak isn't installed.
     pub flatpak: Option<Listed<String>>,
+    /// None: no app installed in one of uQ's boxes (or no bindaru); else what can be updated
+    /// there (`bindaru box updates`).
+    pub boxes: Option<Listed<String>>,
     /// None: fwupd isn't installed.
     pub firmware: Option<Listed<String>>,
     /// Age in days of fwupd's firmware list (after any refresh).
@@ -129,6 +132,7 @@ impl Default for Probe {
             aur_native: false,
             aur_compat: Default::default(),
             flatpak: None,
+            boxes: None,
             firmware: None,
             firmware_age: None,
             reflector: false,
@@ -251,6 +255,15 @@ fn flatpak_updates() -> Listed<String> {
     match capture(&["flatpak", "remote-ls", "--updates", "--columns=application"])? {
         (0, out, _) => Ok(parse::flatpak_apps(&out)),
         (_, _, err) => Err(first_line(&err)),
+    }
+}
+
+/// None when there are no boxes of uQ's to update.
+fn box_updates() -> Option<Listed<String>> {
+    match capture(&["bindaru", "--json", "box", "updates"]) {
+        Ok((0, out, _)) => parse::box_updates(&out).transpose(),
+        Ok((_, _, err)) => Some(Err(first_line(&err))),
+        Err(e) => Some(Err(e)),
     }
 }
 

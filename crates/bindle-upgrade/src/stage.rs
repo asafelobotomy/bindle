@@ -23,6 +23,8 @@ pub enum Stage {
     /// Pinned GitHub-release packages and AppImages from Bindle's catalog.
     Releases,
     Flatpak,
+    /// Apps from other distros' packages in uQ's Distrobox boxes (bindaru's `box upgrade`).
+    Boxes,
     /// fwupd: reported, installed only with `--firmware`.
     Firmware,
     /// AUR and other foreign packages broken by a library update
@@ -44,7 +46,7 @@ pub enum Stage {
 }
 
 impl Stage {
-    pub const ALL: [Stage; 17] = [
+    pub const ALL: [Stage; 18] = [
         Stage::Bindle,
         Stage::News,
         Stage::Preflight,
@@ -54,6 +56,7 @@ impl Stage {
         Stage::Aur,
         Stage::Releases,
         Stage::Flatpak,
+        Stage::Boxes,
         Stage::Firmware,
         Stage::Rebuild,
         Stage::Uq,
@@ -76,6 +79,7 @@ impl Stage {
             Stage::Aur => "aur",
             Stage::Releases => "releases",
             Stage::Flatpak => "flatpak",
+            Stage::Boxes => "boxes",
             Stage::Firmware => "firmware",
             Stage::Rebuild => "rebuild",
             Stage::Uq => "uq",
@@ -98,6 +102,7 @@ impl Stage {
             Stage::Aur => "AUR",
             Stage::Releases => "Bindle apps",
             Stage::Flatpak => "Flatpak",
+            Stage::Boxes => "Container apps",
             Stage::Firmware => "Firmware",
             Stage::Rebuild => "Rebuilds",
             Stage::Uq => "uQ",
@@ -140,6 +145,7 @@ impl FromStr for Stage {
             "repo" | "packages" | "system" => "pacman",
             "fwupd" => "firmware",
             "flatpaks" => "flatpak",
+            "box" | "containers" | "distrobox" => "boxes",
             "snapper" => "snapshot",
             "reflector" => "mirrors",
             "self" => "bindle",

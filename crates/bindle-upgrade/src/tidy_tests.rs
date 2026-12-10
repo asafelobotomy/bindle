@@ -178,3 +178,31 @@ fn nothing_else_is_lost() {
     assert_eq!(out.len(), 2);
     assert!(out.iter().all(|l| matches!(l, Line::Show(_))));
 }
+
+#[test]
+fn a_box_update_is_a_few_steps_in_passing() {
+    let log = [
+        " Upgrading uq-ubuntu...",
+        "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease",
+        "Reading package lists...",
+        "Calculating upgrade...",
+        "The following packages will be upgraded:",
+        "  libzstd1 tar",
+        "2 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.",
+        "Get:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 tar amd64 1.35 [253 kB]",
+        "Fetched 559 kB in 1s (669 kB/s)",
+        "(Reading database ... 45%",
+        "Preparing to unpack .../tar_1.35+dfsg-3ubuntu0.5_amd64.deb ...",
+        "Unpacking tar (1.35+dfsg-3ubuntu0.5) over (1.35+dfsg-3ubuntu0.4) ...",
+        "Setting up google-chrome-stable (160.0-1) ...",
+        "E: Sub-process /usr/bin/dpkg returned an error code (1)",
+    ];
+    assert_eq!(
+        shown(&log),
+        [
+            Line::Status("unpacking tar".into()),
+            Line::Status("setting up google-chrome-stable".into()),
+            Line::Show("E: Sub-process /usr/bin/dpkg returned an error code (1)".into()),
+        ]
+    );
+}

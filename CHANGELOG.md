@@ -5,6 +5,11 @@
 - **The daily update check is a background job.** `bindo update-notify` now runs `bindleup --check` in the background slice with idle CPU and disk priority (`CPUWeight=idle`, `Nice=19`, `IOSchedulingClass=idle`) and `MemoryHigh=1G`, the setting uQ's apps share for background jobs. A check unit an older Bindle wrote is updated on its next run.
 - **The notification's Update button keeps its window.** It started the update window inside the check's own systemd unit, which ends when the check returns, taking the window with it (and it would have run at the check's priority). Under systemd the window now starts as an app of its own (`systemd-run --user`, in `app.slice`).
 
+## 0.1.98 — 2026-12-10
+
+- **bindleUP updates apps from other distros' packages** (new stage `boxes`, "Container apps"): when bindaru 0.1.24+ installed a .deb or .rpm app in one of uQ's Distrobox boxes (`uq-ubuntu`, `uq-fedora`), bindleUP checks the boxes with the other network checks (`bindaru box updates`), lists what is new, and updates them as you with `bindaru box upgrade` (packages and the vendors' own update sources inside the box). No boxes, no stage. uQ's bar counts these updates too. `--skip boxes` leaves it out.
+- apt's and dnf's narration inside a box follows the quiet-output rules: unpacking and setting up show on the status line, errors stay.
+
 ## 0.1.97 — 2026-12-10
 
 - **GutCheck in the Developer profile** (`gutcheck`, ticked with Developer on a desktop): repo health for everything in `~/Projects`, from the AUR's `gutcheck-bin`. Bindle runs `gutcheck --cli setup --uq`, which sets the workspace folder, turns GutCheck's own tray icon off and scans hourly at idle priority with a systemd user timer. uQ's bar gets a GutCheck icon with a dot when a repo needs you (work only on this computer, errors, failing CI). `gutcheck --cli setup --uq --off` stops the timer.

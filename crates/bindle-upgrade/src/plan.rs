@@ -194,6 +194,7 @@ pub fn plan(p: &Probe, o: &Options) -> Vec<StagePlan> {
     plans.push(aur(p, o));
     plans.push(unchecked(releases(&p.releases, &p.leftovers, &o.prefs), &p.after.unchecked));
     plans.push(flatpak(p));
+    plans.push(boxes::boxes(p));
     plans.push(firmware(p, o));
     let pending: Vec<String> =
         p.pacman.iter().flatten().chain(p.aur.iter().flatten()).map(|u| u.name.clone()).collect();
@@ -340,6 +341,8 @@ fn mirrors(p: &Probe, o: &Options) -> StagePlan {
 #[path = "plan_pkgs.rs"]
 mod pkgs;
 use pkgs::{aur, firmware, flatpak, pacman, releases};
+#[path = "plan_boxes.rs"]
+mod boxes;
 #[path = "plan_pre.rs"]
 mod pre;
 use pre::{bindle, preflight};

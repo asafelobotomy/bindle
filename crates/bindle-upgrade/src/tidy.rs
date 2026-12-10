@@ -29,6 +29,8 @@ pub struct Tidy {
     /// After pacman's "upgrading foo...": the package's install script talks
     /// (enable this service, run that). Bindle's setup does what matters.
     script: bool,
+    /// Inside apt's list of package names (a box's update).
+    apt_list: bool,
 }
 
 /// pacman's, paru's and makepkg's steps that say nothing a reader needs.
@@ -162,6 +164,19 @@ impl Tidy {
             }
             self.building = false;
         }
+        if self.apt_list {
+            if !tidy_box::list_end(t) {
+                return Line::Hide;
+            }
+            self.apt_list = false;
+        }
+        if tidy_box::list_head(t) {
+            self.apt_list = true;
+            return Line::Hide;
+        }
+        if let Some(l) = tidy_box::sort(t) {
+            return l;
+        }
         if self.table {
             // The table ends where its totals (or pacman's next step) start.
             if !(t.starts_with("Total ") || t.starts_with("Net ") || t.starts_with("::")) {
@@ -288,6 +303,9 @@ fn rebuild_listing(line: &str) -> bool {
     line.split_once('\t')
         .is_some_and(|(k, v)| matches!(k.trim(), "foreign" | "core" | "extra" | "multilib") && !v.contains(' '))
 }
+
+#[path = "tidy_box.rs"]
+mod tidy_box;
 
 #[cfg(test)]
 #[path = "tidy_tests.rs"]

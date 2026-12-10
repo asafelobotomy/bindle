@@ -30,7 +30,7 @@ pub struct UpgradeArgs {
     #[arg(long, conflicts_with_all = ["check", "yes", "json", "ndjson", "gui"])]
     choose: bool,
     /// Leave out stages (comma-separated): bindle, news, preflight, snapshot,
-    /// mirrors, pacman, aur, releases, flatpak, firmware, rebuild, uq,
+    /// mirrors, pacman, aur, releases, flatpak, boxes, firmware, rebuild, uq,
     /// pacnew, orphans, services, setup, reboot.
     #[arg(long, value_delimiter = ',', value_name = "STAGE")]
     skip: Vec<String>,
