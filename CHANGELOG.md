@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.103 — 2026-12-10
+
+From a review of every system file Bindle writes, checked against a real uQ machine's boot log.
+
+- **Settings take effect when they're applied, not at the next start.** Sysctl files (hardening, writeback, zram), udev rules, systemd drop-ins and tmpfiles kernel knobs are now loaded right after Bindle writes them (`sysctl -p`, `udevadm control --reload`, `systemctl daemon-reload`, `systemd-tmpfiles --create` for `w` lines only). Before, "Changed since it was set up" in What's new and any module added later did nothing until a restart. A load that fails is reported and never fails the apply.
+- **Taking hauler off no longer leaves pacman unable to download.** "Package downloads through hauler" pointed pacman's `XferCommand` and makepkg's `DLAGENTS` straight at `/usr/bin/hauler`: once hauler was removed, every download failed, hauler's reinstall included, and on a first apply pacman was set to use hauler before hauler was installed. Both now use hauler while it is there and curl the moment it isn't.
+- **earlyoom spares the desktop.** Arch's settings only protect init, systemd, Xorg and sshd, so under memory pressure earlyoom could end Hyprland, the uQ shell, greetd or PipeWire, and with them the whole session. A drop-in (`earlyoom.service.d/50-bindle.conf`, so `/etc/default/earlyoom` stays the package's) protects the compositor, shell, login screen, D-Bus and audio, and prefers a browser tab or a compiler when it has to choose.
+- **Printer discovery has one mDNS stack.** With Private DNS (or systemd-resolved for any reason) next to printing, resolved and Avahi both answered mDNS, and Avahi warned "another mDNS stack… unreliable" at every start. The printing module turns resolved's mDNS off; Avahi keeps it.
+- **No Wi-Fi region warning at every start.** wireless-regdb's udev rule failed for each Wi-Fi card while `/etc/conf.d/wireless-regdom` named no country. "Wi-Fi rules for your country" now names the same country there as in its modprobe file.
+- **Docker's published ports answer this computer only, and its logs rotate.** Docker writes firewall rules ahead of UFW, so `-p 8080:80` was open to the whole network whatever the firewall said. A new `/etc/docker/daemon.json` (only when there is none) sets `"ip": "127.0.0.1"` and the rotating `local` log driver; `-p 0.0.0.0:8080:80` still opens a port on purpose.
+- **Btrfs noatime is checked properly.** "Don't record when files are read" counted as done as soon as any line of `/etc/fstab` had `noatime`, such as an ext4 data drive's, and then never touched the Btrfs lines. It now looks at the Btrfs lines themselves, changes nothing once they all have it, and remounts every Btrfs mount, not only `/`.
+- New for Gaming: **No slowdown for split-lock games** (`kernel.split_lock_mitigate = 0`, as SteamOS does).
+- New for Developer: **Room for file watchers** (1024 inotify instances per user instead of 128).
+- New for Privacy: **No location from nearby Wi-Fi** (GeoClue's Wi-Fi and IP lookups off).
+
 ## 0.1.101 — 2026-12-10
 
 - **"Ask before new USB devices work" no longer stops USBGuard from starting.** Bindle wrote its input-device rules (`/etc/usbguard/rules.d/50-bindle-input.conf`) readable by everyone, and usbguard-daemon refuses to start while any rules file is: the service failed at every boot, so no USB device was being checked at all. The file is now root-only (0600); What's new rewrites it on existing systems, and the catalog check rejects any usbguard file that isn't.

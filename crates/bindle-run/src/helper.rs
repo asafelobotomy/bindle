@@ -26,6 +26,7 @@ const STAGING: &str = "/var/cache/bindle/pkg";
 /// The only directory `--log` may name a file in (opened as root).
 const LOG_DIR: &str = "/var/log/bindle/";
 
+mod activate;
 mod iso_sig;
 pub mod recover;
 mod restore;
@@ -286,6 +287,7 @@ impl Helper {
                 write_atomic(&host(self.root(), &file.path), file.content.as_bytes(), file.mode)?;
                 self.snap(snapshot::record_written, &file.path)?;
                 self.output(&format!("wrote {}", file.path));
+                self.activate(&file.path, &file.content);
                 Ok(())
             }
             Step::EnableUnits { units } => {

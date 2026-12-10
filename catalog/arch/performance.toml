@@ -59,6 +59,23 @@ description = "Simpler out-of-memory killer that acts on free RAM and swap; an a
 conflicts = ["oomd"]
 packages = ["earlyoom"]
 enable = ["earlyoom.service"]
+# Arch's own list only spares init, systemd, Xorg and sshd: under pressure earlyoom could pick the
+# compositor, the shell or the sound server and end the whole session. Spare the desktop itself
+# and, among equals, end a browser tab or a compiler first. Its options stay in this drop-in, not
+# /etc/default/earlyoom, so the package's file is never edited. `$$` is a literal `$` here.
+[[module.files]]
+path = "/etc/systemd/system/earlyoom.service.d/50-bindle.conf"
+content = '''
+# Managed by Bindle
+[Service]
+ExecStart=
+ExecStart=/usr/bin/earlyoom -r 3600 -n --avoid "(^|/)(init|systemd|systemd-.*|sshd|dbus-broker|dbus-daemon|Xorg|Xwayland|Hyprland|qs|quickshell|uqd|greetd|sway|niri|kwin_wayland|plasmashell|gnome-shell|pipewire|pipewire-pulse|wireplumber)$$" --prefer "(^|/)(Web Content|Isolated Web Co|cc1|cc1plus|rustc|ld|ld.lld|mold)$$"
+'''
+# A running earlyoom picks the new options up (the drop-in's write reloads systemd). Change the
+# `contains` text whenever the options change, so the restart runs again.
+[[module.root_commands]]
+argv = ["sh", "-ec", "systemd-detect-virt -q --chroot || systemctl try-restart earlyoom.service"]
+unless = [{ path = "/etc/systemd/system/earlyoom.service.d/50-bindle.conf", contains = "|mold)" }]
 
 [[module]]
 id = "io-schedulers"
@@ -261,10 +278,17 @@ name = "Don't record when files are read (Btrfs)"
 description = "Reading a file stops writing to the disk: snapshots stay smaller and the SSD sees fewer writes."
 when = ["fs:btrfs"]
 risk = "moderate"
+# Runs on every apply and changes nothing once every Btrfs line has noatime: a file check can't
+# tell (any other line with noatime, such as a data drive's, used to stop it for good).
 root_commands = [{ argv = ["sh", "-ec", '''
 f=/etc/fstab
+awk '!/^[[:space:]]*#/ && $3 == "btrfs" && $4 !~ /(^|,)noatime(,|$)/ { n++ } END { exit n == 0 }' "$f" || exit 0
 awk 'BEGIN { OFS = "\t" } !/^[[:space:]]*#/ && $3 == "btrfs" && $4 !~ /(^|,)noatime(,|$)/ { gsub(/(^|,)(relatime|strictatime|atime)/, "", $4); sub(/^,/, "", $4); $4 = $4 (length($4) ? "," : "") "noatime" } { print }' "$f" >"$f.bindle"
+chmod 644 "$f.bindle"
 mv "$f.bindle" "$f"
+systemd-detect-virt -q --chroot && exit 0
 systemctl daemon-reload
-mount -o remount,noatime /
-'''], unless = [{ path = "/etc/fstab", contains = "noatime" }] }]
+awk '!/^[[:space:]]*#/ && $3 == "btrfs" { print $2 }' "$f" | while read -r m; do
+    if mountpoint -q "$m"; then mount -o remount,noatime "$m" || true; fi
+done
+'''] }]

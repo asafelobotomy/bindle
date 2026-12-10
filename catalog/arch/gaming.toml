@@ -214,3 +214,15 @@ MESA_SHADER_CACHE_MAX_SIZE=10G
 __GL_SHADER_DISK_CACHE_SIZE=10737418240
 __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
 ''' }]
+
+[[module]]
+id = "split-lock-off"
+group = "Performance & overlays"
+name = "No slowdown for split-lock games"
+description = "Some Windows games make memory accesses the kernel slows down on purpose (split locks), which can drop them to a few frames a second. A home computer doesn't need that penalty; SteamOS turns it off too."
+profiles = ["gaming"]
+when = ["desktop", "!virt"]
+files = [{ path = "/etc/sysctl.d/90-bindle-split-lock.conf", content = '''
+# Managed by Bindle: no deliberate slowdown for split locks (a guard for shared servers).
+kernel.split_lock_mitigate = 0
+''' }]

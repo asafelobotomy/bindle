@@ -41,6 +41,11 @@ for confirmation and your password in the terminal, then streams progress.
    each write (or removal) the sha256 of what Bindle left there.
 4. **Steps**, in plan order. Root steps go to the helper; AUR builds (`makepkg` as you,
    then `pacman -U` via the helper), `paru`/`yay` installs and user commands run as you.
+   A file the helper writes is loaded at once where its kind allows (`helper/activate.rs`):
+   `sysctl -p` for `/etc/sysctl.d`, `udevadm control --reload` for udev rules,
+   `systemctl daemon-reload` for `/etc/systemd/system`, and `systemd-tmpfiles --create` for a
+   tmpfiles file made only of `w` lines. Not in the ISO's chroot; a failure is only reported.
+   A module whose drop-in changes a running service restarts it with its own root command.
 5. **Stop on first failure** with the log path and the undo command. Every step is
    idempotent, so fixing the cause and re-running continues where it stopped.
 6. **Finish**: reboot hint (kernel, microcode, drivers, initramfs) or a relogin hint (groups),
