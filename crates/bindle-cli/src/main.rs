@@ -27,6 +27,7 @@ mod tui;
 mod undo_json;
 mod updates_cmd;
 mod upgrade_cmd;
+mod upgrade_print;
 mod upgrade_select;
 mod upgrade_stream;
 #[rustfmt::skip]

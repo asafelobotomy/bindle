@@ -131,6 +131,7 @@ pub(super) fn preflight(p: &Probe, o: &Options) -> (StagePlan, Vec<(Stage, Strin
         }
     }
     // uQ pins Hyprland to the series it is tested with.
+    let mut fine = None;
     if let (Some(pin), Some(h)) = (&p.pin, updates.iter().find(|u| u.name == "hyprland")) {
         let range = format!(
             "{}{}",
@@ -138,7 +139,8 @@ pub(super) fn preflight(p: &Probe, o: &Options) -> (StagePlan, Vec<(Stage, Strin
             pin.below.as_ref().map_or(String::new(), |v| format!("< {v}"))
         );
         if pin.allows(&h.new) {
-            lines.push(format!("Hyprland {} is within uQ's tested range ({})", h.new, range.trim()));
+            // Good news, not a note: it goes with "enough room" unless something else is said.
+            fine = Some(format!("Hyprland {} is within uQ's tested range ({})", h.new, range.trim()));
         } else {
             let mut why = format!(
                 "Hyprland {} is newer than uQ is tested with ({}, uq-hyprland-pin): pacman would refuse the whole upgrade",
@@ -175,8 +177,10 @@ pub(super) fn preflight(p: &Probe, o: &Options) -> (StagePlan, Vec<(Stage, Strin
     }
     let pl = if lines.is_empty() {
         let what = if p.power.is_some_and(|pw| pw.on_battery) { "on battery" } else { "power is fine" };
-        StagePlan::new(s, Todo::Nothing, format!("enough room; {what}"))
+        let hyprland = fine.map(|f| format!("; {f}")).unwrap_or_default();
+        StagePlan::new(s, Todo::Nothing, format!("enough room; {what}{hyprland}"))
     } else {
+        lines.extend(fine);
         let summary = match (problems, ask) {
             (0, Some(_)) => "on battery: asked first".to_string(),
             (0, None) => lines[0].clone(),

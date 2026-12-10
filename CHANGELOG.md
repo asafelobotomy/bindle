@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.96 — 2026-12-10
+
+- **bindleUP's terminal output is short and readable.** pacman, paru, makepkg and mkinitcpio no longer narrate every step on your terminal: their steps, package tables, download progress, compiler output and install-script hints stay out of sight, while warnings, errors and notices (`:: uQ was updated…`) are still shown. What is happening right now (`… upgrading glibc`, `… building kyko`) shows on one line that is redrawn. Stages with nothing to do no longer get a heading, and the end is a short summary (failures first, then what was done, then one line for everything up to date). Replayed against real runs, a 4,000-line update now shows about 20 lines. The update window's log follows the same rules.
+- **The whole output is still kept**, every line, in `~/.cache/bindle/upgrade-<time>.log` (now for terminal runs too; the end of the run says where). `bindleup --verbose` shows it all as it comes, like before.
+- Hyprland being within uQ's tested range is no longer shown as a note: it goes with "enough room; power is fine".
+
 ## 0.1.95 — 2026-12-09
 
 - **Your computer's name stays off networks, for everyone** (`network-quiet`, on in every profile): DHCP no longer sends the hostname and IPv6 uses temporary addresses that change. What's new sets it up on existing systems. The Privacy add-on's `network-privacy` now only adds the per-network wired address.

@@ -36,6 +36,7 @@ pub mod setup;
 pub mod stage;
 pub mod status;
 pub mod system;
+pub mod tidy;
 pub mod vercmp;
 
 #[cfg(test)]

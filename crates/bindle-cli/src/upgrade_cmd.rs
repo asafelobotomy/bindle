@@ -5,13 +5,14 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use crate::upgrade_print::Printer;
 use crate::{upgrade_select, upgrade_stream};
 use anyhow::{Result, bail};
 use bindle_core::Catalog;
 use bindle_run::client::Launch;
 use bindle_upgrade::plan::{Options, after_plans, plan};
 use bindle_upgrade::run::{RunOpts, Ui, run_handing_over};
-use bindle_upgrade::{Stage, StagePlan, Todo, prefs, probe, report, selfupdate};
+use bindle_upgrade::{Stage, StagePlan, prefs, probe, report, selfupdate};
 use clap::Args;
 
 #[derive(Args, Debug, Default)]
@@ -52,6 +53,10 @@ pub struct UpgradeArgs {
     /// Upgrade even when unread Arch news asks for a manual step.
     #[arg(long)]
     ignore_news: bool,
+    /// Show every line pacman, paru and the rest print (the log file has
+    /// them anyway: ~/.cache/bindle/upgrade-<time>.log).
+    #[arg(long, short, conflicts_with_all = ["json", "ndjson", "gui"])]
+    verbose: bool,
     /// Print each command instead of running it.
     #[arg(long, short = 'n')]
     dry_run: bool,
@@ -136,6 +141,10 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     }
     let catalog = Catalog::arch()?;
     let quiet = a.json || a.notify || a.ndjson;
+    // Commands get the terminal only when they may ask (--choose); otherwise their
+    // output comes line by line, and only what matters is shown.
+    let commands_tty = if opts.interactive { tty.clone() } else { None };
+    let mut printer = Printer::new(a.verbose, commands_tty.is_none());
     if !quiet {
         println!("Checking what can be updated…");
     }
@@ -145,10 +154,13 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     let probe = probe::gather(&catalog, &opts.prefs, &exe, refresh, &|s| opts.enabled(s), &mut |n| {
         if a.ndjson {
             upgrade_stream::emit(&serde_json::json!({ "event": "step", "text": n }));
-        } else if !quiet {
+        } else if a.verbose {
             println!("  · {n}");
+        } else if !quiet {
+            printer.now(n);
         }
     });
+    printer.print(&[]);
     let mut plans = plan(&probe, &opts);
     // uQ's bar shows what a whole check found (`bindle updates`).
     if a.check && !rehearsal && opts.only.is_empty() && opts.skip.is_empty() {
@@ -194,7 +206,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         dry_run: a.dry_run,
         sandbox: a.sandbox.clone(),
         launch: Launch::default(),
-        tty,
+        tty: commands_tty,
         packaged: probe.bindle.packaged() && !taken_over,
     };
     let before = probe.after.clone();
@@ -204,12 +216,11 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         let now = boot.into_after(now);
         after_plans(&before, &now, updated, &opts, false)
     };
-    let mut printer = Printer;
+    if !a.ndjson {
+        printer.open_log();
+    }
     let mut stream = upgrade_stream::Stream;
     let ui: &mut dyn Ui = if a.ndjson { &mut stream } else { &mut printer };
-    if !rehearsal && !a.ndjson && !taken_over && plans.iter().any(StagePlan::runs) {
-        println!("\nThe password is asked once; then it runs by itself. Problems are listed at the end.");
-    }
     let (results, handed) = run_handing_over(plans, &mut after, &run_opts, ui, true);
     // Nothing typed into this terminal during the unattended run (a password meant for the
     // dialog) may reach the shell, or the next Bindle after a self-update.
@@ -237,8 +248,12 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
         }
         return Ok(());
     }
-    println!("\nbindleup finished:");
-    report::table(&results, rehearsal).iter().for_each(|l| println!("{l}"));
+    let mut end = vec![String::new(), "bindleup finished:".to_string()];
+    end.extend(report::summary(&results, rehearsal));
+    printer.print(&end);
+    if let Some(path) = printer.log_path() {
+        println!("Full output: {path}");
+    }
     if bindle_upgrade::run::setup_next(&results) {
         // The AUR stage installed a new Bindle: its catalog's What's new, not this one's.
         println!("\nBindle was updated in this run; the new one applies its What's new.");
@@ -247,7 +262,7 @@ pub fn main(mut a: UpgradeArgs) -> Result<()> {
     }
     // The Bindle that just replaced the old one: what it brings is next.
     if taken_over && !rehearsal {
-        whats_new_next(run_opts.tty.is_some(), &exe, &probe.after.setup);
+        whats_new_next(tty.is_some(), &exe, &probe.after.setup);
     }
     if report::any_failed(&results) {
         std::process::exit(1);
@@ -349,28 +364,6 @@ fn relaunch(exe: &std::path::Path, chosen: Option<Vec<std::ffi::OsString>>, hand
     }
     let err = cmd.exec();
     Err(anyhow::anyhow!("couldn't start the new Bindle ({}): {err}", target.display()))
-}
-
-struct Printer;
-
-impl Ui for Printer {
-    fn stage(&mut self, index: usize, total: usize, plan: &StagePlan) {
-        println!("\n==> [{}/{total}] {}: {}", index + 1, plan.stage.title(), plan.summary);
-        if !matches!(plan.todo, Todo::Skip(_) | Todo::Nothing) {
-            report::details(plan).iter().for_each(|l| println!("{l}"));
-        }
-        if let Todo::Hold(why) = &plan.todo {
-            println!("    held: {why}");
-        }
-    }
-
-    fn line(&mut self, line: &str) {
-        println!("    │ {line}");
-    }
-
-    fn ask(&mut self, question: &str, default: bool) -> bool {
-        crate::apply::confirm(question, default)
-    }
 }
 
 #[cfg(test)]

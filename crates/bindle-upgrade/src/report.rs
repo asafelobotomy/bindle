@@ -69,6 +69,57 @@ pub fn table(results: &[StageResult], rehearsal: bool) -> Vec<String> {
     out
 }
 
+/// The end of a run at a terminal: what changed or needs a look, one row
+/// each (failures first); stages with nothing to do, and stages left out for
+/// the same reason, share a line.
+pub fn summary(results: &[StageResult], rehearsal: bool) -> Vec<String> {
+    let w = width();
+    let mut rows: Vec<(u8, String)> = vec![];
+    let mut current: Vec<&str> = vec![];
+    let mut skipped: Vec<(String, Vec<&str>)> = vec![];
+    for r in results {
+        let title = r.stage.title();
+        let (rank, mark, text) = match &r.outcome {
+            Outcome::Failed(why) => (0, "✗", why.clone()),
+            Outcome::Held(why) => (1, "‖", why.clone()),
+            Outcome::Done if rehearsal => (2, "✓", format!("{} (rehearsed)", r.summary)),
+            Outcome::Done => (2, "✓", r.summary.replace(" to upgrade", " upgraded")),
+            Outcome::Reported => (3, "!", r.summary.clone()),
+            Outcome::UpToDate => {
+                current.push(title);
+                continue;
+            }
+            Outcome::Skipped(why) => {
+                match skipped.iter_mut().find(|(w, _)| w == why) {
+                    Some((_, list)) => list.push(title),
+                    None => skipped.push((why.clone(), vec![title])),
+                }
+                continue;
+            }
+        };
+        rows.push((rank, format!("  {mark} {title:<w$}  {text}")));
+    }
+    rows.sort_by_key(|(rank, _)| *rank);
+    let mut out: Vec<String> = rows.into_iter().map(|(_, l)| l).collect();
+    if !current.is_empty() {
+        out.push(format!("  ✓ Up to date: {}", current.join(", ")));
+    }
+    for (why, list) in skipped {
+        out.push(format!("  – Left out ({why}): {}", list.join(", ")));
+    }
+    out
+}
+
+/// Where a run's whole output is kept for the user: `~/.cache/bindle/upgrade-<time>.log`.
+pub fn log_file() -> Option<std::path::PathBuf> {
+    let dir = std::env::var_os("XDG_CACHE_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))?
+        .join("bindle");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir.join(format!("upgrade-{}.log", bindle_run::sys::now_id())))
+}
+
 pub fn any_failed(results: &[StageResult]) -> bool {
     results.iter().any(|r| matches!(r.outcome, Outcome::Failed(_)))
 }
@@ -155,5 +206,25 @@ mod tests {
         let col = |l: &str| l.find(['✓', '✗', '–']).unwrap();
         assert_eq!(col(&t[1]), col(&t[2]));
         assert!(any_failed(&results));
+    }
+    #[test]
+    fn summary_puts_failures_first_and_groups_the_quiet_stages() {
+        let r = |stage, outcome, summary: &str| StageResult { stage, outcome, summary: summary.into() };
+        let left = || Outcome::Skipped("the new Bindle goes on from here".into());
+        let results = [
+            r(Stage::Bindle, Outcome::Done, "Bindle 0.1.89 → 0.1.94"),
+            r(Stage::Mirrors, Outcome::UpToDate, "fresh"),
+            r(Stage::Pacman, Outcome::Done, "17 packages to upgrade"),
+            r(Stage::Aur, Outcome::Failed("paru failed".into()), "x"),
+            r(Stage::Flatpak, left(), "x"),
+            r(Stage::Firmware, left(), "x"),
+            r(Stage::Orphans, Outcome::UpToDate, "none"),
+        ];
+        let s = summary(&results, false);
+        assert!(s[0].starts_with("  ✗ AUR") && s[0].ends_with("paru failed"), "{s:?}");
+        assert!(s[2].ends_with("17 packages upgraded"), "{s:?}");
+        assert_eq!(s[3], "  ✓ Up to date: Mirrors, Orphans");
+        assert_eq!(s[4], "  – Left out (the new Bindle goes on from here): Flatpak, Firmware");
+        assert_eq!(s.len(), 5);
     }
 }
