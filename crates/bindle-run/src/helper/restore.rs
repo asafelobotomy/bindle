@@ -13,12 +13,9 @@ use anyhow::{Context, Result, anyhow, bail};
 use bindle_core::recover::restore::{self, IMAGE, Mode, STAGE, Where};
 
 use super::Helper;
+use super::iso_sig::{KEYRING, verify_iso};
 use crate::sys::{check_system_path, host};
 
-/// pacman's keyring of Arch's developers (archlinux-keyring), and the keys
-/// it no longer trusts.
-const KEYRING: &str = "/usr/share/pacman/keyrings/archlinux.gpg";
-const REVOKED: &str = "/usr/share/pacman/keyrings/archlinux-revoked";
 const GRUB_SCRIPT: &str = "/etc/grub.d/42_bindle_restore";
 
 fn output(argv: &[&str]) -> Result<String> {
@@ -27,27 +24,6 @@ fn output(argv: &[&str]) -> Result<String> {
         bail!("{} failed: {}", argv.join(" "), String::from_utf8_lossy(&out.stderr).trim());
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-/// The ISO carries a good signature by a key of Arch's that isn't revoked.
-pub fn verify_iso(iso: &Path, sig: &Path) -> Result<()> {
-    let out = Command::new("gpgv")
-        .args(["--status-fd", "1", "--keyring", KEYRING])
-        .arg(sig)
-        .arg(iso)
-        .output()
-        .context("start gpgv")?;
-    let status = String::from_utf8_lossy(&out.stdout);
-    let fpr = status
-        .lines()
-        .find_map(|l| l.strip_prefix("[GNUPG:] VALIDSIG "))
-        .and_then(|rest| rest.split_whitespace().next())
-        .ok_or_else(|| anyhow!("the ISO's signature isn't a good one by a key of Arch's"))?;
-    let revoked = fs::read_to_string(REVOKED).unwrap_or_default();
-    if revoked.lines().any(|l| l.trim().eq_ignore_ascii_case(fpr)) {
-        bail!("the ISO is signed with a key Arch has revoked ({fpr})");
-    }
-    Ok(())
 }
 
 /// Where root and /boot are, from the mount table and blkid.
