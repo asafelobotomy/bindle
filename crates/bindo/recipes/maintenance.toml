@@ -183,6 +183,13 @@ Type=oneshot
 ExecStart=$exe --check --notify
 # The notification waits for a click.
 TimeoutStartSec=45min
+# uQ's convention for background jobs: CPU and disk time only when nothing
+# else wants it. The Update button starts the update window as its own app.
+Slice=background.slice
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+MemoryHigh=1G
 UNIT
 cat > "$dir/$unit.timer" <<UNIT
 # Managed by Bindle (bindo update-notify)

@@ -115,6 +115,7 @@ pub fn ask(mut choices: Vec<Choice>, input: &mut dyn BufRead, out: &mut dyn Writ
 /// `--check --notify`: a notification when there is work; its Update
 /// button opens the update window (or bindleup in a terminal).
 pub fn notify(plans: &[StagePlan]) -> anyhow::Result<()> {
+    refresh_check_unit();
     let work: Vec<String> =
         plans.iter().filter(|p| p.runs()).map(|p| format!("{}: {}", p.stage.title(), p.summary)).collect();
     if work.is_empty() {
@@ -127,10 +128,91 @@ pub fn notify(plans: &[StagePlan]) -> anyhow::Result<()> {
         let exe = bindle_run::own_exe::own_exe()?;
         let args: &[&str] =
             if crate::gui::available().is_some() { &["upgrade", "--gui"] } else { &["in-terminal", "upgrade"] };
-        std::process::Command::new(exe).args(args).spawn()?;
+        update_window(&exe, args).spawn()?;
     }
     Ok(())
 }
+
+/// The update window started from the update-check timer. That runs as a
+/// systemd oneshot in `background.slice` at idle priority: a plain child
+/// would carry its Nice=19 and idle IO, and be killed with the unit's
+/// cgroup as soon as `--check` returns. Under systemd (`INVOCATION_ID`) it
+/// starts as an app unit of its own instead, with default priorities.
+fn update_window(exe: &std::path::Path, args: &[&str]) -> std::process::Command {
+    let own_unit = std::env::var_os("INVOCATION_ID").is_some() && bindle_core::uq_fs::on_path("systemd-run");
+    window_command(exe, args, own_unit)
+}
+
+fn window_command(exe: &std::path::Path, args: &[&str], own_unit: bool) -> std::process::Command {
+    if !own_unit {
+        let mut cmd = std::process::Command::new(exe);
+        cmd.args(args);
+        return cmd;
+    }
+    let mut cmd = std::process::Command::new("systemd-run");
+    cmd.args(["--user", "--collect", "--quiet", "--slice=app.slice"]);
+    cmd.arg(format!("--unit=app-bindleup-{}", std::process::id()));
+    for key in SESSION_ENV {
+        if let Some(v) = std::env::var_os(key) {
+            let mut kv = std::ffi::OsString::from(format!("--setenv={key}="));
+            kv.push(v);
+            cmd.arg(kv);
+        }
+    }
+    cmd.arg("--").arg(exe).args(args);
+    cmd
+}
+
+/// What `bindo update-notify on` now adds to the check's service unit.
+const BACKGROUND_JOB: &str = "# uQ's convention for background jobs: CPU and disk time only when nothing
+# else wants it. The Update button starts the update window as its own app.
+Slice=background.slice
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+MemoryHigh=1G
+";
+
+/// Brings a check unit an older Bindle wrote up to date (it ran in
+/// app.slice at normal priority). Best effort; systemd uses it next time.
+fn refresh_check_unit() {
+    let Some(dir) = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".config")))
+    else {
+        return;
+    };
+    let path = dir.join("systemd/user/bindle-update-check.service");
+    let Some(new) = std::fs::read_to_string(&path).ok().and_then(|old| with_background_job(&old)) else {
+        return;
+    };
+    if std::fs::write(&path, new).is_ok() {
+        let _ = std::process::Command::new("systemctl").args(["--user", "daemon-reload"]).status();
+    }
+}
+
+/// `unit` with [`BACKGROUND_JOB`] added, when it is Bindle's and lacks it.
+fn with_background_job(unit: &str) -> Option<String> {
+    if !unit.starts_with("# Managed by Bindle (bindo update-notify)") || unit.contains("Slice=") {
+        return None;
+    }
+    let mut out = unit.trim_end().to_string();
+    out.push('\n');
+    out.push_str(BACKGROUND_JOB);
+    Some(out)
+}
+
+/// What the update window needs from the session to open on it.
+const SESSION_ENV: [&str; 8] = [
+    "WAYLAND_DISPLAY",
+    "DISPLAY",
+    "XAUTHORITY",
+    "XDG_RUNTIME_DIR",
+    "XDG_CURRENT_DESKTOP",
+    "XDG_SESSION_TYPE",
+    "HYPRLAND_INSTANCE_SIGNATURE",
+    "DBUS_SESSION_BUS_ADDRESS",
+];
 
 #[cfg(test)]
 mod tests {
@@ -143,6 +225,29 @@ mod tests {
             Choice { item: Item::Firmware, label: "f".into(), on: true },
             Choice { item: Item::Orphans, label: "o".into(), on: true },
         ]
+    }
+
+    #[test]
+    fn update_window_runs_as_its_own_app_under_systemd() {
+        let exe = std::path::Path::new("/usr/bin/bindle");
+        let plain = window_command(exe, &["upgrade", "--gui"], false);
+        assert_eq!(plain.get_program(), exe);
+        let unit = window_command(exe, &["upgrade", "--gui"], true);
+        assert_eq!(unit.get_program(), "systemd-run");
+        let argv: Vec<_> = unit.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        assert_eq!(argv[..4], ["--user", "--collect", "--quiet", "--slice=app.slice"]);
+        assert!(argv[4].starts_with("--unit=app-bindleup-"), "{argv:?}");
+        let dash = argv.iter().position(|a| a == "--").unwrap();
+        assert_eq!(argv[dash + 1..], ["/usr/bin/bindle", "upgrade", "--gui"]);
+    }
+
+    #[test]
+    fn old_check_unit_gets_background_job_settings() {
+        let old = "# Managed by Bindle (bindo update-notify)\n[Service]\nType=oneshot\nTimeoutStartSec=45min\n";
+        let new = with_background_job(old).unwrap();
+        assert!(new.ends_with(BACKGROUND_JOB) && new.contains("TimeoutStartSec=45min\n# uQ"), "{new}");
+        assert_eq!(with_background_job(&new), None, "already done");
+        assert_eq!(with_background_job("[Service]\nType=oneshot\n"), None, "not Bindle's");
     }
 
     #[test]

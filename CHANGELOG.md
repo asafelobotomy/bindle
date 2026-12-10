@@ -4,6 +4,10 @@
 
 - **Factory Restore and "Keep the installer on this computer" work again.** They stopped with "the ISO's signature isn't a good one by a key of Arch's" on every try, with a perfectly good download: archlinux-keyring (20261204) ships pacman's Arch keyring ASCII-armored, and gpgv, which checks the ISO, only reads binary keyrings, so it found no Arch key at all. Bindle now turns an armored keyring into a binary one (in a private temporary folder, removed afterwards) before checking. Checked against the real 2026.12.01 ISO.
 - When the check does fail, the message now says why: a damaged download, a key pacman's keyring doesn't have, or an expired or revoked key.
+## 0.1.99 — 2026-12-10
+
+- **The daily update check is a background job.** `bindo update-notify` now runs `bindleup --check` in the background slice with idle CPU and disk priority (`CPUWeight=idle`, `Nice=19`, `IOSchedulingClass=idle`) and `MemoryHigh=1G`, the setting uQ's apps share for background jobs. A check unit an older Bindle wrote is updated on its next run.
+- **The notification's Update button keeps its window.** It started the update window inside the check's own systemd unit, which ends when the check returns, taking the window with it (and it would have run at the check's priority). Under systemd the window now starts as an app of its own (`systemd-run --user`, in `app.slice`).
 
 ## 0.1.98 — 2026-12-10
 
