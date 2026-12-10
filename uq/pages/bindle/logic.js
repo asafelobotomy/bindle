@@ -11,7 +11,7 @@ var DETAIL_LIMIT = 40;
 
 var KEY_PATTERN = "^(news_days|mirror_max_age_days|firmware_refresh_days|space\\.(root|boot|efi)_mb|battery_min_percent|battery_max_packages|releases\\.follow|releases\\.apps\\.[A-Za-z0-9_-]{1,64}|update_notify|bar_icon)$";
 var ID_PATTERN = "^[0-9A-Za-z_-]{1,64}$";
-var STAGES = ["bindle", "news", "preflight", "snapshot", "mirrors", "pacman", "aur", "releases", "flatpak", "firmware", "rebuild", "uq", "pacnew", "orphans", "services", "setup", "reboot"];
+var STAGES = ["bindle", "news", "preflight", "snapshot", "mirrors", "pacman", "aur", "releases", "flatpak", "boxes", "firmware", "rebuild", "uq", "pacnew", "orphans", "services", "setup", "reboot"];
 var STAGE_PATTERN = "^(" + STAGES.join("|") + ")$";
 
 /// The argument patterns of page.toml's [[command]] tables: command id -> argument -> pattern.
