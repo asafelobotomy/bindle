@@ -202,6 +202,10 @@ fn check_files<'a>(m: &'a Module, writers: &mut BTreeMap<&'a str, &'a str>) -> R
         if f.mode > 0o777 {
             bail!("module `{}` writes {} with mode {:o}", m.id, f.path, f.mode);
         }
+        // usbguard-daemon refuses to start while any rules file is readable by others.
+        if f.path.starts_with("/etc/usbguard/") && f.mode & 0o077 != 0 {
+            bail!("module `{}` writes {} with mode {:o}: usbguard needs 0600", m.id, f.path, f.mode);
+        }
         if let Some(other) = writers.insert(&f.path, &m.id) {
             bail!("modules `{other}` and `{}` both write {}", m.id, f.path);
         }
@@ -273,6 +277,7 @@ mod tests {
             (module("a", "pacman = { Color = \"x\\n[evil]\" }"), "pacman option"),
             (module("a", &file("/etc/../root/x", "0o644")), "bad path"),
             (module("a", &file("/usr/bin/x", "0o4755")), "mode"),
+            (module("a", &file("/etc/usbguard/rules.d/x.conf", "0o644")), "usbguard needs 0600"),
             (module("a", &file("/etc/x", "0o644")) + &module("b", &file("/etc/x", "0o644")), "both write"),
             (module("a", "aur = [\"x-bin\"]"), "aur-helper"),
             (module("a", "user_commands = [{ argv = [\"x\"], manual = { 0 = \"y\" } }]"), "manual"),

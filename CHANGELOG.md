@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.101 — 2026-12-10
+
+- **"Ask before new USB devices work" no longer stops USBGuard from starting.** Bindle wrote its input-device rules (`/etc/usbguard/rules.d/50-bindle-input.conf`) readable by everyone, and usbguard-daemon refuses to start while any rules file is: the service failed at every boot, so no USB device was being checked at all. The file is now root-only (0600); What's new rewrites it on existing systems, and the catalog check rejects any usbguard file that isn't.
+- **The boot check no longer warns about a kernel that boots the classic way.** With one kernel in a unified kernel image and a second one (`linux` next to `linux-zen`) on mkinitcpio's default `vmlinuz` + initramfs preset, every kernel update printed "no boot image holds the installed kernel": a `/boot/vmlinuz-<kernel>` that matches the installed kernel now counts as its boot image.
+- **Btrfs maintenance also balances, weekly and lightly** (`btrfs-maintenance`, now "Btrfs scrub and balance"): it hands back blocks that are nearly empty (at most 10% used), so a Btrfs disk can't end up with every block handed out while `df` still shows tens of GB free, the state in which metadata can no longer grow and writes fail.
+
 ## 0.1.100 — 2026-12-10
 
 - **Factory Restore and "Keep the installer on this computer" work again.** They stopped with "the ISO's signature isn't a good one by a key of Arch's" on every try, with a perfectly good download: archlinux-keyring (20261204) ships pacman's Arch keyring ASCII-armored, and gpgv, which checks the ISO, only reads binary keyrings, so it found no Arch key at all. Bindle now turns an armored keyring into a binary one (in a private temporary folder, removed afterwards) before checking. Checked against the real 2026.12.01 ISO.

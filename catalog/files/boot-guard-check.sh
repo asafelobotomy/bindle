@@ -48,10 +48,18 @@ done
 # Only a system that boots from UKIs has anything to check.
 [ "$found" = 1 ] || exit 0
 [ "$unreadable" = 0 ] || exit 0
+# A kernel booted the classic way (vmlinuz-<pkgbase> plus an initramfs, as mkinitcpio's
+# default preset for a second kernel does) has its boot image too.
+classic() {
+    b=$(cat "/usr/lib/modules/$1/pkgbase" 2>/dev/null) || return 1
+    [ -n "$b" ] && [ -f "/boot/vmlinuz-$b" ] || return 1
+    [ "$(cksum <"/boot/vmlinuz-$b")" = "$(cksum <"/usr/lib/modules/$1/vmlinuz")" ]
+}
 for v in $installed; do
     case " $seen " in
     *" $v "*) ;;
     *)
+        classic "$v" && continue
         echo "bindle: boot-guard: no boot image holds the installed kernel $v: run mkinitcpio -P." >&2
         ;;
     esac
