@@ -95,6 +95,19 @@ profiles = ["developer"]
 packages = ["github-cli", "lazygit", "git-delta"]
 
 [[module]]
+id = "gutcheck"
+group = "Version control & CLI"
+name = "GutCheck (repo health)"
+description = "Checks every repo in ~/Projects for work only on this machine, failing CI, open pull requests, secrets and clutter, and fixes them after a preview. A bar icon in uQ shows what needs you. By asafelobotomy."
+notes = ["Scans hourly at idle priority with a systemd user timer and never force-pushes or rewrites history. `gutcheck --cli setup --uq --off` stops the timer."]
+profiles = ["developer"]
+when = ["desktop"]
+requires = ["aur-helper"]
+# -bin: the release's own build, so nothing compiles.
+aur = ["gutcheck-bin"]
+user_commands = [{ argv = ["gutcheck", "--ozone-platform=headless", "--cli", "setup", "--uq"], unless = [{ path = "~/.config/systemd/user/gutcheck-scan.timer" }] }]
+
+[[module]]
 id = "jujutsu"
 group = "Version control & CLI"
 name = "Jujutsu (jj)"

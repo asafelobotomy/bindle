@@ -192,3 +192,8 @@ ticked_with = "snapper"
 version = "0.1.95"
 modules = ["network-quiet", "usbguard", "flathub-verified"]
 why = "New in Bindle 0.1.95: networks you join no longer learn your computer's name, and IPv6 uses short-lived addresses (on for everyone). For the Privacy add-on: new USB devices stay switched off until you allow them, and uQ asks \"Allow this device?\" when one is plugged in. And an option to install only verified apps from Flathub."
+
+[[added]]
+version = "0.1.97"
+modules = ["gutcheck"]
+why = "New in Bindle 0.1.97: GutCheck for developers. It checks the repos in ~/Projects every hour for work that is only on this computer, failing CI and pull requests ready to merge, and uQ's bar shows a dot when one needs you."

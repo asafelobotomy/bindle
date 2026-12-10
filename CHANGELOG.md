@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.97 — 2026-12-10
+
+- **GutCheck in the Developer profile** (`gutcheck`, ticked with Developer on a desktop): repo health for everything in `~/Projects`, from the AUR's `gutcheck-bin`. Bindle runs `gutcheck --cli setup --uq`, which sets the workspace folder, turns GutCheck's own tray icon off and scans hourly at idle priority with a systemd user timer. uQ's bar gets a GutCheck icon with a dot when a repo needs you (work only on this computer, errors, failing CI). `gutcheck --cli setup --uq --off` stops the timer.
+
 ## 0.1.96 — 2026-12-10
 
 - **bindleUP's terminal output is short and readable.** pacman, paru, makepkg and mkinitcpio no longer narrate every step on your terminal: their steps, package tables, download progress, compiler output and install-script hints stay out of sight, while warnings, errors and notices (`:: uQ was updated…`) are still shown. What is happening right now (`… upgrading glibc`, `… building kyko`) shows on one line that is redrawn. Stages with nothing to do no longer get a heading, and the end is a short summary (failures first, then what was done, then one line for everything up to date). Replayed against real runs, a 4,000-line update now shows about 20 lines. The update window's log follows the same rules.
