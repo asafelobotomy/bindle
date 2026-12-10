@@ -155,11 +155,12 @@ notes = ["Open Timeshift once to pick the snapshot location and schedule."]
 [[module]]
 id = "btrfs-maintenance"
 group = "Snapshots"
-name = "Btrfs scrub"
-description = "Monthly scrub of the root filesystem to find (and, with redundancy, repair) silent corruption."
+name = "Btrfs scrub and balance"
+description = "Monthly scrub of the root filesystem to find (and, with redundancy, repair) silent corruption, and a light weekly balance that hands nearly empty space back, so the disk can't fill up with half-used blocks while df still shows free space."
 when = ["fs:btrfs"]
 packages = ["btrfsmaintenance"]
-enable = ["btrfs-scrub.timer"]
+# The balance only rewrites blocks at most 10% used (btrfsmaintenance's defaults): minutes, not hours.
+enable = ["btrfs-scrub.timer", "btrfs-balance.timer"]
 notes = ["Schedules and mount points are in /etc/default/btrfsmaintenance."]
 
 [[module]]

@@ -238,8 +238,9 @@ description = "What is plugged in now keeps working. Anything new stays switched
 profiles = ["privacy"]
 risk = "moderate"
 packages = ["usbguard"]
-files = [{ path = "/etc/usbguard/rules.d/50-bindle-input.conf", content = """
+files = [{ path = "/etc/usbguard/rules.d/50-bindle-input.conf", mode = 0o600, content = """
 # Managed by Bindle: devices that are only a keyboard, mouse or other input device.
+# Root-only (0600): usbguard-daemon refuses to start while a rules file is readable by others.
 allow with-interface match-all { 03:*:* }
 """ }]
 root_commands = [
