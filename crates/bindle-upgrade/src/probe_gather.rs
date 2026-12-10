@@ -34,6 +34,7 @@ pub fn gather(
         (Stage::Pacman, true, "Checking for package updates"),
         (Stage::Aur, aur_checked, "Checking the AUR"),
         (Stage::Flatpak, on_path("flatpak"), "Checking Flatpak"),
+        (Stage::Boxes, on_path("bindaru") && on_path("distrobox"), "Checking container apps"),
         (Stage::Firmware, on_path("fwupdmgr"), "Checking firmware (fwupd)"),
     ] {
         if has(st, ok) {
@@ -59,6 +60,7 @@ pub fn gather(
             (list, facts)
         });
         let flatpak = on(s, enabled(Stage::Flatpak) && on_path("flatpak"), flatpak_updates);
+        let boxes = on(s, has(Stage::Boxes, on_path("bindaru") && on_path("distrobox")), box_updates);
         let firmware = on(s, enabled(Stage::Firmware) && on_path("fwupdmgr"), || {
             let age = look::firmware(prefs.firmware_refresh_days, refresh);
             (age, firmware_updates())
@@ -94,6 +96,7 @@ pub fn gather(
             aur_helper,
             aur_native,
             flatpak: join(flatpak),
+            boxes: join(boxes).flatten(),
             firmware,
             firmware_age,
             reflector: on_path("reflector"),

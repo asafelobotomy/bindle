@@ -34,6 +34,25 @@ pub fn flatpak_apps(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// `bindaru --json box updates`: None when uQ has no boxes, else `package → version (box)`.
+pub fn box_updates(json: &str) -> Result<Option<Vec<String>>, String> {
+    #[derive(Deserialize)]
+    struct Up {
+        #[serde(rename = "box")]
+        box_name: String,
+        package: String,
+        version: String,
+    }
+    #[derive(Deserialize)]
+    struct Out {
+        boxes: Vec<String>,
+        updates: Vec<Up>,
+    }
+    let o: Out = serde_json::from_str(json.trim()).map_err(|e| format!("bindaru: {e}"))?;
+    Ok((!o.boxes.is_empty())
+        .then(|| o.updates.iter().map(|u| format!("{} → {} ({})", u.package, u.version, u.box_name)).collect()))
+}
+
 /// `Device → version` from `fwupdmgr get-updates --json`.
 pub fn firmware(json: &str) -> Result<Vec<String>, String> {
     #[derive(Deserialize)]

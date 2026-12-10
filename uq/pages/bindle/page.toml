@@ -116,7 +116,7 @@ id = "preview-update-only"
 argv = ["/usr/lib/bindle/bindle", "upgrade", "--dry-run", "--json", "--only"]
 output = "json"
 timeout_ms = 120000
-args = [{ name = "stage", pattern = "^(bindle|news|preflight|snapshot|mirrors|pacman|aur|releases|flatpak|firmware|rebuild|uq|pacnew|orphans|services|setup|reboot)$" }]
+args = [{ name = "stage", pattern = "^(bindle|news|preflight|snapshot|mirrors|pacman|aur|releases|flatpak|boxes|firmware|rebuild|uq|pacnew|orphans|services|setup|reboot)$" }]
 
 [[command]]
 id = "preview-whats-new"
@@ -156,7 +156,7 @@ id = "update-only"
 argv = ["/usr/lib/bindle/bindle", "upgrade", "--ndjson", "--only"]
 output = "ndjson"
 timeout_ms = 600000
-args = [{ name = "stage", pattern = "^(bindle|news|preflight|snapshot|mirrors|pacman|aur|releases|flatpak|firmware|rebuild|uq|pacnew|orphans|services|setup|reboot)$" }]
+args = [{ name = "stage", pattern = "^(bindle|news|preflight|snapshot|mirrors|pacman|aur|releases|flatpak|boxes|firmware|rebuild|uq|pacnew|orphans|services|setup|reboot)$" }]
 confirm = "Run only the “%s” update stage now?"
 preview = "preview-update-only"
 
