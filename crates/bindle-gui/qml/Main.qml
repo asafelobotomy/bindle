@@ -13,6 +13,10 @@ ThemedWindow {
     property int page: 0
     readonly property var whatsNew: JSON.parse(backend.whatsNewJson || '{"state": "none"}')
     readonly property bool whatsNewMode: whatsNew.state === "ready" && whatsNew.active === true
+    // Opened for What's new alone (`--whats-new`): leaving it closes the
+    // window; the full setup is the app menu's Bindle, not this.
+    readonly property bool whatsNewOnly: whatsNewMode && whatsNew.only === true
+    readonly property int whatsNewCount: (whatsNew.items || []).length
     readonly property var modePages: [6, 4, 5]
     // The furthest screen visited: the step bar goes back to any of them.
     property int reached: 0
@@ -62,10 +66,14 @@ ThemedWindow {
     // Leave What's new for the wizard: "Not now" (it asks again next time),
     // or `skip` this version (it opens by itself again for a newer Bindle).
     function leaveWhatsNew(skip) {
+        // Read before skipping: that turns the mode off.
+        const close = root.whatsNewOnly && !root.whatsNew.unset;
         if (skip)
             backend.skipWhatsNew();
-        else
+        else if (!close)
             backend.setWhatsNew(false);
+        if (close)
+            return Qt.quit();
         root.reached = 0;
         root.go(0);
     }
@@ -89,7 +97,7 @@ ThemedWindow {
     function nextLabel() {
         if (root.page === 6)
             return root.whatsNew.picked > 0 ? "Review " + root.whatsNew.picked + (root.whatsNew.picked === 1 ? " pick" : " picks")
-                : "Continue to setup";
+                : root.whatsNew.unset ? "Set up Bindle" : root.whatsNewOnly ? "Close" : "Continue to setup";
         switch (root.page) {
         case 0:
             return "Get started";
@@ -225,12 +233,12 @@ ThemedWindow {
             onClicked: root.back()
         }
         ActionButton {
-            visible: root.page === 6
+            visible: root.page === 6 && root.whatsNewCount > 0
             text: "Not now"
             onClicked: root.leaveWhatsNew()
         }
         ActionButton {
-            visible: root.page === 6
+            visible: root.page === 6 && root.whatsNewCount > 0
             text: "Skip this version"
             onClicked: root.leaveWhatsNew(true)
         }

@@ -40,5 +40,9 @@ mod tests {
         let one = r#"{"boxes":["uq-ubuntu"],"updates":[{"box":"uq-ubuntu","package":"tar","version":"1.35"}]}"#;
         assert_eq!(crate::parse::box_updates(one).unwrap(), Some(vec!["tar → 1.35 (uq-ubuntu)".to_string()]));
         assert!(crate::parse::box_updates("oops").is_err());
+        assert!(crate::parse::old_bindaru(
+            "error: unrecognized subcommand 'box'\n\nUsage: bindaru [OPTIONS] <COMMAND>"
+        ));
+        assert!(!crate::parse::old_bindaru("Error: podman: permission denied"));
     }
 }

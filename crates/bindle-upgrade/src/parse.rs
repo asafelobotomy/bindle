@@ -35,6 +35,11 @@ pub fn flatpak_apps(text: &str) -> Vec<String> {
 }
 
 /// `bindaru --json box updates`: None when uQ has no boxes, else `package → version (box)`.
+/// bindaru said it has no `box` command: from before 0.1.24, so no boxes.
+pub fn old_bindaru(stderr: &str) -> bool {
+    stderr.contains("unrecognized subcommand 'box'")
+}
+
 pub fn box_updates(json: &str) -> Result<Option<Vec<String>>, String> {
     #[derive(Deserialize)]
     struct Up {
