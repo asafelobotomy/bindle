@@ -22,7 +22,7 @@ pub const GROUPS: [(Kind, &str); 5] = [
     (Kind::Updated, "Changed since it was set up"),
     (Kind::Retired, "No longer in Bindle (clean-up)"),
     (Kind::Removed, "You took these out of your setup (clean-up)"),
-    (Kind::Optional, "New in this version (optional)"),
+    (Kind::Optional, "New since you last looked (optional)"),
 ];
 
 /// How the page was left.

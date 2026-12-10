@@ -136,7 +136,7 @@ pub fn run(catalog: &Catalog, facts: &Facts, a: WhatsNewArgs) -> Result<()> {
                 return Ok(());
             }
             tui::whatsnew::Ended::Skip => {
-                whatsnew_state::skip_this_version()?;
+                whatsnew_state::mark_reviewed()?;
                 println!("Skipped: it opens by itself again for a newer Bindle (`bindle whats-new` any time).");
                 return Ok(());
             }
@@ -183,7 +183,7 @@ fn apply_picks(
     }
     if matches!(outcome, Outcome::Applied | Outcome::NothingToDo) && real {
         // Done with this version: it opens by itself again for a newer Bindle.
-        whatsnew_state::skip_this_version()?;
+        whatsnew_state::mark_reviewed()?;
     }
     if kept > 0 && matches!(outcome, Outcome::Applied) {
         println!("Cleaned up {kept} retired module(s); their packages stay installed (see above to remove them).");

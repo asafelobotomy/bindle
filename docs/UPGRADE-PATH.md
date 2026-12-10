@@ -106,7 +106,7 @@ record with the saved selection (`~/.config/bindle/selection.toml`, else
 | Changed since it was set up | applied modules whose content changed: `+ installs gutenprint`, `~ changes /etc/…` with a line diff, units, groups, commands, release pins | yes |
 | No longer in Bindle (clean-up) | applied modules that left the catalog or the profile, that a selected module replaces, or that no longer fit this computer, with what the clean-up does | no |
 | You took these out of your setup (clean-up) | applied modules the user excluded from their selection; what they set up is still here | no |
-| New in this version (optional) | modules `catalog/changes.toml` lists for versions after the last apply, that fit this computer and aren't selected | no |
+| New since you last looked (optional) | modules `catalog/changes.toml` lists for versions after the last What's new you went through (`reviewed` in whats-new.json; else the first setup; bindleUP's own apply of the ticked items doesn't count), that fit this computer and aren't selected | no |
 
 `catalog/changes.toml` covers what a diff can't infer, validated against the
 catalog by the tests:

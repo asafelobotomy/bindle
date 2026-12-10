@@ -26,6 +26,11 @@ pub struct State {
     /// that this user installed fresh (never news).
     #[serde(default)]
     pub notes_seen: Option<String>,
+    /// The newest version whose What's new the user went through (applied
+    /// or skipped it themselves). Optional items count as new from here.
+    /// bindleUP's own apply sets `skipped`, never this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewed: Option<String>,
 }
 
 /// What to do with the release notes of the running version.
@@ -119,6 +124,15 @@ fn save(s: &State) -> Result<()> {
 pub fn skip_this_version() -> Result<()> {
     let mut s = load_for_update()?;
     s.skipped = Some(VERSION.into());
+    save(&s)
+}
+
+/// The user went through this version's What's new themselves (applied
+/// their picks or skipped it): done with it, optional items included.
+pub fn mark_reviewed() -> Result<()> {
+    let mut s = load_for_update()?;
+    s.skipped = Some(VERSION.into());
+    s.reviewed = Some(VERSION.into());
     save(&s)
 }
 
