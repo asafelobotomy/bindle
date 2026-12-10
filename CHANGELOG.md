@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.100 — 2026-12-10
+
+- **Factory Restore and "Keep the installer on this computer" work again.** They stopped with "the ISO's signature isn't a good one by a key of Arch's" on every try, with a perfectly good download: archlinux-keyring (20261204) ships pacman's Arch keyring ASCII-armored, and gpgv, which checks the ISO, only reads binary keyrings, so it found no Arch key at all. Bindle now turns an armored keyring into a binary one (in a private temporary folder, removed afterwards) before checking. Checked against the real 2026.12.01 ISO.
+- When the check does fail, the message now says why: a damaged download, a key pacman's keyring doesn't have, or an expired or revoked key.
+
 ## 0.1.98 — 2026-12-10
 
 - **bindleUP updates apps from other distros' packages** (new stage `boxes`, "Container apps"): when bindaru 0.1.24+ installed a .deb or .rpm app in one of uQ's Distrobox boxes (`uq-ubuntu`, `uq-fedora`), bindleUP checks the boxes with the other network checks (`bindaru box updates`), lists what is new, and updates them as you with `bindaru box upgrade` (packages and the vendors' own update sources inside the box). No boxes, no stage. uQ's bar counts these updates too. `--skip boxes` leaves it out.

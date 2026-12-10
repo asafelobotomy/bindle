@@ -26,6 +26,7 @@ const STAGING: &str = "/var/cache/bindle/pkg";
 /// The only directory `--log` may name a file in (opened as root).
 const LOG_DIR: &str = "/var/log/bindle/";
 
+mod iso_sig;
 pub mod recover;
 mod restore;
 mod run_snapshot;
