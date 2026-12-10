@@ -187,3 +187,8 @@ version = "0.1.94"
 modules = ["snapshot-boot"]
 why = "New in Bindle 0.1.94: when an update leaves the system unable to start, pick one of the latest snapshots in the boot menu. It starts as it was, with the kernel it had, and whatever changes while it runs stays in memory. `bindle rollback` or the Recovery window keeps it for good; a restart goes back. Bindle keeps the kernel from before each kernel update on the boot partition for this."
 ticked_with = "snapper"
+
+[[added]]
+version = "0.1.95"
+modules = ["network-quiet", "usbguard", "flathub-verified"]
+why = "New in Bindle 0.1.95: networks you join no longer learn your computer's name, and IPv6 uses short-lived addresses (on for everyone). For the Privacy add-on: new USB devices stay switched off until you allow them, and uQ asks \"Allow this device?\" when one is plugged in. And an option to install only verified apps from Flathub."
