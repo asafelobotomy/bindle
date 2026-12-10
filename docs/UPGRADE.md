@@ -98,9 +98,19 @@ up the terminal doesn't echo, and anything typed into it then, or during the una
 away when the helper answers, before pacman's own questions and when bindleup ends, so a password typed
 there by mistake never reaches the shell (its prompt, or its history as a command).
 
-Each stage prints `==> [n/N] Title: summary` and its details (up to 12
-lines). The run ends with one row per stage: done, current, note, skipped,
-held or failed. Exit status 1 when a stage failed. Each failed stage is also written to the user journal as `bindle: [BINDLE-004] bindleUP: <stage> failed: …` (`systemd-cat -t bindle`), from the terminal, the window and uQ Settings alike, which uQ's Settings › Problems reads (uQ 0.3.36+, through `identifiers` in `uq/diag/bindle.toml`).
+What a terminal shows (`crates/bindle-cli/src/upgrade_print.rs`, rules in
+`bindle-upgrade/src/tidy.rs`): each stage with work prints `==> Title: summary` and its details (up
+to 12 lines); stages with nothing to do are left to the end. pacman, paru and the rest run with their
+output line by line, not on the terminal (only `--choose` gives them the terminal, since they may ask
+there), and their narration is kept out of sight: the steps (resolving, checking keyring, hooks),
+the package tables the details already list, download progress, makepkg's steps and a build's
+compiler output, install scripts' setup hints. Warnings, errors, `::` notices and Bindle's own lines
+stay. The step in progress (`… upgrading glibc`, `… Compiling serde v1.0`) shows on one line that is
+redrawn. The update window's log uses the same rules. Every line, hidden or not, goes to
+`~/.cache/bindle/upgrade-<time>.log` (the terminal says where at the end); `--verbose` (`-v`) prints
+them all as they come, as before. The run ends with a short summary: failures and held stages first,
+then what was done and the notes, then one line for the stages that were up to date and one per
+reason stages were left out. Exit status 1 when a stage failed. Each failed stage is also written to the user journal as `bindle: [BINDLE-004] bindleUP: <stage> failed: …` (`systemd-cat -t bindle`), from the terminal, the window and uQ Settings alike, which uQ's Settings › Problems reads (uQ 0.3.36+, through `identifiers` in `uq/diag/bindle.toml`).
 
 ## Preferences
 

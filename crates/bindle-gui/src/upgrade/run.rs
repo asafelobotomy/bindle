@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use bindle_run::client::{Launch, NO_AGENT};
 use bindle_upgrade::run::{Outcome, RunOpts, StageResult, Ui};
+use bindle_upgrade::tidy::{Line, Tidy};
 use bindle_upgrade::{Stage, StagePlan, report};
 use serde::Serialize;
 
@@ -125,6 +126,8 @@ struct Window<'a, F: FnMut(&RunState) + Send> {
     answers: BTreeMap<Stage, bool>,
     current: Option<Stage>,
     all: Vec<String>,
+    /// The page shows what matters; the log file keeps every line.
+    tidy: Tidy,
 }
 
 impl<F: FnMut(&RunState) + Send> Ui for Window<'_, F> {
@@ -146,6 +149,10 @@ impl<F: FnMut(&RunState) + Send> Ui for Window<'_, F> {
 
     fn line(&mut self, line: &str) {
         self.all.push(format!("    {line}"));
+        let line = match self.tidy.sort(line) {
+            Line::Show(text) | Line::Status(text) => text,
+            Line::Hide => return,
+        };
         self.live.change(false, |state| {
             if state.log.len() >= LOG_LINES {
                 state.log.drain(..=state.log.len() - LOG_LINES);
@@ -198,7 +205,7 @@ pub fn run(
         packaged: how.packaged,
     };
     let live = Live::new(state, publish);
-    let mut w = Window { live: &live, answers, current: None, all: vec![] };
+    let mut w = Window { live: &live, answers, current: None, all: vec![], tidy: Tidy::new() };
     let (results, handed) = std::thread::scope(|scope| {
         let ticker = scope.spawn(|| live.tick());
         let out = bindle_upgrade::run::run_handing_over(plans, after, &opts, &mut w, true);
@@ -241,12 +248,7 @@ pub fn go_on(handed: Option<String>) -> std::io::Error {
 
 /// The whole run, in `~/.cache/bindle/upgrade-<time>.log`.
 fn save_log(lines: &[String]) -> Option<String> {
-    let dir = std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))?
-        .join("bindle");
-    fs::create_dir_all(&dir).ok()?;
-    let path = dir.join(format!("upgrade-{}.log", bindle_run::sys::now_id()));
+    let path = report::log_file()?;
     fs::write(&path, lines.join("\n") + "\n").ok()?;
     Some(path.display().to_string())
 }
