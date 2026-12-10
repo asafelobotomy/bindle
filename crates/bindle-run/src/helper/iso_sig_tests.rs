@@ -94,20 +94,14 @@ fn a_revoked_key_is_refused() {
 }
 
 #[test]
-fn no_temporary_files_are_left() {
-    let Some(r) = rig("clean") else { return };
-    let before = leftovers();
-    r.check("armored.gpg").unwrap();
-    assert_eq!(leftovers(), before);
-}
-
-fn leftovers() -> usize {
-    let me = format!("bindle-isosig-{}-", std::process::id());
-    fs::read_dir(std::env::temp_dir())
-        .unwrap()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&me))
-        .count()
+fn the_private_folder_is_private_and_removed() {
+    use std::os::unix::fs::PermissionsExt;
+    let work = Work::new().unwrap();
+    let dir = work.0.clone();
+    assert_eq!(fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+    fs::write(dir.join("archlinux.gpg"), b"x").unwrap();
+    drop(work);
+    assert!(!dir.exists(), "{} is left", dir.display());
 }
 
 /// The real thing, by hand: `BINDLE_REAL_ISO=dir/with/iso+sig
