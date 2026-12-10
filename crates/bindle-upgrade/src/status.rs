@@ -14,8 +14,16 @@ use crate::{Stage, StagePlan, Todo};
 /// The stages that update something. The others (snapshot, mirrors,
 /// config files, orphans…) only come with an update or tidy up after one,
 /// so on their own they don't put an icon in the bar.
-pub const UPDATES: [Stage; 7] =
-    [Stage::Bindle, Stage::Pacman, Stage::Aur, Stage::Releases, Stage::Flatpak, Stage::Firmware, Stage::Rebuild];
+pub const UPDATES: [Stage; 8] = [
+    Stage::Bindle,
+    Stage::Pacman,
+    Stage::Aur,
+    Stage::Releases,
+    Stage::Flatpak,
+    Stage::Boxes,
+    Stage::Firmware,
+    Stage::Rebuild,
+];
 
 /// One stage with something to update.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
