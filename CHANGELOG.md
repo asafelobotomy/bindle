@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.104 — 2026-12-11
+
+- **The system's upkeep jobs stay out of your way** (`background-jobs`, on everywhere): Btrfs scrub and balance, TRIM, the package cache clean-up, manual pages, `pkgfile`, snapshot clean-up, the keyring sync, `locate`'s index and ClamAV's daily signature update run in one background group (`background.slice`) that only gets the CPU when nothing else wants it (`CPUWeight=idle`). systemd has such a group for user sessions but none for the system: units that asked for `background.slice` (oysterAV's checks) landed in a group with as large a share as every desktop app together. oysterAV 0.20.2 ships the same group for its own checks.
+- **Btrfs balance really runs weekly.** The timers' own files say monthly, and the weekly period in `/etc/default/btrfsmaintenance` only reaches them through `btrfsmaintenance-refresh`, which nothing ran: on an existing system the balance never ran at all. Bindle now runs it once and turns on its watcher (`btrfsmaintenance-refresh.path`), so a change to that file takes effect by itself.
+- **A scrub no longer takes the whole disk.** It read at 1.1 GB/s for three minutes on an NVMe drive, where the idle IO priority it asks for does nothing; it is capped at 400 MB/s per device (about nine minutes for 200 GB).
+- **A stale grub-btrfs link goes.** Removing grub-btrfs for "Start an earlier snapshot" left `grub-btrfsd.service` switched on, pointing at nothing; only such dangling links are removed.
+
 ## 0.1.101 — 2026-12-10
 
 - **"Ask before new USB devices work" no longer stops USBGuard from starting.** Bindle wrote its input-device rules (`/etc/usbguard/rules.d/50-bindle-input.conf`) readable by everyone, and usbguard-daemon refuses to start while any rules file is: the service failed at every boot, so no USB device was being checked at all. The file is now root-only (0600); What's new rewrites it on existing systems, and the catalog check rejects any usbguard file that isn't.

@@ -197,3 +197,8 @@ why = "New in Bindle 0.1.95: networks you join no longer learn your computer's n
 version = "0.1.97"
 modules = ["gutcheck"]
 why = "New in Bindle 0.1.97: GutCheck for developers. It checks the repos in ~/Projects every hour for work that is only on this computer, failing CI and pull requests ready to merge, and uQ's bar shows a dot when one needs you."
+
+[[added]]
+version = "0.1.104"
+modules = ["background-jobs"]
+why = "New in Bindle 0.1.104: the system's scheduled upkeep (Btrfs scrub and balance, TRIM, the package cache, manual pages, snapshot clean-up, signature updates) runs in one background group that only gets the CPU when nothing else wants it. And Btrfs balance now really runs weekly, with scrubs capped at 400 MB/s so the disk stays yours."
