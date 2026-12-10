@@ -11,6 +11,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("page.toml", include_str!("../../../../uq/pages/bindle/page.toml")),
     ("Page.qml", include_str!("../../../../uq/pages/bindle/Page.qml")),
     ("logic.js", include_str!("../../../../uq/pages/bindle/logic.js")),
+    ("uq-page.js", include_str!("../../../../uq/pages/bindle/uq-page.js")),
     ("Outcome.qml", include_str!("../../../../uq/pages/bindle/Outcome.qml")),
     ("ProgressView.qml", include_str!("../../../../uq/pages/bindle/ProgressView.qml")),
     ("SetupTab.qml", include_str!("../../../../uq/pages/bindle/SetupTab.qml")),
