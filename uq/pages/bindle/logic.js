@@ -1,4 +1,5 @@
 .pragma library
+.import "uq-page.js" as UqPage
 // The Bindle page's pure logic: no Qt calls, so Node can test it (tests/uq/logic.test.mjs).
 // Everything `bindle` prints is untrusted: it is read defensively, a wrong type becomes an empty or
 // "couldn't read" result, lists are capped and strings are cut. The words are the ones of the
@@ -31,7 +32,7 @@ function cut(text, limit) {
 }
 
 function plural(n, one, many) {
-    return n + " " + (n === 1 ? one : many);
+    return UqPage.plural(n, one, many);
 }
 
 function str(v, fallback, limit) {
@@ -59,7 +60,7 @@ function argsProblem(command, args) {
 // ---- results
 
 function isCancelled(result) {
-    return !!result && result.cancelled === true;
+    return UqPage.isCancelled(result);
 }
 
 /// A command's answer as {ok, error, output}: bindle's own error line when it refused, else the
@@ -91,12 +92,7 @@ function textOutcome(result, okText) {
 }
 
 function withNote(notes, key, note) {
-    const next = Object.assign({}, notes);
-    if (note === null || note === undefined)
-        delete next[key];
-    else
-        next[key] = note;
-    return next;
+    return UqPage.withNote(notes, key, note);
 }
 
 function problemOf(result, what) {

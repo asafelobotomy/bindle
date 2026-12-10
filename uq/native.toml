@@ -29,3 +29,15 @@ files = ["crates/bindle-gui/qml/UqCopy.qml"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-qml]
+version = "1.0.0"
+files = ["crates/bindle-gui/qml/UqMenuItem.qml"]
+
+[uq-page]
+version = "1.0.0"
+files = ["uq/pages/bindle/uq-page.js"]
+
+[uq-aur]
+version = "1.0.0"
+files = ["scripts/aur-files.sh"]
