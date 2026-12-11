@@ -1,7 +1,9 @@
 # Bindle (with bindleUP) and bindaru meet at a few fixed points: the helpers' shared lock, the
 # password policy, the launchers each opens of the other, uQ's kits, where AUR recipes come from.
 # scripts/check-family.sh compares this repository with the other one's main branch, on every
-# change here and once a week (for a change made there).
+# change here and once a week (for a change made there). A pull request whose branch also exists
+# in the other repository is compared with that branch instead, so a change made on both sides at
+# once (a kit bump, say) can pass in both before either merges.
 name: family
 on:
   push:
@@ -23,9 +25,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Pick the bindaru branch to compare with
+        id: other
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=main
+          if [ -n "$HEAD_REF" ] &&
+              git ls-remote --exit-code --heads https://github.com/asafelobotomy/bindaru.git "refs/heads/$HEAD_REF" >/dev/null; then
+              ref=$HEAD_REF
+          fi
+          echo "Comparing with bindaru $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: asafelobotomy/bindaru
+          ref: ${{ steps.other.outputs.ref }}
           path: .family/bindaru
           persist-credentials: false
       - run: scripts/check-family.sh .family/bindaru
