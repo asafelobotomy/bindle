@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.106 — 2026-12-11
+
+- **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and Open Bindle in the page header.
+
 ## 0.1.105 — 2026-12-11
 
 From a review of every system file Bindle writes, checked against a real uQ machine's boot log.
