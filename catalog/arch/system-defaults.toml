@@ -113,3 +113,31 @@ files = [
   { path = "/etc/systemd/system.conf.d/10-bindle-timeout.conf", content = "# Managed by Bindle\n[Manager]\nDefaultTimeoutStopSec=15s\n" },
   { path = "/etc/systemd/user.conf.d/10-bindle-timeout.conf", content = "# Managed by Bindle\n[Manager]\nDefaultTimeoutStopSec=15s\n" },
 ]
+
+[[module]]
+id = "background-jobs"
+group = "Firmware & upkeep"
+name = "Upkeep jobs stay out of your way"
+description = "The system's scheduled upkeep (Btrfs scrub and balance, TRIM, the package cache, manual pages, snapshot clean-up, virus signature updates) runs in one background group that only gets the CPU when nothing else wants it, like oysterAV's own checks."
+default = true
+# systemd ships a background.slice for user sessions (CPUWeight=30) but none for the system: a
+# system unit with Slice=background.slice landed in a top-level slice at the default weight, as
+# large a share as every desktop app together. CPUWeight=idle on the slice (cgroup cpu.idle)
+# makes the whole group idle against system.slice and user.slice. oysterAV 0.20.2+ ships the same
+# slice in /usr/lib for its own checks; this copy in /etc wins and is identical. The drop-ins
+# move the distro's own upkeep units into it; a drop-in for a unit that isn't installed does nothing.
+files = [
+  { path = "/etc/systemd/system/background.slice", content = "# Managed by Bindle (background-jobs)\n[Unit]\nDescription=Background jobs: CPU only when nothing else wants it\nDefaultDependencies=no\nBefore=slices.target\n\n[Slice]\nCPUWeight=idle\nIOWeight=10\n" },
+  { path = "/etc/systemd/system/btrfs-scrub.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/btrfs-balance.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/btrfs-trim.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/btrfs-defrag.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/fstrim.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/man-db.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/pkgfile-update.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/paccache.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/snapper-cleanup.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/clamav-freshclam-once.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/archlinux-keyring-wkd-sync.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+  { path = "/etc/systemd/system/plocate-updatedb.service.d/50-bindle-background.conf", content = "# Managed by Bindle (background-jobs)\n[Service]\nSlice=background.slice\n" },
+]

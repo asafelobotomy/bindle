@@ -160,8 +160,35 @@ description = "Monthly scrub of the root filesystem to find (and, with redundanc
 when = ["fs:btrfs"]
 packages = ["btrfsmaintenance"]
 # The balance only rewrites blocks at most 10% used (btrfsmaintenance's defaults): minutes, not hours.
-enable = ["btrfs-scrub.timer", "btrfs-balance.timer"]
-notes = ["Schedules and mount points are in /etc/default/btrfsmaintenance."]
+# The timers' own files say monthly for both; the periods in /etc/default/btrfsmaintenance
+# (balance weekly) only reach them through btrfsmaintenance-refresh, which writes each timer's
+# schedule.conf. Nothing ran it, so the balance stayed monthly (and off where never enabled).
+# The .path re-runs it (as btrfsmaintenance-refresh.service) whenever that file changes; the
+# command runs it once now. It replaces
+# the whole <timer>.d folder, so nothing else of Bindle's goes there.
+enable = ["btrfs-scrub.timer", "btrfs-balance.timer", "btrfsmaintenance-refresh.path"]
+root_commands = [
+  # The script writes the drop-ins but never reloads systemd, so the new schedule would wait for
+  # the next daemon-reload; reload and restart the timers here (not in the installer's chroot).
+  { argv = ["sh", "-ec", """
+/usr/share/btrfsmaintenance/btrfsmaintenance-refresh-cron.sh systemd-timer
+if ! systemd-detect-virt -q --chroot; then
+    systemctl daemon-reload
+    systemctl try-restart btrfs-scrub.timer btrfs-balance.timer
+fi"""], unless = [{ path = "/etc/systemd/system/btrfs-balance.timer.d/schedule.conf", contains = "OnCalendar=" }] },
+]
+notes = ["Schedules and mount points are in /etc/default/btrfsmaintenance; a change there takes effect by itself."]
+# A scrub reads the whole disk as fast as it can: 1.1 GB/s for three minutes on an NVMe drive,
+# where the idle IO class it asks for does nothing (kyber and "none" ignore it). Capping it at
+# 400 MB/s per device (the kernel's scrub_speed_max, 5.14+) leaves the disk to the desktop; a
+# 200 GB scrub takes about nine minutes. The cap stays for scrubs started by hand too.
+[[module.files]]
+path = "/etc/systemd/system/btrfs-scrub.service.d/50-bindle-speed.conf"
+content = '''
+# Managed by Bindle (btrfs-maintenance)
+[Service]
+ExecStartPre=-/bin/sh -c 'for f in /sys/fs/btrfs/*/devinfo/*/scrub_speed_max; do [ -w "$$f" ] && echo 400m > "$$f"; done; true'
+'''
 
 [[module]]
 id = "secure-boot-tools"

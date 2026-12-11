@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.104 — 2026-12-11
+
+- **The system's upkeep jobs stay out of your way** (`background-jobs`, on everywhere): Btrfs scrub and balance, TRIM, the package cache clean-up, manual pages, `pkgfile`, snapshot clean-up, the keyring sync, `locate`'s index and ClamAV's daily signature update run in one background group (`background.slice`) that only gets the CPU when nothing else wants it (`CPUWeight=idle`). systemd has such a group for user sessions but none for the system: units that asked for `background.slice` (oysterAV's checks) landed in a group with as large a share as every desktop app together. oysterAV 0.20.2 ships the same group for its own checks.
+- **Btrfs balance really runs weekly.** The timers' own files say monthly, and the weekly period in `/etc/default/btrfsmaintenance` only reaches them through `btrfsmaintenance-refresh`, which nothing ran: on an existing system the balance never ran at all. Bindle now runs it once and turns on its watcher (`btrfsmaintenance-refresh.path`), so a change to that file takes effect by itself.
+- **A scrub no longer takes the whole disk.** It read at 1.1 GB/s for three minutes on an NVMe drive, where the idle IO priority it asks for does nothing; it is capped at 400 MB/s per device (about nine minutes for 200 GB).
+- **A stale grub-btrfs link goes.** Removing grub-btrfs for "Start an earlier snapshot" left `grub-btrfsd.service` switched on, pointing at nothing; only such dangling links are removed.
+
 ## 0.1.102 — 2026-12-10
 
 - **"Open What's new" opens What's new, not Bindle's whole setup.** After bindleUP applied the ticked What's new items by itself, the optional ones (17 new privacy and security extras since 0.1.93, for example) were counted against the apply bindleUP had just made, so they vanished unseen: the notification still said "21 to review", but the window found nothing and showed the full setup (Welcome, Profile, Choose…) in its place. Optional items now count as new from the last What's new *you* went through (applied or skipped in the window, the terminal or uQ Settings; stored as `reviewed` in `~/.local/state/bindle/whats-new.json`), else from the Bindle that first set the computer up. bindleUP's own apply no longer counts as looking.

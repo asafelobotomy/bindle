@@ -140,6 +140,10 @@ root_commands = [
   ["sh", "-ec", "if command -v mkinitcpio >/dev/null; then mkinitcpio -P; fi"],
   { argv = ["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], when = ["boot:grub"] },
   ["bindle", "boot-menu", "update"],
+  # grub-btrfs is replaced by this module (package_conflicts), but removing the package left its
+  # grub-btrfsd.service link in multi-user.target.wants, pointing at nothing. Only dangling
+  # links go: a grub-btrfsd someone installed again keeps its link.
+  ["sh", "-c", 'for l in /etc/systemd/system/*.wants/grub-btrfsd.service; do if [ -L "$l" ] && [ ! -e "$l" ]; then rm -f -- "$l"; fi; done; true'],
 ]
 enable = ["bindle-boot-menu.path"]
 notes = [
