@@ -32,6 +32,7 @@ ColumnLayout {
 
         SettingRow {
             settingId: "history"
+            iconName: "view-history"
             label: tab.view === null ? "Reading Bindle's history…" : (tab.ready ? (tab.view.snapshots.length === 0 ? "Bindle hasn't changed anything on this system yet." : Logic.plural(tab.view.snapshots.length, "snapshot", "snapshots")) : "History")
             highlight: tab.host ? tab.host.highlight : ""
             Layout.fillWidth: true

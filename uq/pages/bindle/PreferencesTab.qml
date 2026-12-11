@@ -11,6 +11,20 @@ import "logic.js" as Logic
 ColumnLayout {
     id: tab
 
+    /// Each Preferences row's icon, by its key.
+    readonly property var prefIcons: ({
+        "news_days": "news-subscribe",
+        "mirror_max_age_days": "network-server",
+        "firmware_refresh_days": "cpu",
+        "space.root_mb": "drive-harddisk",
+        "space.boot_mb": "drive-harddisk",
+        "space.efi_mb": "drive-harddisk",
+        "battery_min_percent": "battery",
+        "battery_max_packages": "battery",
+        "bar_icon": "view-visible",
+        "releases.follow": "system-software-update"
+    })
+
     property var host
     property var view: null
     property var watching: null
@@ -103,6 +117,7 @@ ColumnLayout {
                     SettingRow {
                         settingId: pref.modelData.key === "space.root_mb" ? "space" : (pref.modelData.key === "battery_min_percent" ? "battery" : (pref.modelData.key === "releases.follow" ? "follow" : (pref.modelData.key === "bar_icon" ? "bar-icon" : pref.modelData.key)))
                         label: pref.modelData.label + (pref.modelData.unit !== "" && pref.modelData.kind === "int" ? " (" + pref.modelData.unit + ")" : "")
+                        iconName: tab.prefIcons[pref.modelData.key] || "configure"
                         highlight: tab.host ? tab.host.highlight : ""
                         Layout.fillWidth: true
 
@@ -187,6 +202,7 @@ ColumnLayout {
 
                 SettingRow {
                     label: app.modelData.app
+                    iconName: "system-software-install"
                     Layout.fillWidth: true
 
                     UqComboBox {
@@ -214,25 +230,6 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
             }
-        }
-    }
-
-    SettingsCard {
-        title: "More in Bindle"
-        iconName: "bindle"
-        help: "Picking apps, choosing what's new item by item and the other recovery tools are in Bindle's own window."
-        Layout.fillWidth: true
-
-        QQC2.Button {
-            text: "Open Bindle"
-            icon.name: "window-new"
-            enabled: tab.idle
-            onClicked: tab.host.write("more", "open", [], "Bindle is opening in its own window.")
-        }
-        Outcome {
-            host: tab.host
-            noteKey: "more"
-            Layout.fillWidth: true
         }
     }
 }
