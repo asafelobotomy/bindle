@@ -199,6 +199,11 @@ modules = ["gutcheck"]
 why = "New in Bindle 0.1.97: GutCheck for developers. It checks the repos in ~/Projects every hour for work that is only on this computer, failing CI and pull requests ready to merge, and uQ's bar shows a dot when one needs you."
 
 [[added]]
-version = "0.1.103"
+version = "0.1.104"
+modules = ["background-jobs"]
+why = "New in Bindle 0.1.104: the system's scheduled upkeep (Btrfs scrub and balance, TRIM, the package cache, manual pages, snapshot clean-up, signature updates) runs in one background group that only gets the CPU when nothing else wants it. And Btrfs balance now really runs weekly, with scrubs capped at 400 MB/s so the disk stays yours."
+
+[[added]]
+version = "0.1.105"
 modules = ["split-lock-off", "file-watchers", "location-off"]
-why = "New in Bindle 0.1.103: for Gaming, no deliberate slowdown for games that make split locks; for Developer, room for 1024 file watchers (editors, language servers, build watchers); for Privacy, apps can't find where you are from the Wi-Fi networks around you."
+why = "New in Bindle 0.1.105: for Gaming, no deliberate slowdown for games that make split locks; for Developer, room for 1024 file watchers (editors, language servers, build watchers); for Privacy, apps can't find where you are from the Wi-Fi networks around you."
