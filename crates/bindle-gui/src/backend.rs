@@ -295,7 +295,7 @@ impl Backend {
                 };
                 let last = crate::apply::run(&plan, &facts, &sel, sandbox, publish);
                 let note = match whats_new && last.state == "done" {
-                    true => bindle_run::whatsnew_state::skip_this_version()
+                    true => bindle_run::whatsnew_state::mark_reviewed()
                         .err()
                         .map(|e| format!("Couldn't mark What's new as done: {e:#}")),
                     false => None,
@@ -357,7 +357,7 @@ impl Backend {
 
     fn skip_whats_new(self: Pin<&mut Self>) {
         if self.real_run() {
-            let _ = bindle_run::whatsnew_state::skip_this_version();
+            let _ = bindle_run::whatsnew_state::mark_reviewed();
         }
         self.set_whats_new(false);
     }

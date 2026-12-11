@@ -14,6 +14,11 @@ From a review of every system file Bindle writes, checked against a real uQ mach
 - New for Gaming: **No slowdown for split-lock games** (`kernel.split_lock_mitigate = 0`, as SteamOS does).
 - New for Developer: **Room for file watchers** (1024 inotify instances per user instead of 128).
 - New for Privacy: **No location from nearby Wi-Fi** (GeoClue's Wi-Fi and IP lookups off).
+## 0.1.102 — 2026-12-10
+
+- **"Open What's new" opens What's new, not Bindle's whole setup.** After bindleUP applied the ticked What's new items by itself, the optional ones (17 new privacy and security extras since 0.1.93, for example) were counted against the apply bindleUP had just made, so they vanished unseen: the notification still said "21 to review", but the window found nothing and showed the full setup (Welcome, Profile, Choose…) in its place. Optional items now count as new from the last What's new *you* went through (applied or skipped in the window, the terminal or uQ Settings; stored as `reviewed` in `~/.local/state/bindle/whats-new.json`), else from the Bindle that first set the computer up. bindleUP's own apply no longer counts as looking.
+- **What's new opened by itself is only What's new.** Opened from bindleUP, its notification, or `bindle whats-new`: with nothing picked the button is Close, and Not now, Skip this version and Close all close the window. With nothing new it says so ("Nothing new: this computer has everything Bindle would set up for you") instead of starting the setup; only a computer Bindle never set up gets a "Set up Bindle" button. The optional group is now "New since you last looked", and the header counts from the version you last reviewed.
+- bindleUP's Container apps check no longer reports "couldn't check (unrecognized subcommand 'box')" when the installed bindaru predates boxes (0.1.24); the same run usually updates it.
 
 ## 0.1.101 — 2026-12-10
 
