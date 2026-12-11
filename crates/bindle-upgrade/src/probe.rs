@@ -262,6 +262,9 @@ fn flatpak_updates() -> Listed<String> {
 fn box_updates() -> Option<Listed<String>> {
     match capture(&["bindaru", "--json", "box", "updates"]) {
         Ok((0, out, _)) => parse::box_updates(&out).transpose(),
+        // A bindaru from before 0.1.24 (often the one this run updates): it
+        // has no boxes to update.
+        Ok((_, _, err)) if parse::old_bindaru(&err) => None,
         Ok((_, _, err)) => Some(Err(first_line(&err))),
         Err(e) => Some(Err(e)),
     }

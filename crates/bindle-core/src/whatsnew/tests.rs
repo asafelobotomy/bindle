@@ -26,6 +26,7 @@ fn facts(installed: &[&str]) -> Facts {
 fn record(version: &str, modules: &[(&str, Content)]) -> Record {
     Record {
         version: Some(version.into()),
+        first_version: Some(version.into()),
         modules: modules.iter().map(|(id, c)| (id.to_string(), c.clone())).collect(),
         unrecorded: Default::default(),
     }
@@ -48,7 +49,14 @@ fn run_as(
     let files: BTreeMap<String, String> = files.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
     let current = |path: &str| files.get(path).cloned();
     let excluded: std::collections::BTreeSet<String> = ["firefox".to_string()].into();
-    diff(rec, p, &catalog, table, &Now { facts: &f, current_file: &current, excluded: &excluded }, version)
+    diff(
+        rec,
+        p,
+        &catalog,
+        table,
+        &Now { facts: &f, current_file: &current, excluded: &excluded, reviewed: None },
+        version,
+    )
 }
 
 fn kinds(w: &WhatsNew) -> Vec<(String, Kind, bool)> {
@@ -121,6 +129,38 @@ fn optional_modules_new_since_the_last_apply_are_unticked() {
     // A 0.1.8 build that just set this computer up: the 0.1.9 entry is for
     // a release it isn't, so nothing opens.
     assert!(run_as("0.1.8", &rec, &p, &table, &["firefox"], &[]).is_empty(), "not released yet");
+}
+
+/// bindleUP applies the ticked items by itself, which moves the record to
+/// this version: the optional ones must stay until the user goes through
+/// What's new (they vanished, and "Open What's new" found nothing).
+#[test]
+fn optional_modules_stay_until_the_user_went_through_whats_new() {
+    let table =
+        Changes::parse("[[added]]\nversion = \"0.1.9\"\nmodules = [\"bash-completion\"]\nwhy = \"Tab completion.\"\n")
+            .unwrap();
+    let rec =
+        Record { first_version: Some("0.1.8".into()), ..record("0.1.9", &[("firefox", content(&["firefox"], &[]))]) };
+    let p = plan(&[("firefox", content(&["firefox"], &[]))]);
+    let catalog = Catalog::arch().unwrap();
+    let f = facts(&["firefox"]);
+    let none = |_: &str| None;
+    let excluded = Default::default();
+    let look = |reviewed| {
+        diff(
+            &rec,
+            &p,
+            &catalog,
+            &table,
+            &Now { facts: &f, current_file: &none, excluded: &excluded, reviewed },
+            "0.1.9",
+        )
+    };
+    let w = look(None);
+    assert_eq!(kinds(&w), [("bash-completion".into(), Kind::Optional, false)], "bindleUP's apply isn't a review");
+    assert_eq!(w.since.as_deref(), Some("0.1.8"), "new since the first setup");
+    assert_eq!(kinds(&look(Some("0.1.8"))).len(), 1);
+    assert!(look(Some("0.1.9")).is_empty(), "went through 0.1.9's What's new");
 }
 
 #[test]

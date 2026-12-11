@@ -23,7 +23,7 @@ QQC2.ScrollView {
         ["updated", "Changed since it was set up", "This Bindle sets these up differently; the exact changes are below."],
         ["retired", "No longer in Bindle", "Tick to clean up what they left: their files and services. Packages stay."],
         ["removed", "You took these out of your setup", "What they set up is still here. Tick to clean it up: their files and services. Packages stay."],
-        ["optional", "New in this version", "Optional: not part of your setup unless you tick them."]
+        ["optional", "New since you last looked", "Optional extras added to Bindle: not part of your setup unless you tick them."]
     ]
 
     contentWidth: availableWidth
@@ -42,8 +42,20 @@ QQC2.ScrollView {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Theme.textMuted
-            text: (page.whatsNew.since ? "Since Bindle " + page.whatsNew.since + " set this computer up. " : "")
+            visible: page.items.length > 0
+            text: (page.whatsNew.since ? "New since Bindle " + page.whatsNew.since + ", for the setup on this computer. " : "")
                 + "Tick what to apply; the next page shows every change before anything runs, and Bindle saves the files first so it can be undone."
+        }
+        // Asked for with nothing in it: say so, never the setup in its place.
+        Notice {
+            objectName: "whatsNewEmpty"
+            Layout.fillWidth: true
+            visible: page.whatsNew.state === "ready" && page.items.length === 0
+            tone: page.whatsNew.error ? "error" : page.whatsNew.unset ? "accent" : "success"
+            icon: page.whatsNew.error ? "dialog-error" : page.whatsNew.unset ? "dialog-information" : "dialog-ok-apply"
+            text: page.whatsNew.error ? "Couldn't compare this computer with Bindle " + (page.whatsNew.version || "") + ": " + page.whatsNew.error
+                : page.whatsNew.unset ? "Bindle hasn't set this computer up yet, so there is nothing to compare. Set it up to choose what it installs."
+                : "Nothing new: this computer has everything Bindle " + (page.whatsNew.version || "") + " would set up for you, and no new extras since you last looked."
         }
         Notice {
             Layout.fillWidth: true

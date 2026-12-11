@@ -20,20 +20,40 @@ pub struct WhatsNewState {
     pub picks: Picks,
     /// The Review and Apply pages show the picks, not the wizard's selection.
     pub active: bool,
+    /// Opened for What's new alone (`--whats-new`): the window is that
+    /// review and nothing else; leaving it closes the window, never the setup.
+    pub only: bool,
+    /// Why there is nothing to compare: Bindle never set this computer up
+    /// (`unset`), or the comparison failed.
+    pub unset: bool,
+    pub error: Option<String>,
+}
+
+impl WhatsNewState {
+    /// Asked for, with nothing to show.
+    fn empty(unset: bool, error: Option<String>) -> Self {
+        let wn = WhatsNew { version: whatsnew::VERSION.into(), recorded: true, ..Default::default() };
+        WhatsNewState { wn, full: Plan::default(), picks: Picks::default(), active: false, only: true, unset, error }
+    }
 }
 
 impl Wizard {
-    /// Look (None when Bindle never applied here, or nothing is new).
-    /// `first_run`: only when this version isn't done with yet.
+    /// Look. `first_run`: the window opened by itself for a newer Bindle:
+    /// only when there is something and this version isn't done with (else
+    /// None, the setup). Asked for (`--whats-new`): always What's new, empty
+    /// when nothing is new, never the setup in its place.
     pub fn load_whats_new(&mut self, root: &Path, first_run: bool) {
-        self.whats_new = match whatsnew::look(&self.catalog, &self.facts, root, false) {
+        let found = whatsnew::look(&self.catalog, &self.facts, root, false);
+        self.whats_new = match found {
             Ok(Some((wn, full)))
-                if !wn.is_empty() && (!first_run || whatsnew_state::load().should_open(&wn, whatsnew::VERSION)) =>
+                if !first_run || (!wn.is_empty() && whatsnew_state::load().should_open(&wn, whatsnew::VERSION)) =>
             {
                 let picks = whatsnew::default_picks(&wn);
-                Some(WhatsNewState { wn, full, picks, active: false })
+                Some(WhatsNewState { wn, full, picks, active: false, only: !first_run, unset: false, error: None })
             }
-            _ => None,
+            _ if first_run => None,
+            Ok(found) => Some(WhatsNewState::empty(found.is_none(), None)),
+            Err(e) => Some(WhatsNewState::empty(false, Some(format!("{e:#}")))),
         };
     }
 
@@ -114,7 +134,15 @@ impl Wizard {
         };
         let mut picks = whatsnew::default_picks(&wn);
         picks.toggle_change("printing", "package:foomatic-db");
-        self.whats_new = Some(WhatsNewState { wn, full: Plan::default(), picks, active: false });
+        self.whats_new = Some(WhatsNewState {
+            wn,
+            full: Plan::default(),
+            picks,
+            active: false,
+            only: false,
+            unset: false,
+            error: None,
+        });
     }
 
     pub fn whats_new_json(&self) -> Value {
@@ -140,6 +168,9 @@ impl Wizard {
         json!({
             "state": "ready",
             "active": w.active,
+            "only": w.only,
+            "unset": w.unset,
+            "error": w.error,
             "version": w.wn.version,
             "since": w.wn.since,
             "recorded": w.wn.recorded,
@@ -235,5 +266,23 @@ mod tests {
         assert!(w.active_whats_new().is_none());
         w.set_whats_new_active(true);
         assert!(w.active_whats_new().is_some());
+    }
+
+    /// `--whats-new` with nothing new: an empty What's new that closes,
+    /// never the full setup in its place.
+    #[test]
+    fn asked_for_with_nothing_new_is_still_whats_new() {
+        let mut w = Wizard::new(bindle_core::Catalog::arch().unwrap(), bindle_core::Facts::default());
+        w.whats_new = Some(WhatsNewState::empty(false, None));
+        let j = w.whats_new_json();
+        assert_eq!(
+            (j["state"].as_str(), j["only"].as_bool(), j["picked"].as_u64()),
+            (Some("ready"), Some(true), Some(0))
+        );
+        assert!(j["items"].as_array().unwrap().is_empty());
+        w.whats_new = Some(WhatsNewState::empty(true, None));
+        assert_eq!(w.whats_new_json()["unset"], true, "never set up: offers the setup");
+        w.sample_whats_new();
+        assert_eq!(w.whats_new_json()["only"], false, "opened by itself: the setup follows");
     }
 }

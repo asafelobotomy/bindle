@@ -49,9 +49,10 @@ pub fn look(catalog: &Catalog, facts: &Facts, root: &Path, all: bool) -> Result<
     let cur = current(root);
     let excluded: BTreeSet<String> = sel.exclude.iter().cloned().collect();
     let full = plan::resolve(catalog, facts, &Selection { replace_conflicts: true, ..sel }, &cur)?;
-    let now = Now { facts, current_file: &cur, excluded: &excluded };
+    let state = crate::whatsnew_state::load();
+    let now = Now { facts, current_file: &cur, excluded: &excluded, reviewed: state.reviewed.as_deref() };
     let wn = whatsnew::diff(&record(root), &full, catalog, &table, &now, VERSION);
-    let wn = if all { wn } else { crate::whatsnew_state::load().visible(wn) };
+    let wn = if all { wn } else { state.visible(wn) };
     Ok(Some((wn, full)))
 }
 

@@ -271,7 +271,7 @@ function planGroups(plan) {
 var KIND_TITLES = {
     "new": "New for this computer",
     "updated": "Changed since it was set up",
-    "optional": "New in this version (optional)",
+    "optional": "New since you last looked (optional)",
     "retired": "No longer in Bindle (clean-up)",
     "removed": "You took these out of your setup (clean-up)"
 };

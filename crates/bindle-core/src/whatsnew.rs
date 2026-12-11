@@ -33,6 +33,8 @@ pub use changes::Changes;
 pub struct Record {
     /// The newest Bindle version that applied anything here.
     pub version: Option<String>,
+    /// The oldest: the Bindle that first set this computer up.
+    pub first_version: Option<String>,
     pub modules: BTreeMap<String, Content>,
     /// Modules applies named before they recorded content: compared with
     /// what is installed.
@@ -84,7 +86,8 @@ pub struct Item {
 pub struct WhatsNew {
     /// The Bindle comparing.
     pub version: String,
-    /// The Bindle that last applied here, when recorded.
+    /// What "new" counts from: the Bindle whose What's new the user last
+    /// went through, else the one that first set this computer up.
     pub since: Option<String>,
     /// Earlier applies recorded what they did; else the comparison is with
     /// what is installed.
@@ -104,6 +107,11 @@ pub struct Now<'a> {
     pub current_file: &'a dyn Fn(&str) -> Option<String>,
     /// Modules the user took out of their saved selection (`exclude`).
     pub excluded: &'a std::collections::BTreeSet<String>,
+    /// The Bindle whose What's new the user last went through (applied or
+    /// skipped in the window, the terminal or uQ Settings). bindleUP's own
+    /// apply of the ticked items doesn't count: the optional ones are still
+    /// unseen.
+    pub reviewed: Option<&'a str>,
 }
 
 impl Now<'_> {
@@ -275,8 +283,11 @@ pub fn diff(record: &Record, plan: &Plan, catalog: &Catalog, table: &Changes, no
             }
         }
     }
-    // Optional modules new in versions after the last apply, not selected.
-    let newer = |v: &str| record.version.as_deref().is_none_or(|since| crate::version_cmp(v, since).is_gt());
+    // Optional modules new since the user last went through What's new (not
+    // since the last apply: bindleUP applies the ticked items by itself, and
+    // the optional ones would vanish unseen), not selected.
+    let since = now.reviewed.map(String::from).or_else(|| record.first_version.clone());
+    let newer = |v: &str| since.as_deref().is_none_or(|s| crate::version_cmp(v, s).is_gt());
     for a in table.added.iter().filter(|a| recorded && newer(&a.version) && released(&a.version)) {
         for id in a.modules.iter().filter(|m| !plan.modules.contains(m) && !applied.contains_key(*m)) {
             let Some(m) = catalog.module(id) else { continue };
@@ -321,7 +332,7 @@ pub fn diff(record: &Record, plan: &Plan, catalog: &Catalog, table: &Changes, no
         };
         items.push(Item { id: id.clone(), name: name(id), kind, why, ticked: false, changes: cleanup(old) });
     }
-    WhatsNew { version: version.into(), since: record.version.clone(), recorded, items }
+    WhatsNew { version: version.into(), since, recorded, items }
 }
 
 /// What a retired module's clean-up does: its files go (only ones still as

@@ -159,6 +159,10 @@ pub fn fold(ledgers: &[Ledger], snapshots: &[Manifest]) -> Record {
             }
         }
         if !e.version.is_empty() {
+            let older = |f: &String| bindle_core::version_cmp(&e.version, f).is_lt();
+            if r.first_version.as_ref().is_none_or(older) {
+                r.first_version = Some(e.version.clone());
+            }
             r.version = Some(e.version);
         }
     }
