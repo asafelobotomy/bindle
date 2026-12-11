@@ -235,7 +235,23 @@ profiles = ["developer"]
 packages = ["docker", "docker-compose", "docker-buildx"]
 enable = ["docker.socket"]
 groups = ["docker"]
-notes = ["Membership of the docker group is root-equivalent."]
+# Docker writes its own firewall rules, ahead of UFW's: a port published with `-p 8080:80` was
+# open to the whole network whatever the firewall said. Published ports default to this computer
+# only (`-p 0.0.0.0:8080:80` still opens one on purpose), and container logs rotate instead of
+# growing without end. Written only when there is no daemon.json yet: yours is never replaced.
+root_commands = [
+  { argv = ["sh", "-ec", '''
+f=/etc/docker/daemon.json
+[ -e "$f" ] && exit 0
+mkdir -p /etc/docker
+printf '%s\n' '{' '  "ip": "127.0.0.1",' '  "log-driver": "local"' '}' >"$f"
+systemd-detect-virt -q --chroot || systemctl try-restart docker.service
+'''], unless = [{ path = "/etc/docker/daemon.json" }] },
+]
+notes = [
+  "Membership of the docker group is root-equivalent.",
+  "Published container ports answer this computer only; to open one to the network, publish it as 0.0.0.0:PORT:PORT (and allow it in the firewall).",
+]
 
 [[module]]
 id = "podman"
@@ -265,3 +281,15 @@ groups = ["libvirt"]
 # while it is still empty (it only applies to files made afterwards).
 root_commands = [{ argv = ["sh", "-c", 'd=/var/lib/libvirt/images; mkdir -p "$d"; [ -n "$(ls -A "$d")" ] || chattr +C "$d"'], when = ["fs:btrfs"] }]
 notes = ["If the default network isn't running, start it with `run0 virsh net-autostart default && run0 virsh net-start default`."]
+
+[[module]]
+id = "file-watchers"
+group = "Version control & CLI"
+name = "Room for file watchers"
+description = "Editors, language servers, build watchers and sync tools each watch files; past 128 watchers per user the next one fails with \"too many open files\". This allows 1024."
+profiles = ["developer"]
+# Only the number of watchers: how many files they may watch already grows with the RAM.
+files = [{ path = "/etc/sysctl.d/90-bindle-inotify.conf", content = '''
+# Managed by Bindle
+fs.inotify.max_user_instances = 1024
+''' }]

@@ -178,6 +178,18 @@ profiles = ["desktop", "gaming", "developer"]
 # The settings window comes from printing-settings below (or the desktop's own).
 packages = ["cups", "cups-pdf", "cups-browsed", "avahi", "ipp-usb", "gutenprint", "foomatic-db", "foomatic-db-engine"]
 enable = ["cups.socket", "cups-browsed.service", "avahi-daemon.socket"]
+# Avahi is the one mDNS stack: systemd-resolved (on with Private DNS, or by hand) answering on
+# the same port too makes Avahi warn "another mDNS stack" and printer discovery unreliable.
+[[module.files]]
+path = "/etc/systemd/resolved.conf.d/50-bindle-mdns.conf"
+content = '''
+# Managed by Bindle: Avahi does mDNS (finding printers); systemd-resolved stays off it.
+[Resolve]
+MulticastDNS=no
+'''
+[[module.root_commands]]
+argv = ["sh", "-ec", "systemd-detect-virt -q --chroot || systemctl try-reload-or-restart systemd-resolved.service"]
+unless = [{ path = "/etc/systemd/resolved.conf.d/50-bindle-mdns.conf", contains = "MulticastDNS=no" }]
 
 [[module.recipe]]
 name = "printers"
@@ -263,3 +275,18 @@ description = "Wi-Fi uses every channel and the power your country allows (set f
 default = true
 when = ["wifi"]
 builtin = "regdom"
+# wireless-regdb's udev rule runs set-wireless-regdom for every Wi-Fi card, which fails (a warning
+# at each start) while /etc/conf.d/wireless-regdom names no country. Name the same country there.
+root_commands = [
+  { argv = ["sh", "-ec", '''
+cc=$(sed -n 's/^options cfg80211 ieee80211_regdom=\([A-Z][A-Z]\)$/\1/p' /etc/modprobe.d/bindle-regdom.conf 2>/dev/null)
+f=/etc/conf.d/wireless-regdom
+[ -n "$cc" ] && [ -f "$f" ] || exit 0
+grep -q '^WIRELESS_REGDOM=' "$f" && exit 0
+if grep -q "^#WIRELESS_REGDOM=\"$cc\"" "$f"; then
+    sed -i "s/^#WIRELESS_REGDOM=\"$cc\"/WIRELESS_REGDOM=\"$cc\"/" "$f"
+else
+    printf '%s\n' "# Set by Bindle (from the timezone, like /etc/modprobe.d/bindle-regdom.conf)" "WIRELESS_REGDOM=\"$cc\"" >>"$f"
+fi
+'''], unless = [{ path = "/etc/conf.d/wireless-regdom", contains = "\nWIRELESS_REGDOM=" }] },
+]

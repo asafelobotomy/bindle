@@ -276,13 +276,21 @@ name = "Package downloads through hauler"
 description = "pacman and AUR builds download through hauler (several connections per file, resume). pacman then fetches one package at a time instead of ten at once: faster for big packages, slower for many small ones."
 requires = ["hauler"]
 # `hauler curl` takes curl's options; anything it can't do, and any time hauler can't, it runs curl.
-pacman = { XferCommand = "/usr/bin/hauler curl --hauler-from pacman -L -C - -f -o %o %u" }
+# pacman.conf and makepkg.conf.d outlive a removed hauler, so both fall back to curl themselves
+# once /usr/bin/hauler is gone: pacman must still download (hauler included). pacman's line is
+# self-contained because it is set before this module's files are written and before hauler is
+# installed; makepkg (which splits DLAGENTS on spaces, no quotes) goes through hauler-fetch.
+pacman = { XferCommand = """/bin/sh -c 'test -x /usr/bin/hauler && exec /usr/bin/hauler curl --hauler-from pacman -L -C - -f -o "$1" "$2"; exec /usr/bin/curl -L -C - -f -o "$1" "$2"' hauler-fetch %o %u""" }
+[[module.files]]
+path = "/usr/local/lib/bindle/hauler-fetch"
+source = "hauler-fetch.sh"
+mode = 0o755
 [[module.files]]
 path = "/etc/makepkg.conf.d/50-bindle-hauler.conf"
 content = '''
-# Managed by Bindle: AUR sources download through hauler (curl when hauler can't).
-DLAGENTS=("${DLAGENTS[@]/#https::\/usr\/bin\/curl /https::\/usr\/bin\/hauler curl --hauler-from makepkg }")
-DLAGENTS=("${DLAGENTS[@]/#http::\/usr\/bin\/curl /http::\/usr\/bin\/hauler curl --hauler-from makepkg }")
+# Managed by Bindle: AUR sources download through hauler (curl when hauler can't, or is gone).
+DLAGENTS=("${DLAGENTS[@]/#https::\/usr\/bin\/curl /https::\/usr\/local\/lib\/bindle\/hauler-fetch makepkg }")
+DLAGENTS=("${DLAGENTS[@]/#http::\/usr\/bin\/curl /http::\/usr\/local\/lib\/bindle\/hauler-fetch makepkg }")
 '''
 # AUR builds run as you, so your hauler takes them once its hand-off for package tools is on.
 [[module.user_commands]]

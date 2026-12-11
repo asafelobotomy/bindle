@@ -164,6 +164,19 @@ root_commands = [
 notes = ["Hotel and café Wi-Fi sign-in pages can't load while encrypted DNS is on: switch to \"Use the network's DNS\" in oysterAV › Security › Firewall, sign in, then switch back."]
 
 [[module]]
+id = "location-off"
+group = "Network privacy"
+name = "No location from nearby Wi-Fi"
+description = "Apps that ask where you are can't learn it by sending the Wi-Fi networks around you to an online lookup service. A GPS, if the computer has one, still works."
+profiles = ["privacy"]
+when = ["installed:geoclue"]
+files = [{ path = "/etc/geoclue/conf.d/90-bindle-privacy.conf", content = '''
+# Managed by Bindle: no Wi-Fi or IP lookups to an online location service.
+[wifi]
+enable=false
+''' }]
+
+[[module]]
 id = "webrtc-privacy"
 group = "Network privacy"
 name = "Keep your address out of WebRTC"

@@ -11,6 +11,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("captive-portal.sh", include_str!("../../../../catalog/files/captive-portal.sh")),
     ("chromium-vaapi.sh", include_str!("../../../../catalog/files/chromium-vaapi.sh")),
     ("copyq-commands.sh", include_str!("../../../../catalog/files/copyq-commands.sh")),
+    ("hauler-fetch.sh", include_str!("../../../../catalog/files/hauler-fetch.sh")),
     ("print-key.sh", include_str!("../../../../catalog/files/print-key.sh")),
     ("bindle-snapshot-root.sh", include_str!("../../../../catalog/files/bindle-snapshot-root.sh")),
 ];
