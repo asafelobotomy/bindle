@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.107 — 2026-12-11
+
+- **Printing runs only when something prints.** With no printer, cups-browsed, Avahi and CUPS ran from boot to shutdown: the Printing module enabled cups-browsed, which pulled Avahi and CUPS up and kept them there. Now nothing printer-related starts at boot. CUPS starts when an app prints or asks for printers and stops about a minute later; Avahi starts when something looks for a printer or a `.local` name.
+  - cups-browsed is no longer installed or enabled (it only adds printers shared by CUPS servers older than 2.2), and is turned off where Bindle enabled it.
+  - Avahi gets its D-Bus name without starting at boot. Before, with only its socket, Add printer found no network printers until something else started Avahi.
+  - CUPS's web page is off and finished jobs' files aren't kept for a day: either one kept CUPS running for good. `cupsctl WebInterface=yes` brings the page back (uQ Settings › Printers does it from its button).
+  - A CUPS that shares no printers no longer announces them, so its every start doesn't wake Avahi. Turning sharing on (`bindo printer-sharing on`) announces them again.
+
 ## 0.1.106 — 2026-12-11
 
 - **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and Open Bindle in the page header.
