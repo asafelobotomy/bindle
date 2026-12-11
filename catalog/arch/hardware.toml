@@ -170,14 +170,21 @@ notes = ["Enrol a finger first (`fprintd-enroll`, or your desktop's settings). /
 id = "printing"
 group = "Printing & scanning"
 name = "Printing (CUPS)"
-description = "CUPS with network printer discovery (Avahi, cups-browsed) and driverless USB printing."
-notes = ["HP printers may also want hplip. Scanners: see the Scanning modules."]
+description = "CUPS with network printer discovery (Avahi) and driverless USB printing. Nothing runs until something prints or looks for a printer."
+notes = [
+  "HP printers may also want hplip. Scanners: see the Scanning modules.",
+  "CUPS's web page is off so CUPS can stop when idle: `cupsctl WebInterface=yes` turns it back on (uQ Settings › Printers does that for you).",
+  "Printers shared by an old CUPS server (before 2.2) need cups-browsed: install it, then `systemctl enable --now cups-browsed`.",
+]
 profiles = ["desktop", "gaming", "developer"]
-# cups-browsed + Avahi find network (IPP Everywhere) printers; ipp-usb drives
+# CUPS and Avahi find network (IPP Everywhere) printers; ipp-usb drives
 # driverless USB printers. Gutenprint and Foomatic drive older printers.
 # The settings window comes from printing-settings below (or the desktop's own).
-packages = ["cups", "cups-pdf", "cups-browsed", "avahi", "ipp-usb", "gutenprint", "foomatic-db", "foomatic-db-engine"]
-enable = ["cups.socket", "cups-browsed.service", "avahi-daemon.socket"]
+# On demand only: cups.socket starts CUPS when something prints or asks; Avahi starts through its
+# socket (.local names) or its D-Bus name (finding printers), never at boot. No cups-browsed: it
+# only makes queues for old CUPS servers' printers, and at boot it kept CUPS and Avahi up for good.
+packages = ["cups", "cups-pdf", "avahi", "ipp-usb", "gutenprint", "foomatic-db", "foomatic-db-engine"]
+enable = ["cups.socket", "avahi-daemon.socket"]
 # Avahi is the one mDNS stack: systemd-resolved (on with Private DNS, or by hand) answering on
 # the same port too makes Avahi warn "another mDNS stack" and printer discovery unreliable.
 [[module.files]]
@@ -190,6 +197,33 @@ MulticastDNS=no
 [[module.root_commands]]
 argv = ["sh", "-ec", "systemd-detect-virt -q --chroot || systemctl try-reload-or-restart systemd-resolved.service"]
 unless = [{ path = "/etc/systemd/resolved.conf.d/50-bindle-mdns.conf", contains = "MulticastDNS=no" }]
+# Once (the marker): turn cups-browsed off, give Avahi its D-Bus name without starting it at boot
+# (without the name, Add printer finds nothing until something else starts Avahi), and let CUPS stop
+# when idle: its web page and job files kept a day both keep it up, and a CUPS that shares nothing
+# doesn't announce printers (each start would wake Avahi). Sharing (`bindo printer-sharing on`)
+# turns announcing back on.
+[[module.root_commands]]
+argv = ["sh", "-ec", '''
+c=/etc/cups/cupsd.conf
+systemctl disable cups-browsed.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/multi-user.target.wants/avahi-daemon.service
+ln -sfn /usr/lib/systemd/system/avahi-daemon.service /etc/systemd/system/dbus-org.freedesktop.Avahi.service
+if [ -f "$c" ]; then
+    sed -i -E 's/^([[:space:]]*WebInterface)[[:space:]]+(yes|on|true)[[:space:]]*$/\1 No/I' "$c"
+    grep -Eiq '^[[:space:]]*PreserveJobFiles[[:space:]]' "$c" || printf '\n# Managed by Bindle: CUPS stops when idle\nPreserveJobFiles No\n' >> "$c"
+    if ! grep -Eiq '^[[:space:]]*Port[[:space:]]+631' "$c" \
+        && ! grep -Ei '^[[:space:]]*Listen[[:space:]]+[^/[:space:]]+:631' "$c" | grep -Eqvi 'Listen[[:space:]]+(localhost|127\.0\.0\.1|\[::1\]):631'; then
+        sed -i -E 's/^([[:space:]]*Browsing)[[:space:]]+(yes|on|true)[[:space:]]*$/\1 No/I' "$c"
+    fi
+fi
+mkdir -p /var/lib/bindle && : > /var/lib/bindle/printing-on-demand
+systemd-detect-virt -q --chroot && exit 0
+systemctl daemon-reload
+systemctl stop cups-browsed.service 2>/dev/null || true
+systemctl try-restart cups.service
+systemctl stop avahi-daemon.service 2>/dev/null || true
+''']
+unless = [{ path = "/var/lib/bindle/printing-on-demand" }]
 
 [[module.recipe]]
 name = "printers"
@@ -202,7 +236,7 @@ name = "printing-restart"
 category = "Maintenance"
 description = "Restart the printing service (stuck jobs, a printer gone missing)"
 admin = true
-run = 'systemctl restart cups.service cups-browsed.service'
+run = 'systemctl restart cups.service'
 
 # A window to add and set up printers, for desktops without their own: Plasma
 # (print-manager), GNOME (its Settings) and uQ (Settings › Printers, uQ 0.3.22+)
