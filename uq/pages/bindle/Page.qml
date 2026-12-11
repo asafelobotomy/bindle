@@ -178,6 +178,22 @@ SettingsPage {
         }
     }
 
+    headerItems: [
+        QQC2.Button {
+            text: "Open Bindle"
+            enabled: !page.busy
+            onClicked: page.write("more", "open", [], "")
+        }
+    ]
+
+    banners: [
+        ErrorCard {
+            title: "Couldn't open Bindle"
+            detail: page.notes["more"] ? page.notes["more"].message : ""
+            visible: !!page.notes["more"] && page.notes["more"].failed === true
+        }
+    ]
+
     SettingsTab {
         title: "Setup"
         iconName: "system-software-install"
