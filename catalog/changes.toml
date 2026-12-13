@@ -207,3 +207,21 @@ why = "New in Bindle 0.1.104: the system's scheduled upkeep (Btrfs scrub and bal
 version = "0.1.105"
 modules = ["split-lock-off", "file-watchers", "location-off"]
 why = "New in Bindle 0.1.105: for Gaming, no deliberate slowdown for games that make split locks; for Developer, room for 1024 file watchers (editors, language servers, build watchers); for Privacy, apps can't find where you are from the Wi-Fi networks around you."
+
+[[retired]]
+id = "scdr-sched-ext"
+version = "0.1.108"
+replaced_by = "scdr"
+why = "scdr now runs only its own CPU scheduler, scx_devbox, and switches its mode on the fly (gaming while a game runs, power saving on power-saver) instead of swapping LAVD and bpfland through scx_loader. Cleaning up turns scx_loader off and removes Bindle's scheduler picks; scdr 0.9.0 turns old picks into the nearest mode until then."
+
+[[retired]]
+id = "scx-schedulers"
+version = "0.1.108"
+replaced_by = "scdr"
+why = "scdr now runs its own CPU scheduler, scx_devbox, which changes mode as you work, so the separate scx_loader schedulers are no longer offered. Cleaning up turns scx_loader off; the scx-scheds package stays until you remove it."
+
+[[retired]]
+id = "scdr-devbox"
+version = "0.1.108"
+replaced_by = "scdr"
+why = "scx_devbox is now part of scdr: the scdr module installs it and scdr runs it, with modes for gaming, power saving, builds and audio, so it is no longer a separate choice."

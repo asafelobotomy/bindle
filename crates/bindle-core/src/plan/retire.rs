@@ -109,15 +109,8 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_retired_on_a_clean_system_or_for_shared_units() {
+    fn nothing_is_retired_on_a_clean_system() {
         let p = plan_earlyoom(&facts(), &|_| None);
         assert!(!p.steps.iter().any(|s| matches!(s, Step::DisableUnits { .. } | Step::RemoveFiles { .. })));
-        // scx-schedulers and scdr-sched-ext conflict but both enable scx_loader.
-        let mut f = facts();
-        f.enabled_units.insert("scx_loader.service".into());
-        let sel = Selection { include: vec!["scdr-sched-ext".into()], ..Default::default() };
-        let p = resolve(&Catalog::arch().unwrap(), &f, &sel, &|_| None).unwrap();
-        assert!(p.modules.contains(&"scdr-sched-ext".to_string()));
-        assert!(!p.steps.iter().any(|s| matches!(s, Step::DisableUnits { .. })));
     }
 }

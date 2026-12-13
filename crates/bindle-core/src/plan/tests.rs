@@ -294,7 +294,8 @@ fn scdr_imports_ananicy_rules_before_removing_it_then_starts() {
     let aur = at(&|s| matches!(s, Step::InstallAur { packages } if packages.contains(&"scdr-bin".into())));
     let import = at(&|s| matches!(s, Step::RunAsRoot { argv, .. } if argv[..3] == ["scdrctl", "import", "ananicy"]));
     let removed = at(&|s| matches!(s, Step::RemovePackages { .. }));
-    let enabled = at(&|s| matches!(s, Step::EnableUnits { units } if units == &["scdrd.service"]));
+    let enabled =
+        at(&|s| matches!(s, Step::EnableUnits { units } if units == &["scdrd.service", "scx_devbox.service"]));
     let session = at(&|s| matches!(s, Step::RunAsUser { argv, .. } if argv.contains(&"scdr-session.service".into())));
     assert!(aur < import && import < removed && removed < enabled && enabled < session, "{:?}", p.steps);
     let Step::RemovePackages { packages } = &p.steps[removed] else { unreachable!() };
@@ -311,32 +312,14 @@ fn scdr_imports_ananicy_rules_before_removing_it_then_starts() {
 }
 
 #[test]
-fn scdr_sched_ext_leaves_scx_loader_without_a_default() {
-    let sel = Selection { include: vec!["scdr-sched-ext".into()], ..Default::default() };
+fn scdr_brings_and_starts_its_own_scheduler() {
+    let sel = Selection { include: vec!["scdr".into()], ..Default::default() };
     let p = plan(sel, &facts()).unwrap();
-    assert!(p.modules.contains(&"scdr".to_string()), "pulled in: {:?}", p.modules);
-    let written: Vec<&str> = p
-        .steps
-        .iter()
-        .filter_map(|s| match s {
-            Step::WriteFile { file, .. } => Some(file.path.as_str()),
-            _ => None,
-        })
-        .collect();
-    assert!(written.contains(&"/etc/scdr/rules.d/40-bindle-sched-ext.toml"), "{written:?}");
-    assert!(!written.contains(&"/etc/scx_loader/config.toml"), "{written:?}");
-    let both = Selection { include: vec!["scdr-sched-ext".into(), "scx-schedulers".into()], ..Default::default() };
-    assert!(plan(both, &facts()).is_err(), "scx_loader's default and scdr would both pick the scheduler");
-}
-
-#[test]
-fn scdr_devbox_installs_after_scdr_and_starts_alone() {
-    let sel = Selection { include: vec!["scdr-devbox".into()], ..Default::default() };
-    let p = plan(sel, &facts()).unwrap();
-    assert!(p.modules.contains(&"scdr".to_string()), "pulled in: {:?}", p.modules);
-    let installs_devbox =
-        |s: &Step| matches!(s, Step::InstallAur { packages } if packages.contains(&"scx-devbox-bin".into()));
-    assert!(p.steps.iter().any(installs_devbox), "{:?}", p.steps);
+    let installs = |s: &Step| {
+        matches!(s, Step::InstallAur { packages }
+            if packages.contains(&"scdr-bin".into()) && packages.contains(&"scx-devbox-bin".into()))
+    };
+    assert!(p.steps.iter().any(installs), "{:?}", p.steps);
     let enabled: Vec<&String> = p
         .steps
         .iter()
@@ -347,11 +330,11 @@ fn scdr_devbox_installs_after_scdr_and_starts_alone() {
         .flatten()
         .collect();
     assert!(enabled.contains(&&"scx_devbox.service".to_string()), "{enabled:?}");
+    // No third-party schedulers: scx_loader is never set up.
     assert!(!enabled.contains(&&"scx_loader.service".to_string()), "{enabled:?}");
-    // Only one thing may start a sched_ext scheduler.
-    for other in ["scdr-sched-ext", "scx-schedulers"] {
-        let both = Selection { include: vec!["scdr-devbox".into(), other.into()], ..Default::default() };
-        assert!(plan(both, &facts()).is_err(), "scdr-devbox with {other}");
+    let c = Catalog::arch().unwrap();
+    for gone in ["scdr-sched-ext", "scx-schedulers", "scdr-devbox"] {
+        assert!(c.module(gone).is_none(), "{gone} is retired");
     }
 }
 

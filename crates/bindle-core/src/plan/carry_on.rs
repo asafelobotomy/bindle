@@ -75,9 +75,9 @@ mod tests {
     #[test]
     fn what_needs_a_left_out_module_goes_with_it() {
         let c = Catalog::arch().unwrap();
-        let planned = ["scdr", "scdr-sched-ext", "kyko"].map(String::from).to_vec();
-        let (rest, out) = without_packages(&c, &sel(), &planned, &["scdr-bin".into()]).unwrap();
-        assert_eq!(out, ["scdr", "scdr-sched-ext"]);
+        let planned = ["hauler", "hauler-system", "kyko"].map(String::from).to_vec();
+        let (rest, out) = without_packages(&c, &sel(), &planned, &["hauler-bin".into()]).unwrap();
+        assert_eq!(out, ["hauler", "hauler-system"]);
         assert!(rest.include.contains(&"kyko".to_string()));
         // paru-bin is the AUR helper's own step, not in a module's `aur` list.
         let (_, out) =

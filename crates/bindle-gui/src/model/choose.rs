@@ -280,9 +280,7 @@ mod tests {
         assert_eq!(ids, ["power-profiles", "tlp"]);
         assert_eq!(tlp["risk"], "moderate");
         assert_eq!(tlp["conflicts"], "Power profiles (power-profiles-daemon)");
-        // A three-way set stays one item; a module without rivals is its own.
-        let (sched, _) = find(&cats, "performance", "scx-schedulers");
-        assert_eq!(sched["modules"].as_array().unwrap().len(), 3);
+        // A module without rivals is its own item.
         let (alone, firefox) = find(&cats, "internet", "firefox");
         assert_eq!(alone["choice"], false);
         assert_eq!(firefox["source"], "");
