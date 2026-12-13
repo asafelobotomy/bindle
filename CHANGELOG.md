@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.108 — 2026-12-13
+
+- **One CPU scheduler: scdr's own.** The scdr module now installs scx_devbox with scdr and starts it at boot; scdr switches its mode as you work (gaming while a game runs, power saving on power-saver, throughput while the screen is locked) and Settings › Scheduling › Scheduler pins a mode or goes back to the kernel's own scheduler. Needs scdr 0.9.0.
+  - The third-party scheduler modules are retired: `scx-schedulers` (bpfland via scx_loader), `scdr-sched-ext` (LAVD and bpfland picked by scdr) and `scdr-devbox`. What's new offers to clean them up: scx_loader is turned off and Bindle's scheduler picks file goes. The scx-scheds package stays until you remove it.
+
 ## 0.1.107 — 2026-12-11
 
 - **Printing runs only when something prints.** With no printer, cups-browsed, Avahi and CUPS ran from boot to shutdown: the Printing module enabled cups-browsed, which pulled Avahi and CUPS up and kept them there. Now nothing printer-related starts at boot. CUPS starts when an app prints or asks for printers and stops about a minute later; Avahi starts when something looks for a printer or a `.local` name.

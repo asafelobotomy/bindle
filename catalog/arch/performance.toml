@@ -98,15 +98,20 @@ description = "Keeps the focused app, games and audio responsive with CPU and I/
 notes = [
   "Replaces ananicy-cpp and system76-scheduler; ananicy's game list is imported to /etc/scdr/rules.d/50-ananicy.toml first (see `scdrctl import --help` for the rest).",
   "`scdrctl status` shows what it manages; removing scdr restores every priority it set.",
+  "Also runs scdr's own CPU scheduler, scx_devbox, which changes mode on its own: gaming while a game runs, power saving on the power-saver profile, throughput while the screen is locked. Pin a mode or go back to the kernel's own scheduler in Settings › Scheduling › Scheduler.",
 ]
 requires = ["aur-helper"]
 # -bin: the release's own build, so nothing compiles; bindleUP swaps an installed source build for it.
-aur = ["scdr-bin"]
-prebuilt = { scdr = "scdr-bin" }
+aur = ["scdr-bin", "scx-devbox-bin"]
+prebuilt = { scdr = "scdr-bin", scx-devbox = "scx-devbox-bin" }
 package_conflicts = ["ananicy-cpp", "cachyos-ananicy-rules", "system76-scheduler"]
 # Import the ananicy rules (scdr is installed by then), then remove ananicy.
 replace_after_install = true
-enable = ["scdrd.service"]
+# scdr runs its own sched_ext scheduler, scx_devbox, and switches its mode (desktop, gaming,
+# throughput, powersave, lowlatency) as you work. Enabled at boot too, so it runs from the
+# start; the unit skips itself on a kernel without sched_ext, and scdr stops it if you pick
+# the kernel's own scheduler.
+enable = ["scdrd.service", "scx_devbox.service"]
 [[module.root_commands]]
 # Only its game list: a full import brings CachyOS's other choices along
 # (bash at nice -4, NetworkManager demoted), which scdr's own rules cover.
@@ -117,71 +122,6 @@ unless = [{ path = "/etc/scdr/rules.d/50-ananicy.toml" }]
 [[module.user_commands]]
 argv = ["systemctl", "--user", "enable", "scdr-session.service"]
 unless = [{ path = "~/.config/systemd/user/graphical-session.target.wants/scdr-session.service" }]
-
-[[module]]
-id = "scdr-sched-ext"
-group = "CPU & kernel"
-name = "Scheduler per game and power profile (scdr)"
-description = "scdr picks the sched_ext scheduler: LAVD while a game runs, bpfland on performance, LAVD powersave on power-saver, the kernel's own otherwise."
-notes = ["Edit /etc/scdr/rules.d/40-bindle-sched-ext.toml to change the picks; scdr leaves a scheduler you switch to by hand (scxctl) running."]
-risk = "moderate"
-when = ["distro:arch", "!virt"]
-requires = ["scdr"]
-conflicts = ["scx-schedulers", "scdr-devbox"]
-packages = ["scx-scheds", "scx-tools"]
-# No default_sched in scx_loader's config: scdr starts and switches schedulers.
-enable = ["scx_loader.service"]
-[[module.files]]
-path = "/etc/scdr/rules.d/40-bindle-sched-ext.toml"
-content = '''
-# Managed by Bindle
-[sched_ext]
-enable = true
-default = "eevdf"
-gaming = "lavd:gaming"
-
-[sched_ext.power]
-performance = "bpfland"
-power-saver = "lavd:powersave"
-'''
-
-[[module]]
-id = "scdr-devbox"
-group = "CPU & kernel"
-name = "Scheduler for coding with AI agents (scx_devbox)"
-description = "scdr's own sched_ext scheduler for low-end machines doing development with LLM agent apps such as Claude Desktop: the focused window and short tool calls go first, builds and indexers wait. scdr hands it the focused app."
-notes = [
-  "Runs all the time instead of switching per game or power profile; for that, pick the scx_loader schedulers instead.",
-  "Back to the kernel's own scheduler: `systemctl disable --now scx_devbox`.",
-]
-risk = "moderate"
-when = ["distro:arch", "!virt"]
-requires = ["scdr", "aur-helper"]
-conflicts = ["scdr-sched-ext", "scx-schedulers"]
-# Split from scdr's AUR package. -bin: the release's own build (BPF CO-RE: it loads on any
-# kernel with sched_ext); bindleUP swaps an installed source build for it.
-aur = ["scx-devbox-bin"]
-prebuilt = { scx-devbox = "scx-devbox-bin" }
-enable = ["scx_devbox.service"]
-
-[[module]]
-id = "scx-schedulers"
-group = "CPU & kernel"
-name = "Low-latency CPU scheduler (sched_ext)"
-description = "scx_bpfland via scx_loader: lower latency for desktops and games under load."
-risk = "moderate"
-when = ["distro:arch", "!virt"]
-conflicts = ["scdr-sched-ext", "scdr-devbox"]
-packages = ["scx-scheds", "scx-tools"]
-enable = ["scx_loader.service"]
-notes = ["Switch schedulers with `scxctl`; stop scx_loader.service to return to the kernel's own scheduler."]
-[[module.files]]
-path = "/etc/scx_loader/config.toml"
-content = '''
-# Managed by Bindle
-default_sched = "scx_bpfland"
-default_mode = "Auto"
-'''
 
 [[module]]
 id = "kernel-zen"
