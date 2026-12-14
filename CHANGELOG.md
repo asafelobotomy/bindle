@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.1.112 — 2026-12-14
+## 0.1.113 — 2026-12-14
 
 - **Btrfs installs get Snapper again, with every profile.** The installer's Disk page promises "Btrfs, with snapshots you can roll back to (Snapper)", but archinstall (4.5) ignores the snapshot setting in a config file: it compares the subvolume name `@`, a string there, with a path, finds no default root and skips Snapper without a word. Only the Desktop, Gaming and Developer profiles got snapshots, from Bindle's own `snapper` module; a Minimal install (and a Factory Restore reinstall with it) had none, so Roll back and the snapshot boot menu had nothing to offer. The installer now adds the `snapper` module whenever it lays the disk out as Btrfs, unless it's unticked on the Apps page.
+
+## 0.1.112 — 2026-12-14
+
+- **scdr's scheduler is now scx_uQ.** scdr 0.10.0 renamed scx_devbox to scx_uQ (package `scx-uq-bin`, unit `scx_uq.service`). The scdr module installs and enables the new name, and removes `scx-devbox` or `scx-devbox-bin` once `scx-uq-bin` is in. The two don't conflict, so the AUR helper never stops at a question halfway. Needs scdr 0.10.0.
 
 ## 0.1.111 — 2026-12-14
 
