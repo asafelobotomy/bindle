@@ -144,6 +144,52 @@ when = ["desktop"]
 requires = ["aur-helper"]
 aur = ["uq-wallpapers"]
 
+# uQ's boot splash ("Framed", uQ 0.3.101+): Plymouth with uQ's theme, which uQ
+# redraws from your theme and uQ wallpaper (uq-boot-splash.path). This module
+# turns it on: the package, the initramfs hook (right after udev or systemd,
+# so a disk password is asked on the splash), the quiet kernel line, then the
+# first drawing, which rebuilds the initramfs.
+[[module]]
+id = "boot-splash"
+group = "uQ desktop"
+name = "uQ boot splash"
+description = "Starting up and shutting down show your uQ theme's colours with your uQ wallpaper in a card, the uQ logo and three dots, instead of lines of text. A disk password is asked there too. By asafelobotomy."
+notes = [
+  "It follows your theme and uQ wallpaper by itself: each change redraws it and rebuilds the initramfs in the background (about a minute).",
+  "Esc during start-up shows the text underneath. Taken out again: `run0 /usr/local/lib/bindle/splash-cmdline remove`, then `run0 mkinitcpio -P` (and `grub-mkconfig -o /boot/grub/grub.cfg` with GRUB).",
+]
+risk = "moderate"
+requires = ["uq"]
+packages = ["plymouth"]
+files = [
+  { path = "/usr/local/lib/bindle/splash-cmdline", source = "bindle-splash-cmdline.sh", mode = 0o755 },
+  { path = "/etc/mkinitcpio.conf.d/50-bindle-splash.conf", content = '''
+# Managed by Bindle: uQ's boot splash. Plymouth goes right after udev (or
+# systemd), before any disk unlock, so the password is asked on the splash.
+if [[ " ${HOOKS[*]} " != *" plymouth "* ]]; then
+    _bindle_hooks=()
+    for _h in "${HOOKS[@]}"; do
+        _bindle_hooks+=("$_h")
+        if [[ $_h == udev || $_h == systemd ]]; then _bindle_hooks+=(plymouth); fi
+    done
+    HOOKS=("${_bindle_hooks[@]}")
+    unset _bindle_hooks _h
+fi
+''' },
+]
+root_commands = [
+  ["/usr/local/lib/bindle/splash-cmdline", "add"],
+  ["plymouth-set-default-theme", "uq"],
+  { argv = ["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], when = ["boot:grub"] },
+  # Graphite until uQ says your theme (uqd does at its next change; the user
+  # command below asks it now), then the first drawing, which rebuilds the
+  # initramfs with the splash in it.
+  ["sh", "-ec", "mkdir -p /etc/uq; [ -e /etc/uq/boot-splash.conf ] || printf 'theme=graphite\\nvariant=dark\\nstyle=orbit\\n' > /etc/uq/boot-splash.conf"],
+  ["systemctl", "start", "uq-boot-splash.service"],
+]
+user_commands = [["sh", "-c", "uqctl reload >/dev/null 2>&1 || true"]]
+enable = ["uq-boot-splash.path"]
+
 [[module]]
 id = "uqexec"
 group = "uQ desktop"

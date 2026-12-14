@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.109 — 2026-12-14
+
+- **uQ's boot splash.** A new uQ desktop module, `boot-splash`, ticked in What's new on uQ systems: starting up and shutting down show your uQ theme's colours with your uQ wallpaper in a card, the uQ logo and three dots, instead of lines of text, and a disk password is asked on the same screen. Needs uQ 0.3.101 (the "Framed" splash).
+  - Installs Plymouth and puts its initramfs hook right after `udev` or `systemd` (a mkinitcpio.conf.d drop-in that leaves your HOOKS line alone), so an encrypted disk's password is asked on the splash.
+  - Adds `quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=auto` wherever the kernel line lives: `/etc/kernel/cmdline` (made from the running line when UKIs are used without one), GRUB's default line and systemd-boot's entries (not the snapshot ones). Words already there stay as they are.
+  - Sets Plymouth's theme to uQ's and draws the first splash (Graphite until uQ passes on your theme), which rebuilds the initramfs. After that uQ redraws it by itself when your theme or uQ wallpaper changes.
+  - Taken out again: `run0 /usr/local/lib/bindle/splash-cmdline remove` takes `splash` off the kernel line.
+
 ## 0.1.108 — 2026-12-13
 
 - **One CPU scheduler: scdr's own.** The scdr module now installs scx_devbox with scdr and starts it at boot; scdr switches its mode as you work (gaming while a game runs, power saving on power-saver, throughput while the screen is locked) and Settings › Scheduling › Scheduler pins a mode or goes back to the kernel's own scheduler. Needs scdr 0.9.0.
