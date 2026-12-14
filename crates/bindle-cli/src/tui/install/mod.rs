@@ -219,6 +219,16 @@ impl<'a> Wizard<'a> {
                 sel.exclude.push(m.into());
             }
         }
+        // The Disk page promises Snapper with Bindle's own Btrfs layout, but
+        // archinstall (4.5) drops `btrfs_options` from a config file: it
+        // compares the subvolume name, a str there, with Path("@"). So the
+        // snapper module sets it up, with every profile, unless unticked.
+        if self.filesystem == Filesystem::Btrfs
+            && self.manual.is_none()
+            && !sel.exclude.iter().chain(&sel.include).any(|x| x == "snapper")
+        {
+            sel.include.push("snapper".into());
+        }
         sel
     }
 
