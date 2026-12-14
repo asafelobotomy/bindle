@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.110 — 2026-12-14
+## 0.1.111 — 2026-12-14
 
 From an audit of Factory Restore, run end to end in a virtual machine set up like a uQ one (GRUB, Btrfs with `@`, the ESP on /boot).
 

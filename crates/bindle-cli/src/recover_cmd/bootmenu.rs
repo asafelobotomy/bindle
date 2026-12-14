@@ -61,7 +61,7 @@ pub fn main(cmd: BootMenuCmd) -> Result<()> {
 
 /// A Factory Restore or Rollback entry prepared by an older Bindle keeps
 /// its start script on /boot: this Bindle's goes there instead (the one
-/// before 0.1.110 looked for Bindle in the wrong place).
+/// before 0.1.111 looked for Bindle in the wrong place).
 fn refresh_restore_stage(esp: Option<&Path>) {
     let script = Path::new(restore::STAGE).join("start.sh");
     if !script.is_file() {
