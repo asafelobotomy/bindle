@@ -188,7 +188,7 @@ root_commands = [
   ["systemctl", "start", "uq-boot-splash.service"],
 ]
 user_commands = [["sh", "-c", "uqctl reload >/dev/null 2>&1 || true"]]
-enable = ["uq-boot-splash.path"]
+# uq-boot-splash.path comes from the uq package, whose install script enables it.
 
 [[module]]
 id = "uqexec"
