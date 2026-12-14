@@ -144,7 +144,7 @@ when = ["desktop"]
 requires = ["aur-helper"]
 aur = ["uq-wallpapers"]
 
-# uQ's boot splash ("Framed", uQ 0.3.101+): Plymouth with uQ's theme, which uQ
+# uQ's boot splash ("Framed", uQ 0.3.100+): Plymouth with uQ's theme, which uQ
 # redraws from your theme and uQ wallpaper (uq-boot-splash.path). This module
 # turns it on: the package, the initramfs hook (right after udev or systemd,
 # so a disk password is asked on the splash), the quiet kernel line, then the
