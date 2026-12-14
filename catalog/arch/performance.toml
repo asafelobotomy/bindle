@@ -98,20 +98,22 @@ description = "Keeps the focused app, games and audio responsive with CPU and I/
 notes = [
   "Replaces ananicy-cpp and system76-scheduler; ananicy's game list is imported to /etc/scdr/rules.d/50-ananicy.toml first (see `scdrctl import --help` for the rest).",
   "`scdrctl status` shows what it manages; removing scdr restores every priority it set.",
-  "Also runs scdr's own CPU scheduler, scx_devbox, which changes mode on its own: gaming while a game runs, power saving on the power-saver profile, throughput while the screen is locked. Pin a mode or go back to the kernel's own scheduler in Settings › Scheduling › Scheduler.",
+  "Also runs scdr's own CPU scheduler, scx_uQ (scx_devbox until scdr 0.10), which changes mode on its own: gaming while a game runs, power saving on the power-saver profile, throughput while the screen is locked. Pin a mode or go back to the kernel's own scheduler in Settings › Scheduling › Scheduler.",
 ]
 requires = ["aur-helper"]
 # -bin: the release's own build, so nothing compiles; bindleUP swaps an installed source build for it.
-aur = ["scdr-bin", "scx-devbox-bin"]
-prebuilt = { scdr = "scdr-bin", scx-devbox = "scx-devbox-bin" }
-package_conflicts = ["ananicy-cpp", "cachyos-ananicy-rules", "system76-scheduler"]
-# Import the ananicy rules (scdr is installed by then), then remove ananicy.
+aur = ["scdr-bin", "scx-uq-bin"]
+prebuilt = { scdr = "scdr-bin", scx-uq = "scx-uq-bin" }
+# scx-devbox(-bin) is scx-uq's name before scdr 0.10: it sits beside scx-uq (no conflict,
+# so the AUR helper never stops to ask) and goes once scx-uq is in.
+package_conflicts = ["ananicy-cpp", "cachyos-ananicy-rules", "system76-scheduler", "scx-devbox", "scx-devbox-bin"]
+# Import the ananicy rules (scdr is installed by then), then remove ananicy and scx-devbox.
 replace_after_install = true
-# scdr runs its own sched_ext scheduler, scx_devbox, and switches its mode (desktop, gaming,
+# scdr runs its own sched_ext scheduler, scx_uQ, and switches its mode (desktop, gaming,
 # throughput, powersave, lowlatency) as you work. Enabled at boot too, so it runs from the
 # start; the unit skips itself on a kernel without sched_ext, and scdr stops it if you pick
 # the kernel's own scheduler.
-enable = ["scdrd.service", "scx_devbox.service"]
+enable = ["scdrd.service", "scx_uq.service"]
 [[module.root_commands]]
 # Only its game list: a full import brings CachyOS's other choices along
 # (bash at nice -4, NetworkManager demoted), which scdr's own rules cover.

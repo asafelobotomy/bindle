@@ -1,12 +1,26 @@
 # Changelog
 
-## 0.1.109 — 2026-12-14
+## 0.1.114 — 2026-12-14
 
 - **uQ's boot splash.** A new uQ desktop module, `boot-splash`, ticked in What's new on uQ systems: starting up and shutting down show your uQ theme's colours with your uQ wallpaper in a card, the uQ logo and three dots, instead of lines of text, and a disk password is asked on the same screen. Needs uQ 0.3.100 (the "Framed" splash).
   - Installs Plymouth and puts its initramfs hook right after `udev` or `systemd` (a mkinitcpio.conf.d drop-in that leaves your HOOKS line alone), so an encrypted disk's password is asked on the splash.
   - Adds `quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=auto` wherever the kernel line lives: `/etc/kernel/cmdline` (made from the running line when UKIs are used without one), GRUB's default line and systemd-boot's entries (not the snapshot ones). Words already there stay as they are.
   - Sets Plymouth's theme to uQ's and draws the first splash (Graphite until uQ passes on your theme), which rebuilds the initramfs. After that uQ redraws it by itself when your theme or uQ wallpaper changes.
   - Taken out again: `run0 /usr/local/lib/bindle/splash-cmdline remove` takes `splash` off the kernel line.
+
+## 0.1.112 — 2026-12-14
+
+- **scdr's scheduler is now scx_uQ.** scdr 0.10.0 renamed scx_devbox to scx_uQ (package `scx-uq-bin`, unit `scx_uq.service`). The scdr module installs and enables the new name, and removes `scx-devbox` or `scx-devbox-bin` once `scx-uq-bin` is in. The two don't conflict, so the AUR helper never stops at a question halfway. Needs scdr 0.10.0.
+
+## 0.1.111 — 2026-12-14
+
+From an audit of Factory Restore, run end to end in a virtual machine set up like a uQ one (GRUB, Btrfs with `@`, the ESP on /boot).
+
+- **Factory Restore opens the installer again.** After the restart the Arch installer started, then stopped with "cp: cannot stat '/tmp/bindle'": archiso runs a copy of the start script from /tmp, and the script looked for Bindle next to itself. It now names the folder Bindle put on /boot. The boot menu's "Bindle: Roll back the system" had the same fault. A start script left on /boot by an older Bindle is rewritten at the next boot-menu update.
+- **A failed install after the erase is offered again.** When the install stopped after the disk was erased (a lost connection, a mirror down), the installer said "Restarting goes back to this computer's system" and restarted into an empty disk, with the installer gone. Now it says the old system is already erased and offers to try again (it is still in memory), a shell, or a restart anyway. Before anything is erased, or after a finished install, Enter restarts as before; `a` starts over.
+- **The installer finds its image whatever Btrfs's default subvolume is.** The entry mounts the filesystem's top (`img_flags=subvolid=5`): after a `snapper rollback`, which changes the default subvolume, archiso looked for the image in the wrong place.
+- **Bindle runs in an older installer.** The installer runs a copy of this computer's Bindle, which an AUR build links against this system's glibc; an installer from before a glibc update (the copy kept for offline use, or one released just before) couldn't run it. Bindle now checks the installer's glibc and, when it's older than Bindle needs, puts this version's static release build there instead (downloaded with its signature checked). Offline with no static build, Factory Restore says so instead of restarting into an installer that can't open.
+- **Secure Boot is checked first.** The Arch installer isn't signed for Secure Boot, so with it on the restart failed at the firmware. Factory Restore now refuses with what to do, and `bindle recovery --status` (the Recovery window, uQ Settings' Restore page) says why.
 
 ## 0.1.108 — 2026-12-13
 

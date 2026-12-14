@@ -39,7 +39,7 @@ mod tests {
             ("kyko", "kyko-bin"),
             ("xzram-gui", "xzram-gui-bin"),
             ("scdr", "scdr-bin"),
-            ("scx-devbox", "scx-devbox-bin"),
+            ("scx-uq", "scx-uq-bin"),
             ("crum-bs", "crum-bs-bin"),
         ] {
             assert_eq!(map.get(from).map(String::as_str), Some(to), "{from}");
