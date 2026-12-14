@@ -225,3 +225,9 @@ id = "scdr-devbox"
 version = "0.1.108"
 replaced_by = "scdr"
 why = "scx_devbox is now part of scdr: the scdr module installs it and scdr runs it, with modes for gaming, power saving, builds and audio, so it is no longer a separate choice."
+
+[[added]]
+version = "0.1.114"
+modules = ["boot-splash"]
+ticked_with = "uq"
+why = "New in Bindle 0.1.114: uQ's boot splash. Starting up and shutting down show your uQ theme's colours and your uQ wallpaper in a card with the uQ logo, instead of lines of text, and a disk password is asked there too."

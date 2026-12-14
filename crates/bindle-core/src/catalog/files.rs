@@ -14,6 +14,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("hauler-fetch.sh", include_str!("../../../../catalog/files/hauler-fetch.sh")),
     ("print-key.sh", include_str!("../../../../catalog/files/print-key.sh")),
     ("bindle-snapshot-root.sh", include_str!("../../../../catalog/files/bindle-snapshot-root.sh")),
+    ("bindle-splash-cmdline.sh", include_str!("../../../../catalog/files/bindle-splash-cmdline.sh")),
 ];
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -131,6 +132,50 @@ mod tests {
         assert_eq!(text.matches("Keep clipboard history: 90 days").count(), 1);
         assert!(run("copyq-commands.sh", &dir, &["--remove"]));
         assert_eq!(std::fs::read_to_string(&ini).unwrap(), mine);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn splash_cmdline_adds_once_everywhere_and_removes_splash() {
+        let dir = scratch("splash");
+        let root = dir.join("root");
+        for d in ["boot/EFI/Linux", "etc/default", "boot/loader/entries"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+        }
+        std::fs::write(root.join("boot/EFI/Linux/arch-linux.efi"), "").unwrap();
+        std::fs::write(dir.join("proc"), "BOOT_IMAGE=/v root=PARTUUID=ab rw bindle.snapshot=3\n").unwrap();
+        std::fs::write(
+            root.join("etc/default/grub"),
+            "GRUB_DEFAULT=0\nGRUB_CMDLINE_LINUX_DEFAULT=\"loglevel=3 quiet\"\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("boot/loader/entries/arch.conf"), "title A\noptions root=x rw\n").unwrap();
+        std::fs::write(root.join("boot/loader/entries/bindle-snapshot-1.conf"), "options root=x\n").unwrap();
+        let text = SOURCES.iter().find(|(n, _)| *n == "bindle-splash-cmdline.sh").unwrap().1;
+        let script = dir.join("splash.sh");
+        std::fs::write(&script, text).unwrap();
+        let go = |mode: &str| {
+            std::process::Command::new("sh")
+                .arg(&script)
+                .arg(mode)
+                .env("BINDLE_SPLASH_ROOT", &root)
+                .env("BINDLE_SPLASH_PROC", dir.join("proc"))
+                .status()
+                .unwrap()
+                .success()
+        };
+        assert!(go("add") && go("add"));
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+        let words = "quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=auto";
+        assert_eq!(read("etc/kernel/cmdline"), format!("root=PARTUUID=ab rw {words}\n"));
+        assert!(read("etc/default/grub").contains(
+            "GRUB_CMDLINE_LINUX_DEFAULT=\"loglevel=3 quiet splash rd.udev.log_level=3 systemd.show_status=auto\"\n"
+        ));
+        assert_eq!(read("boot/loader/entries/arch.conf"), format!("title A\noptions root=x rw {words}\n"));
+        assert_eq!(read("boot/loader/entries/bindle-snapshot-1.conf"), "options root=x\n");
+        assert!(go("remove"));
+        assert!(!read("etc/kernel/cmdline").contains("splash") && read("etc/kernel/cmdline").contains("quiet"));
+        assert!(!read("etc/default/grub").contains("splash"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
