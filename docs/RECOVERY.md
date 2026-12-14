@@ -149,13 +149,25 @@ systemd-boot.
    `grub-editenv set bindle_restore=1`, which the entry clears as it starts
    (grub-reboot needs `GRUB_DEFAULT=saved`, which archinstall doesn't set).
 5. In the live system, `start.sh` copies Bindle into memory, lets go of the
-   disk (the ISO is in memory: `copytoram`) and runs `bindle install`. With
+   disk (the ISO is in memory: `copytoram`) and runs `bindle install`.
+   archiso runs a copy of the script from /tmp, so the stage's path is
+   written into it (`restore::start_script`). When the install stops after
+   the disk was erased (the root's UUID, `img_dev`, is gone), the script
+   offers the installer again instead of a restart into an empty disk. With
    `bindle.restore=1` the disk the ISO came from isn't the boot medium to
    protect but the one to offer, pre-selected and marked "this computer's
    disk now" (`livesys::medium::restore_specs`). Nothing is erased until the
    wizard's last question; quitting restarts into the system as it was.
 
-Refused: an encrypted root (the ISO's initramfs can't read a file inside
+The installer runs a copy of Bindle. A build linked against the system's
+glibc (the AUR package) may need a newer glibc than the ISO has
+(`arch/pkglist.x86_64.txt`): then this version's static release build
+(`bindle-x86_64`, its signed SHA256SUMS checked by the client, the sha256
+again by the helper) goes on /boot instead (`recover::live`). On Btrfs the
+entry mounts the filesystem's top (`img_flags=subvolid=5`), whatever the
+default subvolume is.
+
+Refused: Secure Boot on (the ISO's kernel isn't signed for it), an encrypted root (the ISO's initramfs can't read a file inside
 it: use a USB stick), Limine and rEFInd, and GRUB with /boot on Btrfs (GRUB
 can't write its environment there, so "once" would be "always").
 `bindle restore --cancel` takes the entry away.
