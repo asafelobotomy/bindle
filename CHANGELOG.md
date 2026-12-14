@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.112 — 2026-12-14
+
+- **scdr's scheduler is now scx_uQ.** scdr 0.10.0 renamed scx_devbox to scx_uQ (package `scx-uq-bin`, unit `scx_uq.service`). The scdr module installs and enables the new name, and removes `scx-devbox` or `scx-devbox-bin` once `scx-uq-bin` is in. The two don't conflict, so the AUR helper never stops at a question halfway. Needs scdr 0.10.0.
+
 ## 0.1.111 — 2026-12-14
 
 From an audit of Factory Restore, run end to end in a virtual machine set up like a uQ one (GRUB, Btrfs with `@`, the ESP on /boot).

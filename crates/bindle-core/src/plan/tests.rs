@@ -294,8 +294,7 @@ fn scdr_imports_ananicy_rules_before_removing_it_then_starts() {
     let aur = at(&|s| matches!(s, Step::InstallAur { packages } if packages.contains(&"scdr-bin".into())));
     let import = at(&|s| matches!(s, Step::RunAsRoot { argv, .. } if argv[..3] == ["scdrctl", "import", "ananicy"]));
     let removed = at(&|s| matches!(s, Step::RemovePackages { .. }));
-    let enabled =
-        at(&|s| matches!(s, Step::EnableUnits { units } if units == &["scdrd.service", "scx_devbox.service"]));
+    let enabled = at(&|s| matches!(s, Step::EnableUnits { units } if units == &["scdrd.service", "scx_uq.service"]));
     let session = at(&|s| matches!(s, Step::RunAsUser { argv, .. } if argv.contains(&"scdr-session.service".into())));
     assert!(aur < import && import < removed && removed < enabled && enabled < session, "{:?}", p.steps);
     let Step::RemovePackages { packages } = &p.steps[removed] else { unreachable!() };
@@ -317,7 +316,7 @@ fn scdr_brings_and_starts_its_own_scheduler() {
     let p = plan(sel, &facts()).unwrap();
     let installs = |s: &Step| {
         matches!(s, Step::InstallAur { packages }
-            if packages.contains(&"scdr-bin".into()) && packages.contains(&"scx-devbox-bin".into()))
+            if packages.contains(&"scdr-bin".into()) && packages.contains(&"scx-uq-bin".into()))
     };
     assert!(p.steps.iter().any(installs), "{:?}", p.steps);
     let enabled: Vec<&String> = p
@@ -329,7 +328,7 @@ fn scdr_brings_and_starts_its_own_scheduler() {
         })
         .flatten()
         .collect();
-    assert!(enabled.contains(&&"scx_devbox.service".to_string()), "{enabled:?}");
+    assert!(enabled.contains(&&"scx_uq.service".to_string()), "{enabled:?}");
     // No third-party schedulers: scx_loader is never set up.
     assert!(!enabled.contains(&&"scx_loader.service".to_string()), "{enabled:?}");
     let c = Catalog::arch().unwrap();
