@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.112 — 2026-12-14
+
+- **Btrfs installs get Snapper again, with every profile.** The installer's Disk page promises "Btrfs, with snapshots you can roll back to (Snapper)", but archinstall (4.5) ignores the snapshot setting in a config file: it compares the subvolume name `@`, a string there, with a path, finds no default root and skips Snapper without a word. Only the Desktop, Gaming and Developer profiles got snapshots, from Bindle's own `snapper` module; a Minimal install (and a Factory Restore reinstall with it) had none, so Roll back and the snapshot boot menu had nothing to offer. The installer now adds the `snapper` module whenever it lays the disk out as Btrfs, unless it's unticked on the Apps page.
+
 ## 0.1.111 — 2026-12-14
 
 From an audit of Factory Restore, run end to end in a virtual machine set up like a uQ one (GRUB, Btrfs with `@`, the ESP on /boot).
