@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.110 — 2026-12-14
+
+- **scdr's scheduler is now scx_uQ.** scdr 0.10.0 renamed scx_devbox to scx_uQ (package `scx-uq-bin`, unit `scx_uq.service`). The scdr module installs and enables the new name, and removes `scx-devbox` or `scx-devbox-bin` once `scx-uq-bin` is in. The two don't conflict, so the AUR helper never stops at a question halfway. Needs scdr 0.10.0.
+
 ## 0.1.108 — 2026-12-13
 
 - **One CPU scheduler: scdr's own.** The scdr module now installs scx_devbox with scdr and starts it at boot; scdr switches its mode as you work (gaming while a game runs, power saving on power-saver, throughput while the screen is locked) and Settings › Scheduling › Scheduler pins a mode or goes back to the kernel's own scheduler. Needs scdr 0.9.0.

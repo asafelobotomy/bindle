@@ -155,3 +155,17 @@ fn a_swapped_module_keeps_its_engine_fallback() {
     assert!(p.steps.contains(&swap), "{:?}", p.steps);
     assert_eq!(p.aur_fallback.get("qbittorrent-enhanced-nox-bin").map(String::as_str), Some("qbittorrent-nox"));
 }
+
+#[test]
+fn scdr_removes_the_old_scx_devbox_once_scx_uq_is_in() {
+    let mut f = sway();
+    f.installed.extend(["scdr-bin", "scx-devbox-bin"].map(String::from));
+    let sel = Selection { include: vec!["scdr".into()], replace_conflicts: true, ..Default::default() };
+    let p = resolve(&Catalog::arch().unwrap(), &f, &sel, &|_| None).unwrap();
+    let at = |pred: &dyn Fn(&Step) -> bool| p.steps.iter().position(pred).unwrap_or_else(|| panic!("{:?}", p.steps));
+    // scx-uq-bin conflicts with nothing, so it goes in with the AUR helper, not a swap.
+    let aur = at(&|s| matches!(s, Step::InstallAur { packages } if packages == &["scx-uq-bin"]));
+    let removed = at(&|s| matches!(s, Step::RemovePackages { packages } if packages == &["scx-devbox-bin"]));
+    assert!(aur < removed, "{:?}", p.steps);
+    assert!(!p.steps.iter().any(|s| matches!(s, Step::ReplaceWithAur { .. })), "{:?}", p.steps);
+}
