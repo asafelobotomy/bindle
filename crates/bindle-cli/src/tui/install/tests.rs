@@ -316,3 +316,22 @@ fn review_lists_aur_packages_and_hides_graphics_without_a_desktop() {
     w.desktop.select(Some(0));
     assert!(!w.hardware().rows.iter().any(|r| r.label == "Graphics driver"));
 }
+
+#[test]
+fn btrfs_layout_brings_snapper_with_every_profile() {
+    let (facts, catalog) = (Facts::default(), Catalog::arch().unwrap());
+    let desktops = bindle_core::desktops::all().unwrap();
+    let mut w = wizard(&facts, &catalog, &desktops);
+    let minimal = w.profiles().iter().position(|p| p.id == "minimal").unwrap();
+    w.profile.select(Some(minimal));
+    assert_eq!(w.choice().profile, "minimal");
+    assert_eq!(w.selection().include.iter().filter(|m| *m == "snapper").count(), 1);
+    w.filesystem = Filesystem::Ext4;
+    assert!(!w.selection().include.iter().any(|m| m == "snapper"));
+    w.filesystem = Filesystem::Btrfs;
+    let mut apps = w.selection();
+    apps.include.retain(|m| m != "snapper");
+    apps.exclude.push("snapper".into());
+    w.apps = Some(apps);
+    assert!(!w.selection().include.iter().any(|m| m == "snapper"), "unticked stays unticked");
+}
