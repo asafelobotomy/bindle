@@ -9,6 +9,7 @@ use std::process::Command;
 
 use anyhow::{Result, bail};
 use bindle_core::recover::bootmenu::{self, Candidate, Files, Image};
+use bindle_core::recover::restore;
 use bindle_core::recover::rollback::{self, Boot, Layout};
 use bindle_core::recover::snapper;
 use bindle_core::uki;
@@ -30,6 +31,9 @@ pub fn main(cmd: BootMenuCmd) -> Result<()> {
         bail!("bindle boot-menu runs as root (the boot menu module's hooks run it)");
     }
     let info = fs::read_to_string("/proc/self/mountinfo")?;
+    if matches!(cmd, BootMenuCmd::Update | BootMenuCmd::Prune) && !Path::new(bootmenu::MARKER).exists() {
+        refresh_restore_stage(esp(&info).as_deref());
+    }
     if Path::new(bootmenu::MARKER).exists() {
         println!("bindle: this is a snapshot started from the boot menu; the menu stays as it is");
         return Ok(());
@@ -52,6 +56,30 @@ pub fn main(cmd: BootMenuCmd) -> Result<()> {
             update(&layout, esp.as_deref())
         }
         BootMenuCmd::Clear => clear(esp.as_deref()),
+    }
+}
+
+/// A Factory Restore or Rollback entry prepared by an older Bindle keeps
+/// its start script on /boot: this Bindle's goes there instead (the one
+/// before 0.1.110 looked for Bindle in the wrong place).
+fn refresh_restore_stage(esp: Option<&Path>) {
+    let script = Path::new(restore::STAGE).join("start.sh");
+    if !script.is_file() {
+        return;
+    }
+    let mut entries = vec![PathBuf::from(restore::GRUB_SCRIPT)];
+    if let Some(esp) = esp {
+        for mode in [restore::Mode::Restore, restore::Mode::Rollback] {
+            entries.push(esp.join(format!("loader/entries/{}.conf", restore::entry_id(mode))));
+        }
+    }
+    let Some(stage) = entries.iter().find_map(|e| restore::live_stage_in(&read(e))) else { return };
+    let want = restore::start_script(&stage);
+    if read(&script) != want.trim() {
+        match write(&script, &want) {
+            Ok(()) => println!("bindle: updated the installer's start script on /boot"),
+            Err(e) => println!("bindle: couldn't update the installer's start script on /boot: {e}"),
+        }
     }
 }
 

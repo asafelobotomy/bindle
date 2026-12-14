@@ -10,13 +10,15 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, anyhow, bail};
+use bindle_core::recover::live;
 use bindle_core::recover::restore::{self, IMAGE, Mode, STAGE, Where};
 
 use super::Helper;
 use super::iso_sig::{KEYRING, verify_iso};
+use crate::protocol::LiveBindle;
 use crate::sys::{check_system_path, host};
 
-const GRUB_SCRIPT: &str = "/etc/grub.d/42_bindle_restore";
+use bindle_core::recover::restore::GRUB_SCRIPT;
 
 fn output(argv: &[&str]) -> Result<String> {
     let out = Command::new(argv[0]).args(&argv[1..]).output().with_context(|| format!("start {}", argv[0]))?;
@@ -57,6 +59,36 @@ fn locate(mountinfo: &str) -> Result<Where> {
     Ok(Where { root_uuid, root_fstype, root_subvol, boot_uuid, boot_fstype, boot_apart })
 }
 
+/// The user's download of Bindle's static build, copied to `dest` (on
+/// /boot) and checked there: never through a symlink, the sha256 the signed
+/// SHA256SUMS lists, and really static.
+fn stage_live_bindle(b: &LiveBindle, dest: &Path) -> Result<()> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    check_system_path(&b.src)?;
+    if b.sha256.len() != 64 || !b.sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+        bail!("refusing a malformed checksum for {}", b.src);
+    }
+    let mut file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(&b.src)
+        .map_err(|_| anyhow!("not a file: {}", b.src))?;
+    if !file.metadata().is_ok_and(|m| m.is_file()) {
+        bail!("not a file: {}", b.src);
+    }
+    let mut data = Vec::new();
+    file.read_to_end(&mut data).with_context(|| format!("read {}", b.src))?;
+    fs::write(dest, &data).context("copy Bindle's standalone build")?;
+    let got = output(&["sha256sum", "--", &dest.display().to_string()])?;
+    let ok = got.split_whitespace().next().is_some_and(|s| s.eq_ignore_ascii_case(&b.sha256));
+    if !ok || live::is_dynamic(&data) {
+        let _ = fs::remove_file(dest);
+        bail!("{} isn't Bindle's signed standalone build", b.src);
+    }
+    Ok(())
+}
+
 impl Helper {
     /// The ISO on the root filesystem (`IMAGE`, unless it is that already),
     /// then checked there: the user's copy could change after a check,
@@ -94,6 +126,9 @@ impl Helper {
         if !matches!(loader.as_str(), "systemd-boot" | "grub") {
             bail!("this works with systemd-boot and GRUB; this system starts with {loader}");
         }
+        if fs::read(host(self.root(), live::SECURE_BOOT_VAR)).is_ok_and(|v| live::secure_boot_on(&v)) {
+            bail!("{}", live::SECURE_BOOT_ON);
+        }
         let info = fs::read_to_string("/proc/self/mountinfo").context("read the mount table")?;
         let w = locate(&info)?;
         if loader == "grub" && w.boot_fstype == "btrfs" {
@@ -107,12 +142,15 @@ impl Helper {
 
     /// The ISO's kernel and initramfs, a copy of Bindle and the start script
     /// on /boot; the ISO's own kernel options.
-    fn stage(&mut self, image: &Path) -> Result<String> {
+    fn stage(&mut self, w: &Where, image: &Path, bindle: Option<&LiveBindle>) -> Result<String> {
         let stage = host(self.root(), STAGE);
         fs::create_dir_all(&stage)?;
+        let mut iso_glibc = None;
         let iso_options = if self.opts.fake_commands {
             String::new()
         } else {
+            let pkglist = Command::new("bsdtar").arg("-xOf").arg(image).arg("arch/pkglist.x86_64.txt").output();
+            iso_glibc = pkglist.ok().and_then(|o| live::iso_glibc(&String::from_utf8_lossy(&o.stdout)));
             let kernel = [
                 ("arch/boot/x86_64/vmlinuz-linux", "vmlinuz-linux"),
                 ("arch/boot/x86_64/initramfs-linux.img", "initramfs-linux.img"),
@@ -129,11 +167,23 @@ impl Helper {
             entry.lines().find_map(|l| l.strip_prefix("options")).map(|o| o.trim().to_string()).unwrap_or_default()
         };
         let exe = crate::own_exe::own_exe().context("find Bindle's own program")?;
-        fs::copy(&exe, stage.join("bindle")).context("copy Bindle")?;
+        let own = fs::read(&exe).context("read Bindle's own program")?;
+        if self.opts.fake_commands || live::runs_on(&own, iso_glibc) {
+            fs::write(stage.join("bindle"), &own).context("copy Bindle")?;
+        } else if let Some(b) = bindle {
+            stage_live_bindle(b, &stage.join("bindle"))?;
+            self.output("Using Bindle's standalone build in the installer (it is older than this system).");
+        } else {
+            bail!(
+                "this Bindle needs a newer C library than the installer has, and Bindle's standalone build \
+                 couldn't be downloaded. Connect to the internet and try again."
+            );
+        }
+        fs::set_permissions(stage.join("bindle"), std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
         if let Some(gui) = exe.parent().map(|d| d.join("bindle-gui")).filter(|g| g.is_file()) {
             let _ = fs::copy(gui, stage.join("bindle-gui"));
         }
-        fs::write(stage.join("start.sh"), restore::start_script())?;
+        fs::write(stage.join("start.sh"), restore::start_script(&restore::live_stage(w)))?;
         fs::write(stage.join("options"), &iso_options)?;
         Ok(iso_options)
     }
@@ -193,10 +243,10 @@ impl Helper {
     }
 
     /// Factory Restore: the next start, once, is the installer.
-    pub(super) fn prepare_restore(&mut self, iso: &str, sig: &str) -> Result<()> {
+    pub(super) fn prepare_restore(&mut self, iso: &str, sig: &str, bindle: Option<&LiveBindle>) -> Result<()> {
         let (loader, w) = self.setup()?;
         let image = self.store_image(iso, sig)?;
-        self.stage(&image)?;
+        self.stage(&w, &image, bindle)?;
         let rollback_on = self.entry_on(Mode::Rollback);
         self.entries(&loader, &w, true, rollback_on)?;
         if loader == "systemd-boot" {
@@ -212,10 +262,10 @@ impl Helper {
 
     /// Keep a checked image, and (Btrfs with snapper) a "Roll back the
     /// system" entry in the boot menu for when the system won't start.
-    pub(super) fn keep_image(&mut self, iso: &str, sig: &str) -> Result<()> {
+    pub(super) fn keep_image(&mut self, iso: &str, sig: &str, bindle: Option<&LiveBindle>) -> Result<()> {
         let (loader, w) = self.setup()?;
         let image = self.store_image(iso, sig)?;
-        self.stage(&image)?;
+        self.stage(&w, &image, bindle)?;
         let rollback_on = self.rollback_possible(&w);
         let restore_on = self.entry_on(Mode::Restore);
         self.entries(&loader, &w, restore_on, rollback_on)?;

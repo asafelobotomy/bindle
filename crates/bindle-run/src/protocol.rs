@@ -75,6 +75,10 @@ pub enum Request {
     PrepareRestore {
         iso: String,
         sig: String,
+        /// The release's static Bindle, for an installer whose glibc is
+        /// older than this Bindle's (see [`LiveBindle`]).
+        #[serde(default)]
+        bindle: Option<LiveBindle>,
     },
     /// Keep a checked copy of the Arch ISO on this computer, for Factory
     /// Restore without the network and (Btrfs with snapper) the boot menu's
@@ -82,6 +86,8 @@ pub enum Request {
     KeepImage {
         iso: String,
         sig: String,
+        #[serde(default)]
+        bindle: Option<LiveBindle>,
     },
     /// Take Factory Restore's boot entry away (the image too, unless kept).
     CancelRestore {
@@ -109,6 +115,16 @@ pub enum Request {
 pub struct ConfigFile {
     pub package: String,
     pub path: String,
+}
+
+/// This version's static Bindle (`bindle-x86_64`, the release's own build,
+/// downloaded by the user) and the sha256 its signed SHA256SUMS lists: what
+/// Factory Restore runs in the installer when this computer's Bindle needs a
+/// newer glibc than the installer has.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LiveBindle {
+    pub src: String,
+    pub sha256: String,
 }
 
 /// A downloaded release file (owned by the user), where it goes, and the

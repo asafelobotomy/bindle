@@ -45,11 +45,11 @@ impl Helper {
                 self.log_line(&format!("== reset {} config file(s), backups in rebase/{id}", files.len()));
                 self.reset_config(&id, &files)
             }
-            Request::PrepareRestore { iso, sig } => {
+            Request::PrepareRestore { iso, sig, bindle } => {
                 self.log_line(&format!("== Factory Restore from {iso}"));
-                self.prepare_restore(&iso, &sig)
+                self.prepare_restore(&iso, &sig, bindle.as_ref())
             }
-            Request::KeepImage { iso, sig } => self.keep_image(&iso, &sig),
+            Request::KeepImage { iso, sig, bindle } => self.keep_image(&iso, &sig, bindle.as_ref()),
             Request::CancelRestore { keep_image } => self.cancel_restore(keep_image),
             _ => Err(anyhow!("not a recovery request")),
         }

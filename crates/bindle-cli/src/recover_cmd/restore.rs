@@ -9,7 +9,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use bindle_core::recover::restore::IMAGE;
 use bindle_run::client::Launch;
-use bindle_run::protocol::Request;
+use bindle_run::protocol::{LiveBindle, Request};
 use bindle_run::session::Session;
 use bindle_run::sys;
 
@@ -42,13 +42,37 @@ pub struct RestoreArgs {
     pub sandbox: Option<PathBuf>,
 }
 
-/// The ISO and its signature, downloaded into the user's cache.
-fn download(rehearsal: bool) -> Result<(PathBuf, PathBuf)> {
-    let cache = std::env::var_os("XDG_CACHE_HOME")
+/// Bindle's restore folder in the user's cache.
+fn cache() -> Result<PathBuf> {
+    Ok(std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .context("no cache directory")?
-        .join("bindle/restore");
+        .join("bindle/restore"))
+}
+
+/// The installer runs a copy of this Bindle. A build that needs the
+/// system's glibc may need a newer one than the installer has, so this
+/// version's static release build is downloaded (signature checked) for the
+/// root helper to use if so. None: this Bindle is static, or no download.
+fn live_bindle(rehearsal: bool) -> Option<LiveBindle> {
+    let own = std::fs::read(bindle_run::own_exe::own_exe().ok()?).ok()?;
+    if rehearsal || !bindle_core::recover::live::is_dynamic(&own) || bindle_run::net::problem().is_some() {
+        return None;
+    }
+    let dir = cache().ok()?.join("standalone");
+    match bindle_upgrade::selfupdate::download_own("bindle-x86_64", &dir) {
+        Ok((path, sha256)) => Some(LiveBindle { src: path.display().to_string(), sha256 }),
+        Err(e) => {
+            println!("Couldn't download Bindle's standalone build ({e:#}); the installer gets this one.");
+            None
+        }
+    }
+}
+
+/// The ISO and its signature, downloaded into the user's cache.
+fn download(rehearsal: bool) -> Result<(PathBuf, PathBuf)> {
+    let cache = cache()?;
     let (iso, sig) = (cache.join(ISO), cache.join(format!("{ISO}.sig")));
     let mirror = std::env::var(MIRROR_ENV).unwrap_or_else(|_| MIRROR.to_string());
     if rehearsal {
@@ -111,7 +135,8 @@ fn run(a: &RestoreArgs, session: &mut Session) -> Result<()> {
         Some("on") => {
             let (iso, sig) = download(session.rehearsal())?;
             let (iso, sig) = (iso.display().to_string(), sig.display().to_string());
-            session.root(&Request::KeepImage { iso, sig }, print)?;
+            let bindle = live_bindle(session.rehearsal());
+            session.root(&Request::KeepImage { iso, sig, bindle }, print)?;
             println!("A checked copy of the installer is kept on this computer ({IMAGE}).");
             return Ok(());
         }
@@ -133,7 +158,8 @@ fn run(a: &RestoreArgs, session: &mut Session) -> Result<()> {
         bail!("nothing was changed");
     }
     let (iso, sig) = image(rehearsal)?;
-    session.root(&Request::PrepareRestore { iso, sig }, print)?;
+    let bindle = live_bindle(rehearsal);
+    session.root(&Request::PrepareRestore { iso, sig, bindle }, print)?;
     if rehearsal || a.erase_confirmed {
         return Ok(());
     }

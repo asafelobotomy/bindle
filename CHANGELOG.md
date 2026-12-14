@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.110 — 2026-12-14
+
+From an audit of Factory Restore, run end to end in a virtual machine set up like a uQ one (GRUB, Btrfs with `@`, the ESP on /boot).
+
+- **Factory Restore opens the installer again.** After the restart the Arch installer started, then stopped with "cp: cannot stat '/tmp/bindle'": archiso runs a copy of the start script from /tmp, and the script looked for Bindle next to itself. It now names the folder Bindle put on /boot. The boot menu's "Bindle: Roll back the system" had the same fault. A start script left on /boot by an older Bindle is rewritten at the next boot-menu update.
+- **A failed install after the erase is offered again.** When the install stopped after the disk was erased (a lost connection, a mirror down), the installer said "Restarting goes back to this computer's system" and restarted into an empty disk, with the installer gone. Now it says the old system is already erased and offers to try again (it is still in memory), a shell, or a restart anyway. Before anything is erased, or after a finished install, Enter restarts as before; `a` starts over.
+- **The installer finds its image whatever Btrfs's default subvolume is.** The entry mounts the filesystem's top (`img_flags=subvolid=5`): after a `snapper rollback`, which changes the default subvolume, archiso looked for the image in the wrong place.
+- **Bindle runs in an older installer.** The installer runs a copy of this computer's Bindle, which an AUR build links against this system's glibc; an installer from before a glibc update (the copy kept for offline use, or one released just before) couldn't run it. Bindle now checks the installer's glibc and, when it's older than Bindle needs, puts this version's static release build there instead (downloaded with its signature checked). Offline with no static build, Factory Restore says so instead of restarting into an installer that can't open.
+- **Secure Boot is checked first.** The Arch installer isn't signed for Secure Boot, so with it on the restart failed at the firmware. Factory Restore now refuses with what to do, and `bindle recovery --status` (the Recovery window, uQ Settings' Restore page) says why.
+
 ## 0.1.108 — 2026-12-13
 
 - **One CPU scheduler: scdr's own.** The scdr module now installs scx_devbox with scdr and starts it at boot; scdr switches its mode as you work (gaming while a game runs, power saving on power-saver, throughput while the screen is locked) and Settings › Scheduling › Scheduler pins a mode or goes back to the kernel's own scheduler. Needs scdr 0.9.0.

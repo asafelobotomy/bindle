@@ -31,6 +31,10 @@ pub fn status() -> Value {
         Path::new(IMAGE).is_file(),
     );
     v["bootMenu"] = Path::new(BOOT_MENU_HOOK).exists().into();
+    let secure_boot = std::fs::read(super::live::SECURE_BOOT_VAR).is_ok_and(|b| super::live::secure_boot_on(&b));
+    if secure_boot && v["restore"].is_null() {
+        v["restore"] = super::live::SECURE_BOOT_ON.into();
+    }
     v
 }
 
