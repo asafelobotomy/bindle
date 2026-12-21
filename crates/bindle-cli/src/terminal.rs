@@ -31,6 +31,7 @@ const TERMINALS: &[(&str, Style)] = &[
     ("qterminal", Style::E),
     ("deepin-terminal", Style::E),
     ("terminology", Style::E),
+    ("kyko", Style::E),
     ("alacritty", Style::E),
     ("kitty", Style::Direct),
     ("foot", Style::Direct),
@@ -40,9 +41,13 @@ const TERMINALS: &[(&str, Style)] = &[
 ];
 
 /// Desktop-native terminal first, so autostart opens what the user expects.
-fn preferred() -> Vec<&'static str> {
-    let desktop = env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_lowercase();
-    let native: &[&str] = if desktop.contains("gnome") {
+/// `desktop` is `XDG_CURRENT_DESKTOP`.
+fn preferred(desktop: &str) -> &'static [&'static str] {
+    let desktop = desktop.to_lowercase();
+    // uQ says "uQ:Hyprland"; kyko is its own terminal.
+    if desktop.split(':').any(|d| d == "uq") {
+        &["kyko"]
+    } else if desktop.contains("gnome") {
         &["kgx", "ptyxis", "gnome-terminal"]
     } else if desktop.contains("kde") {
         &["konsole"]
@@ -56,8 +61,7 @@ fn preferred() -> Vec<&'static str> {
         &["qterminal"]
     } else {
         &[]
-    };
-    native.to_vec()
+    }
 }
 
 fn on_path(prog: &str) -> bool {
@@ -67,7 +71,7 @@ fn on_path(prog: &str) -> bool {
 pub fn spawn(argv: &[String]) -> Result<()> {
     let from_env = env::var("TERMINAL").ok();
     let mut order: Vec<&str> = from_env.iter().map(String::as_str).collect();
-    order.extend(preferred());
+    order.extend(preferred(&env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()));
     order.extend(TERMINALS.iter().map(|(t, _)| *t));
     for term in order {
         if !on_path(term) {
@@ -122,4 +126,25 @@ echo; printf 'Press Enter to close. '; read -r _"#;
     let mut argv = vec!["sh".to_string(), "-c".into(), script.into(), exe];
     argv.extend(args);
     spawn(&argv)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uq_opens_kyko_first() {
+        assert_eq!(preferred("uQ:Hyprland"), ["kyko"]);
+        assert_eq!(preferred("KDE"), ["konsole"]);
+        assert!(preferred("Hyprland").is_empty());
+    }
+
+    #[test]
+    fn every_preferred_terminal_has_a_style() {
+        for desktop in ["uQ", "GNOME", "KDE", "COSMIC", "XFCE", "MATE", "LXQt"] {
+            for term in preferred(desktop) {
+                assert!(TERMINALS.iter().any(|(t, _)| t == term), "{term} is not in TERMINALS");
+            }
+        }
+    }
 }

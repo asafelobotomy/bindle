@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Bindle opens kyko on uQ.** When Bindle needs a terminal of its own (first login, What's new, Undo, "Continue in a terminal"), it now opens kyko, uQ's terminal, first on uQ. On other desktops kyko is used if it's installed and none of the terminals before it is. A terminal set in `$TERMINAL` still comes first.
+
 ## 0.1.114 — 2026-12-14
 
 - **uQ's boot splash.** A new uQ desktop module, `boot-splash`, ticked in What's new on uQ systems: starting up and shutting down show your uQ theme's colours with your uQ wallpaper in a card, the uQ logo and three dots, instead of lines of text, and a disk password is asked on the same screen. Needs uQ 0.3.100 (the "Framed" splash).
