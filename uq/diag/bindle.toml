@@ -12,6 +12,7 @@ severity = "error"
 title = "Bindle's window couldn't open"
 means = "Bindle started but couldn't make its window, usually because Kirigami (the toolkit its window is built with) isn't installed or is broken."
 fix = "Install kirigami (sudo pacman -S kirigami), then open Bindle again. `bindle` in a terminal still works without it."
+command = "sudo pacman -S --needed kirigami"
 
 [[code]]
 id = "BINDLE-002"
@@ -19,6 +20,8 @@ severity = "warn"
 title = "A Bindle task in the background failed"
 means = "Something Bindle runs on its own, such as the daily update check, stopped with an error. Nothing was changed; it tries again next time."
 fix = "Run `bindleup --check` in a terminal to see the problem in full. Most often the network or a mirror was down."
+page = "bindle"
+command = "bindleup --check"
 
 [[code]]
 id = "BINDLE-003"
@@ -26,6 +29,8 @@ severity = "warn"
 title = "A setting in upgrade.toml was ignored"
 means = "bindleUP found a value in ~/.config/bindle/upgrade.toml it doesn't understand and used the default for it instead."
 fix = "Run `bindle config show` to see what is in use, and `bindle config reset KEY` to go back to the default."
+page = "bindle"
+command = "bindle config show"
 
 [[code]]
 id = "BINDLE-004"
@@ -33,3 +38,12 @@ severity = "error"
 title = "A bindleUP update step failed"
 means = "While updating, one step of bindleUP (such as the system packages, the AUR or Flatpak) stopped with an error. The steps that depend on it were held back; the rest went on."
 fix = "Run `bindleup` in a terminal to see the step's full output, or open the log it names at the end. After a failed system upgrade, fix that first (often `sudo pacman -Syu` in a terminal answers a question bindleUP couldn't)."
+page = "bindle"
+command = "bindleup"
+
+[[code]]
+id = "BINDLE-005"
+severity = "warn"
+title = "Bindle may open twice"
+means = "Bindle couldn't check whether its window is already open, so starting it again opens a second one."
+fix = "Usually nothing. If it repeats, log out and back in."

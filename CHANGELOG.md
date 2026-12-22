@@ -5,6 +5,11 @@
 - **Earlier versions of your own files (optional).** A new Snapshots module, `home-versions`, takes a snapshot of the home folder every hour, kept for a day, and one a day kept for a month. uQportal 0.31.0 shows them: right-click a file or folder › Earlier versions, to look at one, copy it out or put it back. Not ticked by default, since snapshots hold on to the space of what you delete or rewrite until they are gone. Needs `/home` on a Btrfs subvolume of its own, as Bindle and archinstall set it up; where it isn't, nothing is changed and Bindle says so.
 - **uQ comes with what its new helpers use**: `tesseract` with English (Copy text, Super+Shift+T), `noise-suppression-for-voice` (Clear voice for the microphone) and `hyprpicker` (the colour picker), for uQ 0.3.111. Brightness of a monitor on a cable uses `ddcutil`, which the external monitor brightness module installs where Bindle sees such a monitor.
 
+## 0.1.116 — 2026-12-22
+
+- **Changed preferences stand out.** On Bindle's page in uQ Settings, a preference that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+- Every problem this app can report has a way out in uQ's Settings › Problems: a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+
 ## 0.1.115 — 2026-12-21
 
 - **Bindle rests when nothing happens.** An open Bindle window kept most of a processor core busy on uQ, even idle on a page: KDE's theme code swapped Bindle's control style for its own, whose progress bars animate while hidden. Bindle now keeps the style it was made for, and an idle window uses no processor time.

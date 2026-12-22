@@ -124,7 +124,7 @@ bool bindle_forward_to_running(rust::Str window)
     if (!server->listen(path)) {
         QLocalServer::removeServer(path);
         if (!server->listen(path)) {
-            qWarning("bindle-gui: can't listen on %s (%s); a second start will open a second window",
+            qWarning("[BINDLE-005] can't listen on %s (%s); a second start will open a second window",
                      qPrintable(path), qPrintable(server->errorString()));
             return false;
         }

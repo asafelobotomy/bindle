@@ -46,6 +46,16 @@ ColumnLayout {
         tab.host.write("pref:" + key, "config-set", [key, String(value)]);
     }
 
+    /// Back to Bindle's own default: a value set for the whole system is overridden.
+    function putBack(key) {
+        if (key === "update_notify")
+            return tab.save(key, "off");
+        for (const g of tab.view.groups)
+            for (const k of g.keys)
+                if (k.key === key)
+                    return k.system ? tab.save(key, k.def) : tab.reset(key);
+    }
+
     function reset(key) {
         tab.host.write("pref:" + key, "config-reset", [key]);
     }
@@ -76,6 +86,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         SwitchRow {
+            readonly property string changedKey: "update_notify"
             settingId: "update-check"
             label: "Check for updates every day"
             highlight: tab.host ? tab.host.highlight : ""
@@ -110,11 +121,14 @@ ColumnLayout {
                     id: pref
 
                     required property var modelData
+                    /// The name uQ knows the row by when it marks a changed setting.
+                    readonly property string changedKey: pref.modelData.key
 
                     spacing: 2
                     Layout.fillWidth: true
 
                     SettingRow {
+                        id: line
                         settingId: pref.modelData.key === "space.root_mb" ? "space" : (pref.modelData.key === "battery_min_percent" ? "battery" : (pref.modelData.key === "releases.follow" ? "follow" : (pref.modelData.key === "bar_icon" ? "bar-icon" : pref.modelData.key)))
                         label: pref.modelData.label + (pref.modelData.unit !== "" && pref.modelData.kind === "int" ? " (" + pref.modelData.unit + ")" : "")
                         iconName: tab.prefIcons[pref.modelData.key] || "configure"
@@ -160,7 +174,8 @@ ColumnLayout {
                         QQC2.Button {
                             text: "Reset"
                             icon.name: "edit-undo"
-                            visible: pref.modelData.source === "user"
+                            // uQ has its own button on a row it marks as changed
+                            visible: pref.modelData.source === "user" && line.marked !== true
                             enabled: tab.idle
                             onClicked: tab.reset(pref.modelData.key)
                         }
