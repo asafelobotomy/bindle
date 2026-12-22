@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 // The final check before anything runs: what it costs (password, restart,
 // undo), then what gets installed, what gets changed and what is left alone,
 // each with its reason. Every step, with its files, is under the details.
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var review: ({})

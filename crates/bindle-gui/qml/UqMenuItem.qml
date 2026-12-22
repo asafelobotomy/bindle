@@ -1,4 +1,4 @@
-// uq-qml 1.0.0
+// uq-qml 1.1.0
 // A menu or drop-down entry that marks a choice as uQ does (UqPick): the entry under the pointer
 // or the keyboard is seen through; the one in effect (`current`, or a checked entry) is solid.
 // `keys` shows a shortcut on the right ("Ctrl+S"); a submenu gets "›". Vendor it unchanged next

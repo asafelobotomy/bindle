@@ -81,7 +81,7 @@ ThemedWindow {
         currentIndex: root.page
 
         // 0: the three tools.
-        QQC2.ScrollView {
+        UqScrollView {
             id: home
             contentWidth: availableWidth
             ColumnLayout {
@@ -205,13 +205,14 @@ ThemedWindow {
                 running: visible
             }
             ListView {
+                QQC2.ScrollBar.vertical: UqScrollBar {}
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
                 model: Array.isArray(root.snaps) ? root.snaps : []
                 delegate: QQC2.RadioDelegate {
                     required property var modelData
-                    width: ListView.view.width
+                    width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
                     checked: root.chosen === modelData.number
                     text: modelData.number + "   " + (modelData.date || "").slice(0, 16) + "   " + (modelData.description || "(no description)")
                         + (modelData.type === "pre" ? "  (before)" : modelData.type === "post" ? "  (after)" : "")

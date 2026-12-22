@@ -8,6 +8,8 @@ fn main() {
         QmlFile::from("qml/UqPick.qml"),
         QmlFile::from("qml/UqCopy.qml"),
         QmlFile::from("qml/UqMenuItem.qml"),
+        QmlFile::from("qml/UqScrollBar.qml"),
+        QmlFile::from("qml/UqScrollView.qml"),
         QmlFile::from("qml/Panel.qml"),
         QmlFile::from("qml/Pill.qml"),
         QmlFile::from("qml/ActionButton.qml"),

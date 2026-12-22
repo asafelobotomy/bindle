@@ -116,6 +116,7 @@ RowLayout {
 
     // Categories: where you are, and how much each holds.
     ListView {
+        QQC2.ScrollBar.vertical: UqScrollBar {}
         Layout.preferredWidth: Kirigami.Units.gridUnit * 11
         Layout.fillHeight: true
         clip: true
@@ -127,7 +128,7 @@ RowLayout {
             required property int index
             readonly property bool active: index === page.categoryIndex && page.query === ""
             readonly property int picked: (page.selection.counts || {})[modelData.id] || 0
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
             onClicked: page.open(index)
             Accessible.name: modelData.name + ", " + picked + " of " + modelData.total + " selected"
             background: UqPick {
@@ -266,7 +267,7 @@ RowLayout {
             }
         }
 
-        QQC2.ScrollView {
+        UqScrollView {
             id: list
             Layout.fillWidth: true
             Layout.fillHeight: true

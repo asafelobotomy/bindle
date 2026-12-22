@@ -10,13 +10,14 @@ Panel {
     color: Theme.surfaceAlt
 
     ListView {
+        QQC2.ScrollBar.vertical: UqScrollBar {}
         anchors.fill: parent
         clip: true
         model: logView.lines
         onCountChanged: positionViewAtEnd()
         delegate: QQC2.Label {
             required property string modelData
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
             text: modelData
             wrapMode: Text.WrapAnywhere
             color: Theme.textMuted

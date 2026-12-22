@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 // The end of choosing, as an editable receipt: every selection by category,
 // each removable in place, with a way back to change the category. Empty
 // categories fold into one line. The footer's button goes on to the review.
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var categories: []
