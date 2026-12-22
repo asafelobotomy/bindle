@@ -87,16 +87,17 @@ fn main() {
     }
     cxx_qt::init_qml_module!("org.bindle.wizard");
 
+    let mut app = QGuiApplication::new();
     // Plasma provides the native Kirigami style; elsewhere Fusion, which takes
-    // its colours from the window's palette (set from uQ's tokens on uQ).
+    // its colours from the window's palette (set from uQ's tokens on uQ). Set once the application
+    // exists: KDE's platform theme (which uQ uses too) replaces a "Fusion" it finds at start with
+    // its Breeze style, whose progress bars animate, and so redraw the window, even while hidden.
     if std::env::var_os("QT_QUICK_CONTROLS_STYLE").is_none() {
         let on_kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.split(':').any(|p| p == "KDE"));
         let uq = theme::tokens_path().is_some_and(|p| p.exists());
         let style = if on_kde && !uq { "org.kde.desktop" } else { "Fusion" };
         QQuickStyle::set_style(&QString::from(style));
     }
-
-    let mut app = QGuiApplication::new();
     app::ffi::bindle_describe_application(env!("CARGO_PKG_VERSION"));
     app::ffi::bindle_set_window_icon(include_bytes!("../../../branding/bindle.svg"));
     // One update window and one Recovery window per session: a second click on uQ's bar icon

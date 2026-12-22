@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.115 — 2026-12-21
 
+- **Bindle rests when nothing happens.** An open Bindle window kept most of a processor core busy on uQ, even idle on a page: KDE's theme code swapped Bindle's control style for its own, whose progress bars animate while hidden. Bindle now keeps the style it was made for, and an idle window uses no processor time.
 - **Bindle opens kyko on uQ.** When Bindle needs a terminal of its own (first login, What's new, Undo, "Continue in a terminal"), it now opens kyko, uQ's terminal, first on uQ. On other desktops kyko is used if it's installed and none of the terminals before it is. A terminal set in `$TERMINAL` still comes first.
 
 ## 0.1.114 — 2026-12-14
