@@ -231,3 +231,8 @@ version = "0.1.114"
 modules = ["boot-splash"]
 ticked_with = "uq"
 why = "New in Bindle 0.1.114: uQ's boot splash. Starting up and shutting down show your uQ theme's colours and your uQ wallpaper in a card with the uQ logo, instead of lines of text, and a disk password is asked there too."
+
+[[added]]
+version = "0.1.117"
+modules = ["home-versions"]
+why = "New in Bindle 0.1.117: earlier versions of your own files. With it on, the home folder gets a snapshot every hour (kept a day) and one a day (kept a month), and in uQportal a right click on a file or folder shows what it was, to look at, copy out or put back. It takes space for what you delete or rewrite, so it is your choice."
