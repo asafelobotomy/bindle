@@ -68,11 +68,13 @@ Column {
         visible: section.title !== ""
         spacing: Kirigami.Units.smallSpacing
         QQC2.Label {
+            textFormat: Text.PlainText
             text: section.title
             color: Theme.text
             font.weight: Font.DemiBold
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: section.picked > 0 ? section.picked + " of " + section.count + " selected" : section.count
             color: section.picked > 0 ? Theme.accent : Theme.textMuted
             font.pointSize: Theme.smallSize
@@ -93,6 +95,7 @@ Column {
             Accessible.name: text + " in " + section.title
             text: section.allOn ? "Select none" : "Select all"
             contentItem: QQC2.Label {
+                textFormat: Text.PlainText
                 text: all.text
                 color: Theme.accent
                 font.pointSize: Theme.smallSize

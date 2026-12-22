@@ -30,11 +30,13 @@ Panel {
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: list.title
                 color: Theme.text
                 font.weight: Font.DemiBold
             }
             QQC2.Label {
+                textFormat: Text.PlainText
                 text: "· " + list.count
                 color: Theme.textMuted
                 font.pointSize: Theme.smallSize
@@ -42,6 +44,7 @@ Panel {
         }
         QQC2.Label {
             visible: list.rows.length === 0
+            textFormat: Text.PlainText
             text: list.empty
             color: Theme.textMuted
             font.pointSize: Theme.smallSize
@@ -60,6 +63,7 @@ Panel {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: modelData.what
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 2
@@ -70,6 +74,7 @@ Panel {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: modelData.why
                     wrapMode: Text.Wrap
                     color: Theme.textMuted
@@ -86,6 +91,7 @@ Panel {
             Accessible.role: Accessible.Button
             Accessible.name: contentItem.text
             contentItem: QQC2.Label {
+                textFormat: Text.PlainText
                 text: list.all ? "Show fewer" : "Show all " + list.rows.length
                 color: Theme.accent
                 font.underline: more.hovered

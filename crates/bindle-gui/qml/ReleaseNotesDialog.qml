@@ -43,6 +43,7 @@ QQC2.Popup {
 
         QQC2.Label {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: dialog.notes.title || ""
             font.pointSize: Theme.headingSize
             font.weight: Font.DemiBold
@@ -52,6 +53,7 @@ QQC2.Popup {
         QQC2.Label {
             Layout.fillWidth: true
             visible: !!dialog.notes.date
+            textFormat: Text.PlainText
             text: "Released " + (dialog.notes.date || "")
             color: Theme.textMuted
         }
@@ -67,6 +69,7 @@ QQC2.Popup {
 
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: modelData.title
                     font.weight: Font.DemiBold
                     color: Theme.text
@@ -75,6 +78,7 @@ QQC2.Popup {
                 QQC2.Label {
                     Layout.fillWidth: true
                     visible: modelData.detail !== ""
+                    textFormat: Text.PlainText
                     text: modelData.detail
                     color: Theme.textMuted
                     wrapMode: Text.Wrap
@@ -84,6 +88,7 @@ QQC2.Popup {
         QQC2.Label {
             Layout.fillWidth: true
             visible: (dialog.notes.more || 0) > 0
+            textFormat: Text.PlainText
             text: "and " + dialog.notes.more + " more in the changelog"
             color: Theme.textMuted
         }

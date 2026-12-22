@@ -36,6 +36,7 @@ UqScrollView {
             font.pointSize: Theme.headingSize
             font.weight: Font.DemiBold
             color: Theme.text
+            textFormat: Text.PlainText
             text: "What's new in Bindle " + (page.whatsNew.version || "")
         }
         QQC2.Label {
@@ -43,6 +44,7 @@ UqScrollView {
             wrapMode: Text.Wrap
             color: Theme.textMuted
             visible: page.items.length > 0
+            textFormat: Text.PlainText
             text: (page.whatsNew.since ? "New since Bindle " + page.whatsNew.since + ", for the setup on this computer. " : "")
                 + "Tick what to apply; the next page shows every change before anything runs, and Bindle saves the files first so it can be undone."
         }
@@ -79,6 +81,7 @@ UqScrollView {
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.smallSpacing
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: group.modelData[1]
                         color: Theme.text
                         font.weight: Font.DemiBold
@@ -89,6 +92,7 @@ UqScrollView {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: group.modelData[2]
                     wrapMode: Text.Wrap
                     color: Theme.textMuted
@@ -126,12 +130,14 @@ UqScrollView {
                                         Layout.fillWidth: true
                                         spacing: 0
                                         QQC2.Label {
+                                            textFormat: Text.PlainText
                                             text: card.modelData.name
                                             color: Theme.text
                                             font.weight: Font.DemiBold
                                         }
                                         QQC2.Label {
                                             Layout.fillWidth: true
+                                            textFormat: Text.PlainText
                                             text: card.modelData.why
                                             wrapMode: Text.Wrap
                                             color: Theme.textMuted
@@ -193,6 +199,7 @@ UqScrollView {
                                         }
                                         QQC2.Label {
                                             Layout.fillWidth: true
+                                            textFormat: Text.PlainText
                                             text: change.modelData.text
                                             wrapMode: Text.Wrap
                                             color: change.modelData.picked || !change.modelData.key ? Theme.text : Theme.textMuted
@@ -207,6 +214,7 @@ UqScrollView {
                                             required property string modelData
                                             Layout.fillWidth: true
                                             Layout.leftMargin: Kirigami.Units.gridUnit
+                                            textFormat: Text.PlainText
                                             text: modelData
                                             wrapMode: Text.WrapAnywhere
                                             color: modelData.startsWith("+") ? Theme.success

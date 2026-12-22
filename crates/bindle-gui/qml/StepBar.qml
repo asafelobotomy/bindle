@@ -41,6 +41,7 @@ Row {
                 border.width: 1
             }
             contentItem: QQC2.Label {
+                textFormat: Text.PlainText
                 text: (step.done ? "✓ " : "") + step.modelData + (step.now && bar.detail !== "" ? " " + bar.detail : "")
                 color: step.now ? Theme.accentText : step.done ? Theme.text : Theme.textMuted
                 font.pointSize: Theme.smallSize

@@ -48,6 +48,7 @@ Panel {
 
             QQC2.Label {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: panel.module ? panel.module.name : ""
                 wrapMode: Text.Wrap
                 color: Theme.text
@@ -80,6 +81,7 @@ Panel {
             }
             QQC2.Label {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: panel.module ? panel.module.description : ""
                 wrapMode: Text.Wrap
                 color: Theme.text
@@ -87,6 +89,7 @@ Panel {
             QQC2.Label {
                 Layout.fillWidth: true
                 visible: panel.module !== null && !!panel.module.provided
+                textFormat: Text.PlainText
                 text: panel.module && panel.module.provided ? "Already set up: " + panel.module.provided : ""
                 wrapMode: Text.Wrap
                 color: Theme.success
@@ -94,6 +97,7 @@ Panel {
             QQC2.Label {
                 Layout.fillWidth: true
                 visible: panel.module !== null && !panel.module.provided && !!panel.module.unavailable
+                textFormat: Text.PlainText
                 text: panel.module && panel.module.unavailable ? "Not available here: " + panel.module.unavailable : ""
                 wrapMode: Text.Wrap
                 color: Theme.error
@@ -108,6 +112,7 @@ Panel {
                 QQC2.Label {
                     required property string modelData
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: "• " + modelData
                     wrapMode: Text.Wrap
                     color: Theme.accent
@@ -122,6 +127,7 @@ Panel {
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     spacing: 0
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: colon > 0 ? modelData.slice(0, colon) : ""
                         visible: colon > 0
                         color: Theme.textMuted
@@ -129,6 +135,7 @@ Panel {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: colon > 0 ? modelData.slice(colon + 2) : modelData
                         wrapMode: Text.Wrap
                         color: Theme.text
@@ -141,6 +148,7 @@ Panel {
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: panel.module !== null && panel.module.requires !== ""
+                textFormat: Text.PlainText
                 text: panel.module ? "Adds with it: " + panel.module.requires : ""
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
@@ -148,6 +156,7 @@ Panel {
             QQC2.Label {
                 Layout.fillWidth: true
                 visible: panel.module !== null && panel.module.conflicts !== ""
+                textFormat: Text.PlainText
                 text: panel.module ? "Choose one: can't be installed with " + panel.module.conflicts : ""
                 wrapMode: Text.Wrap
                 color: Theme.warning

@@ -245,6 +245,7 @@ ThemedWindow {
         QQC2.Label {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
+            textFormat: Text.PlainText
             text: root.running ? "Keep the computer on until this finishes." : (backend.notice !== "" && root.page === 5 ? backend.notice
                 : root.page === 2 || root.page === 3 ? root.picked + (root.picked === 1 ? " feature selected" : " features selected")
                     + (Object.keys(root.selection.needed || {}).length > 0 ? " · " + Object.keys(root.selection.needed).length + " added for them" : "")

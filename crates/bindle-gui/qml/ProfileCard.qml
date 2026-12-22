@@ -45,11 +45,13 @@ QQC2.AbstractButton {
             RowLayout {
                 spacing: Kirigami.Units.smallSpacing
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: card.title
                     color: Theme.text
                     font.weight: Font.DemiBold
                 }
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: "· " + card.count
                     color: Theme.textMuted
                     font.pointSize: Theme.smallSize
@@ -57,6 +59,7 @@ QQC2.AbstractButton {
             }
             QQC2.Label {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.text
                 wrapMode: Text.Wrap
                 color: Theme.textMuted

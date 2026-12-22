@@ -57,6 +57,7 @@ ColumnLayout {
                 font.pointSize: Theme.headingSize
                 font.weight: Font.DemiBold
                 color: page.state === "done" ? Theme.success : page.ended ? Theme.error : Theme.text
+                textFormat: Text.PlainText
                 text: page.state === "done" ? (page.run.rehearsal ? "Rehearsal finished" : "Your system is up to date")
                     : page.state === "failed" ? (page.failures === 1 ? "One stage failed" : page.failures + " stages failed")
                     : page.state === "error" ? "Nothing was changed" : "Updating your system"
@@ -65,6 +66,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
+                textFormat: Text.PlainText
                 text: page.state === "running" ? "Stage " + Math.min(page.finished + 1, page.stages.length) + " of " + page.stages.length
                     : page.run.rehearsal && page.ended ? "A dry run: every command was printed or recorded, nothing changed."
                     : page.state === "failed" ? "The other stages still ran. Each one is safe to repeat."
@@ -89,6 +91,7 @@ ColumnLayout {
     QQC2.Label {
         Layout.fillWidth: true
         visible: page.current !== null
+        textFormat: Text.PlainText
         text: page.current ? page.current.title + ": " + page.current.summary : ""
         elide: Text.ElideRight
         color: Theme.text
@@ -172,11 +175,13 @@ ColumnLayout {
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit
                     horizontalAlignment: Text.AlignHCenter
+                    textFormat: Text.PlainText
                     text: page.mark(stageRow.modelData.status)
                     color: page.ink(stageRow.modelData.status)
                 }
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
+                    textFormat: Text.PlainText
                     text: stageRow.modelData.title
                     color: stageRow.modelData.status === "pending" ? Theme.textMuted : Theme.text
                     font.weight: Font.DemiBold
@@ -184,17 +189,20 @@ ColumnLayout {
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 5
                     visible: page.ended
+                    textFormat: Text.PlainText
                     text: page.word(stageRow.modelData.status)
                     color: page.ink(stageRow.modelData.status)
                 }
                 QQC2.Label {
                     id: what
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: stageRow.modelData.detail || stageRow.modelData.summary
                     elide: Text.ElideRight
                     color: Theme.textMuted
                     QQC2.ToolTip.visible: hover.hovered && what.truncated
-                    QQC2.ToolTip.text: what.text
+                    // "<" + U+2060: this control would take text that looks like HTML as HTML.
+                    QQC2.ToolTip.text: (what.text || "").replace(/</g, "<\u2060")
                     HoverHandler {
                         id: hover
                     }
