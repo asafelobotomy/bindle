@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 // Bindle would add, change or retire compared with what an earlier version
 // set up, grouped like Choose's cards, each with a tick and its exact
 // changes (file diffs). The picks then go through the usual Review.
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var whatsNew: ({ state: "none", items: [] })

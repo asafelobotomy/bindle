@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 // What already works (the installer set it up) beside what Bindle can add,
 // each suggestion a way into its category. The installer's full summary
 // folds away under "System details".
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     // present::install_summary, plus `working`: [{name, how}].

@@ -1,11 +1,11 @@
 # uQ kits this repo vendors unchanged (uQ's native/README.md). CI: scripts/check-uq-native.sh
 
 [uq-consts]
-version = "1.2.0"
+version = "1.3.0"
 files = ["crates/bindle-gui/qml/UqThemeBase.qml", "crates/bindle-gui/qml/UqPick.qml", "crates/bindle-cli/src/uq_consts.rs"]
 
 [uq-theme]
-version = "1.3.0"
+version = "1.4.0"
 files = ["crates/bindle-gui/src/uq_theme.rs"]
 
 [uq-diag]
@@ -31,8 +31,8 @@ version = "1.1.0"
 dir = "tests/uq"
 
 [uq-qml]
-version = "1.0.0"
-files = ["crates/bindle-gui/qml/UqMenuItem.qml"]
+version = "1.1.0"
+files = ["crates/bindle-gui/qml/UqMenuItem.qml", "crates/bindle-gui/qml/UqScrollBar.qml", "crates/bindle-gui/qml/UqScrollView.qml"]
 
 [uq-page]
 version = "1.1.0"

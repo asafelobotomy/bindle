@@ -226,6 +226,7 @@ ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
         ListView {
+            QQC2.ScrollBar.vertical: UqScrollBar {}
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredWidth: 3
@@ -236,7 +237,7 @@ ColumnLayout {
                 id: stepRow
                 required property var modelData
                 required property int index
-                width: ListView.view.width
+                width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
                 spacing: Kirigami.Units.mediumSpacing
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit

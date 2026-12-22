@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 // (password, restart, snapshot), the Arch news since the last upgrade, then
 // each stage with work and its switch. Stages with nothing to do sit in one
 // quiet list at the end.
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     property var check: ({ state: "checking" })

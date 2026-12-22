@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 
 // A base (Minimal, Desktop) and any add-ons on top (Gaming, Developer), each
 // naming what it brings. Changing the base after editing asks first.
-QQC2.ScrollView {
+UqScrollView {
     id: page
 
     // Wizard::profiles: {bases, addons, base, edited}.
