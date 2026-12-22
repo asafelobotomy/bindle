@@ -11,7 +11,7 @@ fn sources(dir: &Path, out: &mut Vec<String>) {
             if p.file_name().is_some_and(|n| n != "target") {
                 sources(&p, out);
             }
-        } else if p.extension().is_some_and(|x| x == "rs" || x == "qml" || x == "js")
+        } else if p.extension().is_some_and(|x| ["rs", "qml", "js", "cpp", "h"].iter().any(|k| x == *k))
             && p.file_name().is_some_and(|n| n != "diag_codes.rs" && n != "uq_diag.rs")
         {
             out.push(std::fs::read_to_string(&p).unwrap());
