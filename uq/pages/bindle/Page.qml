@@ -95,6 +95,14 @@ SettingsPage {
         });
     }
 
+    /// The preferences that aren't at their default: Settings marks their rows and puts one back.
+    readonly property var changedSettings: Logic.changedRows(preferences.view)
+
+    function resetSetting(key) {
+        if (page.changedSettings[key] !== undefined)
+            preferences.putBack(key);
+    }
+
     /// Runs one action (a command that changes something) for the row `key`, then `done(result)`
     /// unless the person cancelled. `okText` is shown when it worked and said nothing itself.
     function write(key, command, args, okText, done) {
@@ -240,6 +248,7 @@ SettingsPage {
         iconName: "configure"
 
         PreferencesTab {
+            id: preferences
             host: page
             Layout.fillWidth: true
         }

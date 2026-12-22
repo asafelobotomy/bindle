@@ -358,7 +358,8 @@ function configView(result) {
         unit: str(k.unit, "", 20),
         choices: Array.isArray(k.choices) ? k.choices.filter(c => typeof c === "string").slice(0, 8) : [],
         labels: choiceLabels(k),
-        source: ["user", "system"].indexOf(k.source) >= 0 ? k.source : "default"
+        source: ["user", "system"].indexOf(k.source) >= 0 ? k.source : "default",
+        system: k.system === true || k.source === "system"
     }));
     const titles = [];
     for (const k of keys)
@@ -380,13 +381,8 @@ function choiceLabels(k) {
 function sourceNote(k) {
     if (k.source === "system")
         return "Set for the whole system in /etc/bindle/upgrade.toml. Setting it here overrides it for you.";
-    if (k.source === "user" && k.kind === "choice") {
-        const i = k.choices && k.choices.indexOf ? k.choices.indexOf(k.def) : -1;
-        const name = i >= 0 && k.labels && typeof k.labels[i] === "string" ? k.labels[i] : k.def;
-        return "Your setting. The default is “" + name + "”.";
-    }
     if (k.source === "user")
-        return "Your setting. The default is " + k.def + (k.unit !== "" ? " " + k.unit : "") + ".";
+        return k.kind === "choice" ? "Your setting. The default is “" + defaultName(k) + "”." : "Your setting. The default is " + defaultName(k) + ".";
     return "";
 }
 
@@ -396,4 +392,24 @@ var FOLLOW_KEYS = ["source", "bindle"];
 function indexOfKey(keys, key, fallback) {
     const i = keys.indexOf(key);
     return i >= 0 ? i : fallback;
+}
+
+/// The preferences that aren't at their default, {key: the default in words}, from configView's
+/// answer: Settings marks their rows. The daily check is off until someone turns it on.
+function changedRows(view) {
+    if (!view || view.problem !== "")
+        return {};
+    const rows = [{ id: "update_notify", value: view.notify, "default": false }];
+    for (const g of view.groups)
+        for (const k of g.keys)
+            rows.push({ id: k.key, value: k.value, "default": k.def, words: defaultName(k) });
+    return UqPage.changedSettings(rows);
+}
+
+/// A preference's default as its row names it.
+function defaultName(k) {
+    if (k.kind !== "choice")
+        return k.def + (k.unit !== "" ? " " + k.unit : "");
+    const i = k.choices.indexOf(k.def);
+    return i >= 0 && typeof k.labels[i] === "string" ? k.labels[i] : k.def;
 }

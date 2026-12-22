@@ -250,3 +250,11 @@ test("outcomes: a refusal shows its reason and the command's last lines", () => 
   assert.equal(bad.failed, true);
   assert.match(bad.message, /^exit 1: nope\nx\ny$/);
 });
+
+test("changedRows lists the preferences that aren't at their default, whoever set them", () => {
+  const key = (o) => ({ key: "news_days", group: "Checks", label: "L", help: "h", kind: "int", value: 30, default: 30, min: 0, max: 99, unit: "days", source: "user", ...o });
+  const v = L.configView({ code: 0, output: { update_notify: true, keys: [key({}), key({ key: "space.boot_mb", source: "system", value: 500, default: 200, unit: "MB" }), key({ key: "bar_icon", kind: "choice", value: "always", default: "updates", choices: ["updates", "always"], choice_labels: ["When updates are ready", "Always"] })] } });
+  assert.deepEqual(L.changedRows(v), { update_notify: "Off", "space.boot_mb": "200 MB", bar_icon: "When updates are ready" });
+  assert.deepEqual(L.changedRows(L.configView({ error: "boom" })), {});
+  assert.deepEqual(L.changedRows(null), {});
+});
