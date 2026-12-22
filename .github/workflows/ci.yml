@@ -92,12 +92,17 @@ jobs:
     timeout-minutes: 50
     container: archlinux:base-devel
     steps:
-      - run: pacman -Syu --noconfirm --needed rust git qt6-base qt6-declarative kirigami ttf-dejavu
+      - run: pacman -Syu --noconfirm --needed rust git qt6-base qt6-declarative kirigami ttf-dejavu python xorg-server-xvfb dbus
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: cargo clippy -p bindle-gui --all-targets --locked -- -D warnings
       - run: cargo test -p bindle-gui --locked
+      # uQ's uq-speed kit: the window opens fast, rests while idle, and quits.
+      - name: Opens fast, rests, quits
+        run: |
+          cargo build -p bindle-gui --locked
+          python3 scripts/check-uq-speed.py -- target/debug/bindle-gui
       - run: make gui-shots
       - name: Every screenshot was written
         # Every theme run wrote the same, non-empty set of screens (a run that
