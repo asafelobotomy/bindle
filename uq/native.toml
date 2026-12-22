@@ -15,7 +15,7 @@ codes = "uq/diag/bindle.toml"
 sources = ["crates"]
 
 [uq-loc]
-version = "1.0.0"
+version = "1.0.1"
 files = ["scripts/check-loc.sh"]
 
 [uq-fs]
@@ -41,3 +41,7 @@ files = ["uq/pages/bindle/uq-page.js"]
 [uq-aur]
 version = "1.0.0"
 files = ["scripts/aur-files.sh"]
+
+[uq-speed]
+version = "1.0.0"
+files = ["scripts/check-uq-speed.py"]
