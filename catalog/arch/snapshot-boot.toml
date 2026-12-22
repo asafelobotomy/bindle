@@ -1,6 +1,36 @@
 # More of the Security category: starting an earlier snapshot from the boot menu.
 extends = "security"
 
+# uQportal's "Earlier versions" (0.31.0) lists what a file was in the snapshots of the drive it is
+# on. The snapper module covers the system only, so the home folder gets a config of its own here.
+# Optional and never ticked: snapshots of a home folder take space for what is deleted or
+# rewritten in it (games, virtual machines). Only the last day by the hour and a month by the day
+# are kept, and snapper drops more when the drive is over half full of them or nearly full
+# (SPACE_LIMIT, FREE_LIMIT). SYNC_ACL lets the person look in the snapshots; what is in them keeps
+# the rights it had. Needs /home to be a Btrfs subvolume of its own (Bindle's and archinstall's
+# layouts have @home): snapper refuses otherwise, and the script then says so and leaves it.
+[[module]]
+id = "home-versions"
+group = "Snapshots"
+name = "Earlier versions of your files (home snapshots)"
+description = "A snapshot of the home folder every hour, kept for a day, and one a day kept for a month. In uQportal, right-click a file › Earlier versions to look at, copy out or put back what it was."
+risk = "moderate"
+when = ["fs:btrfs"]
+requires = ["snapper"]
+root_commands = [
+  { argv = ["sh", "-ec", """
+if [ "$(stat -f -c %T /home)" != btrfs ] || [ "$(stat -c %i /home)" != 256 ]; then
+    echo "/home isn't a Btrfs subvolume of its own, so it can't have snapshots. Nothing was changed."
+    exit 0
+fi
+if systemd-detect-virt -q --chroot; then set -- --no-dbus; else set --; fi
+snapper "$@" -c home create-config /home
+people=$(awk -F: '$3 >= 1000 && $3 < 60000 { printf "%s%s", s, $1; s = " " }' /etc/passwd)
+snapper "$@" -c home set-config "ALLOW_USERS=$people" SYNC_ACL=yes TIMELINE_CREATE=yes TIMELINE_LIMIT_HOURLY=24 TIMELINE_LIMIT_DAILY=30 TIMELINE_LIMIT_WEEKLY=0 TIMELINE_LIMIT_MONTHLY=0 TIMELINE_LIMIT_QUARTERLY=0 TIMELINE_LIMIT_YEARLY=0"""], unless = [{ path = "/etc/conf.d/snapper", contains = "home" }] },
+]
+enable = ["snapper-timeline.timer", "snapper-cleanup.timer"]
+notes = ["The home folder now has snapshots: space from deleted files comes back once the snapshots holding them are gone, a month at most. `run0 snapper -c home list` shows them."]
+
 # When an update leaves the system unable to start, the boot menu offers the
 # newest snapper snapshots ("Start an earlier snapshot"). The one picked
 # starts with its changes kept in memory (an overlay the initramfs puts over
