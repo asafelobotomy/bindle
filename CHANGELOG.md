@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.118 — 2026-12-22
+
+- **Scroll bars are thin and stay where you can see them.** Every list shows a thin scroll bar while there is more than fits, in uQ's colours and with room of its own, so it never covers a row. Settings › Look and layouts › Windows in uQ sets how wide it is and whether it hides until you scroll (uQ 0.3.112 or newer).
+
 ## 0.1.116 — 2026-12-22
 
 - **Changed preferences stand out.** On Bindle's page in uQ Settings, a preference that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
