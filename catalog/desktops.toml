@@ -52,7 +52,7 @@ everyday = "qt"
 # sound theme uQ sets (uQ's sound packs; all optdepends of uq; Hyprland's essentials, which have
 # hyprlock, are replaced by these). tesseract (with English) reads the text
 # in a picture for uQ's Copy text (Super+Shift+T), noise-suppression-for-voice is Clear voice's
-# filter for the microphone and hyprpicker its colour picker (uQ 0.3.110). The text editor is
+# filter for the microphone and hyprpicker its colour picker (uQ 0.3.111). The text editor is
 # its own module (`apps` above).
 essentials = ["papirus-icon-theme", "ttf-jetbrains-mono", "inter-font", "wireplumber", "networkmanager", "grim", "gpu-screen-recorder", "wl-clipboard", "gnome-keyring", "hyprlock", "sound-theme-freedesktop", "libcanberra", "tesseract", "tesseract-data-eng", "noise-suppression-for-voice", "hyprpicker"]
 bt = ["bluez"]
