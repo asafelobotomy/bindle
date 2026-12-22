@@ -285,6 +285,15 @@ Item {
             compare(ran("config-reset")[0], ["run", "config-reset", ["space.boot_mb"]]);
         }
 
+        function test_changed_preferences_are_listed_and_go_back() {
+            openTab("Preferences");
+            tryVerify(() => loader.item.changedSettings["space.boot_mb"] === "200 MB");
+            compare(Object.keys(loader.item.changedSettings), ["space.boot_mb"]);
+            loader.item.resetSetting("space.boot_mb");
+            tryVerify(() => ran("config-reset").length === 1);
+            compare(ran("config-reset")[0], ["run", "config-reset", ["space.boot_mb"]]);
+        }
+
         function test_a_refused_preference_shows_the_reason() {
             fake.commands = Object.assign({}, root.base, { "config-set": { code: 1, error: "exit 1: battery_min_percent is from 0 to 100", output: null } });
             openTab("Preferences");

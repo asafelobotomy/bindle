@@ -35,7 +35,7 @@ version = "1.0.0"
 files = ["crates/bindle-gui/qml/UqMenuItem.qml"]
 
 [uq-page]
-version = "1.0.0"
+version = "1.1.0"
 files = ["uq/pages/bindle/uq-page.js"]
 
 [uq-aur]
