@@ -196,6 +196,9 @@ pub struct Entry {
     pub choice_labels: Vec<String>,
     /// Which file sets it: default, system or user.
     pub source: &'static str,
+    /// The system's file sets it too, so taking the user's value away gives the system's back.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub system: bool,
 }
 
 #[derive(Serialize)]
@@ -271,6 +274,7 @@ pub fn show(system: Option<&str>, user: Option<&str>, user_path: &str) -> Shown 
             choices: d.choices.iter().map(|(v, _)| v.to_string()).collect(),
             choice_labels: d.choices.iter().map(|(_, l)| l.to_string()).collect(),
             source: source(d.key),
+            system: path_get(&st, d.key).is_some(),
         })
         .collect();
     let apps = eff
@@ -353,6 +357,10 @@ mod tests {
         assert_eq!((get("news_days").source, get("news_days").value.as_integer()), ("system", Some(5)));
         assert_eq!((get("space.root_mb").source, get("space.root_mb").value.as_integer()), ("user", Some(4000)));
         assert_eq!(get("space.boot_mb").source, "default");
+        assert!(get("news_days").system && !get("space.root_mb").system);
+        let both = show(Some("news_days = 5\n"), Some("news_days = 9\n"), "/h/upgrade.toml");
+        let e = both.keys.iter().find(|e| e.key == "news_days").unwrap();
+        assert_eq!((e.source, e.system), ("user", true));
         assert_eq!(get("releases.follow").choices, ["source", "bindle"]);
         assert_eq!(get("bar_icon").choices, ["updates", "always"]);
         assert_eq!(get("bar_icon").choice_labels.len(), 2);

@@ -53,7 +53,7 @@ ColumnLayout {
         for (const g of tab.view.groups)
             for (const k of g.keys)
                 if (k.key === key)
-                    return k.source === "system" ? tab.save(key, k.def) : tab.reset(key);
+                    return k.system ? tab.save(key, k.def) : tab.reset(key);
     }
 
     function reset(key) {

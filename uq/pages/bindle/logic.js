@@ -358,7 +358,8 @@ function configView(result) {
         unit: str(k.unit, "", 20),
         choices: Array.isArray(k.choices) ? k.choices.filter(c => typeof c === "string").slice(0, 8) : [],
         labels: choiceLabels(k),
-        source: ["user", "system"].indexOf(k.source) >= 0 ? k.source : "default"
+        source: ["user", "system"].indexOf(k.source) >= 0 ? k.source : "default",
+        system: k.system === true || k.source === "system"
     }));
     const titles = [];
     for (const k of keys)
