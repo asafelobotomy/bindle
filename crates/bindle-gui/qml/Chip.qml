@@ -38,12 +38,14 @@ QQC2.AbstractButton {
     contentItem: Row {
         spacing: Kirigami.Units.smallSpacing
         QQC2.Label {
+            textFormat: Text.PlainText
             text: chip.text
             color: chip.active ? Theme.accentText : Theme.text
             font.pointSize: Theme.smallSize
         }
         QQC2.Label {
             visible: chip.count !== ""
+            textFormat: Text.PlainText
             text: chip.count
             color: chip.active ? Theme.accentText : Theme.textMuted
             font.pointSize: Theme.smallSize

@@ -25,6 +25,7 @@ Rectangle {
     QQC2.Label {
         id: label
         anchors.centerIn: parent
+        textFormat: Text.PlainText
         text: pill.text
         color: pill.filled ? Theme.accentText : pill.ink
         font.pointSize: Theme.smallSize

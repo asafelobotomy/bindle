@@ -145,6 +145,7 @@ RowLayout {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: cat.modelData.name
                     elide: Text.ElideRight
                     color: cat.active ? Theme.accentText : Theme.text
@@ -166,6 +167,7 @@ RowLayout {
                     QQC2.Label {
                         id: tally
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: cat.picked
                         color: Theme.accent
                         font.pointSize: Theme.smallSize
@@ -189,6 +191,7 @@ RowLayout {
                 spacing: 0
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: page.query === "" ? (page.category.name || "") : "Search results"
                     font.pointSize: Theme.headingSize
                     font.weight: Font.DemiBold
@@ -197,6 +200,7 @@ RowLayout {
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: page.query === "" ? (page.category.description || "")
                         : page.size(page.sections) + " matches in every category"
                     color: Theme.textMuted
@@ -305,6 +309,7 @@ RowLayout {
                     QQC2.Label {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: Kirigami.Units.gridUnit * 2
+                        textFormat: Text.PlainText
                         text: page.filter === "selected" && page.query === "" ? "Nothing selected here yet."
                             : "Nothing matches these filters."
                         color: Theme.textMuted

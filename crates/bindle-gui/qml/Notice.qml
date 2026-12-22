@@ -36,6 +36,7 @@ Rectangle {
         }
         QQC2.Label {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: notice.text
             wrapMode: Text.Wrap
             color: notice.tone === "muted" ? Theme.textMuted : Theme.text

@@ -18,6 +18,7 @@ Panel {
         delegate: QQC2.Label {
             required property string modelData
             width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
+            textFormat: Text.PlainText
             text: modelData
             wrapMode: Text.WrapAnywhere
             color: Theme.textMuted

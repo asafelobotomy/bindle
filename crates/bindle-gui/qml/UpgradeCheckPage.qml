@@ -31,6 +31,7 @@ UqScrollView {
             font.pointSize: Theme.headingSize
             font.weight: Font.DemiBold
             color: Theme.text
+            textFormat: Text.PlainText
             text: page.check.state === "checking" ? "Checking for updates"
                 : page.check.state === "error" ? "Couldn't check for updates"
                 : (page.check.work || 0) > 0 ? "Updates are ready" : "Everything is up to date"
@@ -55,6 +56,7 @@ UqScrollView {
             QQC2.Label {
                 required property string modelData
                 required property int index
+                textFormat: Text.PlainText
                 text: (index + 1 < (page.check.notes || []).length ? "✓ " : "● ") + modelData
                 color: index + 1 < (page.check.notes || []).length ? Theme.textMuted : Theme.text
             }
@@ -114,12 +116,14 @@ UqScrollView {
                             Layout.fillWidth: true
                             spacing: 0
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: modelData[0]
                                 color: Theme.text
                                 font.weight: Font.DemiBold
                             }
                             QQC2.Label {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: modelData[1]
                                 wrapMode: Text.Wrap
                                 color: Theme.textMuted
@@ -172,6 +176,7 @@ UqScrollView {
                             RowLayout {
                                 spacing: Kirigami.Units.smallSpacing
                                 QQC2.Label {
+                                    textFormat: Text.PlainText
                                     text: row.modelData.title
                                     color: row.off ? Theme.textMuted : Theme.text
                                     font.weight: Font.DemiBold
@@ -185,6 +190,7 @@ UqScrollView {
                             }
                             QQC2.Label {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: row.modelData.summary
                                 wrapMode: Text.Wrap
                                 color: Theme.textMuted
@@ -193,6 +199,7 @@ UqScrollView {
                             QQC2.Label {
                                 Layout.fillWidth: true
                                 visible: !!row.modelData.held
+                                textFormat: Text.PlainText
                                 text: row.modelData.held || ""
                                 wrapMode: Text.Wrap
                                 color: Theme.warning
@@ -218,6 +225,7 @@ UqScrollView {
                             required property string modelData
                             Layout.leftMargin: Kirigami.Units.gridUnit
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: modelData
                             wrapMode: Text.WrapAnywhere
                             color: Theme.textMuted

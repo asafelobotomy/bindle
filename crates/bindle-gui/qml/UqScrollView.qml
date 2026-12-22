@@ -1,4 +1,4 @@
-// uq-qml 1.1.0
+// uq-qml 1.1.1
 // A ScrollView with uQ's scroll bars (UqScrollBar), and room kept beside the content for the one
 // down the side, so a bar that always shows never covers a control. Needs UqScrollBar.qml beside
 // it. `reserve: false` lets the content run under the bar (a view with margins of its own).

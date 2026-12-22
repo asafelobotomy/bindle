@@ -89,12 +89,14 @@ UqScrollView {
                             Layout.fillWidth: true
                             spacing: 0
                             QQC2.Label {
+                                textFormat: Text.PlainText
                                 text: modelData[0]
                                 color: Theme.text
                                 font.weight: Font.DemiBold
                             }
                             QQC2.Label {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: modelData[1]
                                 wrapMode: Text.Wrap
                                 color: Theme.textMuted
@@ -179,12 +181,14 @@ UqScrollView {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.mediumSpacing
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: step.index + 1
                             color: Theme.textMuted
                             Layout.preferredWidth: Kirigami.Units.gridUnit
                         }
                         QQC2.Label {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: step.modelData.text
                             wrapMode: Text.Wrap
                             color: Theme.text
@@ -202,6 +206,7 @@ UqScrollView {
                             required property string modelData
                             Layout.leftMargin: Kirigami.Units.gridUnit + Kirigami.Units.mediumSpacing
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: modelData
                             // A long line (an fstab entry) wraps: every field stays readable.
                             wrapMode: Text.WrapAnywhere

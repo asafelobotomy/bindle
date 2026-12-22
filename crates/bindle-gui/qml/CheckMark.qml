@@ -36,6 +36,7 @@ Rectangle {
     }
     QQC2.Label {
         anchors.centerIn: parent
+        textFormat: Text.PlainText
         text: mark.mode === "needed" ? "+" : mark.mode === "na" ? "–" : "✓"
         visible: mark.mode !== "off"
         color: mark.mode === "on" || mark.mode === "provided" ? Theme.accentText

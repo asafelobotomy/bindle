@@ -1,4 +1,4 @@
-// uq-qml 1.1.0
+// uq-qml 1.1.1
 // A menu or drop-down entry that marks a choice as uQ does (UqPick): the entry under the pointer
 // or the keyboard is seen through; the one in effect (`current`, or a checked entry) is solid.
 // `keys` shows a shortcut on the right ("Ctrl+S"); a submenu gets "›". Vendor it unchanged next
@@ -25,6 +25,7 @@ MenuItem {
         spacing: 8
         opacity: item.enabled ? 1 : 0.45
         Label {
+            textFormat: Text.PlainText
             width: parent.width - (more.visible ? more.width + parent.spacing : 0)
             height: parent.height
             text: item.text
@@ -33,6 +34,7 @@ MenuItem {
             elide: Text.ElideRight
         }
         Label {
+            textFormat: Text.PlainText
             id: more
             visible: !!item.subMenu || item.keys !== ""
             height: parent.height

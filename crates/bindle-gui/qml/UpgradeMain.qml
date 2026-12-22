@@ -130,6 +130,7 @@ ThemedWindow {
 
         QQC2.Label {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: root.running ? "Keep the computer on until this finishes."
                 : backend.notice !== "" ? backend.notice
                 : root.page === 0 && root.check.state === "ready"

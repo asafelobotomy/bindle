@@ -75,6 +75,7 @@ QQC2.AbstractButton {
         QQC2.Label {
             Layout.fillWidth: card.grid || card.compact
             Layout.preferredWidth: card.grid || card.compact ? -1 : Kirigami.Units.gridUnit * 11
+            textFormat: Text.PlainText
             text: card.module.name || ""
             elide: Text.ElideRight
             color: Theme.text
@@ -97,6 +98,7 @@ QQC2.AbstractButton {
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             }
             contentItem: QQC2.Label {
+                textFormat: Text.PlainText
                 text: card.current ? "▴" : "▾"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -110,6 +112,7 @@ QQC2.AbstractButton {
             Layout.fillWidth: true
             // Two lines in a card, always: every card is the same height.
             Layout.preferredHeight: card.grid ? Math.ceil(lines.lineSpacing * 2) + 2 : -1
+            textFormat: Text.PlainText
             text: card.module.description || ""
             wrapMode: card.grid ? Text.Wrap : Text.NoWrap
             maximumLineCount: card.grid ? 2 : 1
@@ -166,6 +169,7 @@ QQC2.AbstractButton {
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             }
             contentItem: QQC2.Label {
+                textFormat: Text.PlainText
                 text: card.current ? "▴" : "▾"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

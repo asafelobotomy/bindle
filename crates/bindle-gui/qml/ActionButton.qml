@@ -11,6 +11,7 @@ QQC2.Button {
     leftPadding: Kirigami.Units.largeSpacing
     rightPadding: Kirigami.Units.largeSpacing
     contentItem: QQC2.Label {
+        textFormat: Text.PlainText
         text: button.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

@@ -133,14 +133,15 @@ ThemedWindow {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: Kirigami.Units.smallSpacing
-                                QQC2.Label { text: card.modelData.title; font.weight: Font.DemiBold; color: Theme.text }
-                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: card.modelData.text; color: Theme.text }
-                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Stays: " + card.modelData.stays; color: Theme.textMuted; font.pointSize: Theme.smallSize }
-                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Goes: " + card.modelData.goes; color: Theme.textMuted; font.pointSize: Theme.smallSize }
+                                QQC2.Label { textFormat: Text.PlainText; text: card.modelData.title; font.weight: Font.DemiBold; color: Theme.text }
+                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: card.modelData.text; color: Theme.text }
+                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "Stays: " + card.modelData.stays; color: Theme.textMuted; font.pointSize: Theme.smallSize }
+                                QQC2.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "Goes: " + card.modelData.goes; color: Theme.textMuted; font.pointSize: Theme.smallSize }
                                 QQC2.Label {
                                     Layout.fillWidth: true
                                     visible: card.modelData.why !== ""
                                     wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
                                     text: "Not here: " + card.modelData.why
                                     color: Theme.warning
                                     font.pointSize: Theme.smallSize
@@ -173,6 +174,7 @@ ThemedWindow {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Theme.text
+                        textFormat: Text.PlainText
                         text: "Keep the installer on this computer (1.5 GB): Factory Restore without the internet, and \"Roll back\" in the boot menu for when the system won't start."
                         MouseArea {
                             anchors.fill: parent
@@ -214,7 +216,8 @@ ThemedWindow {
                     required property var modelData
                     width: ListView.view.width - ListView.view.QQC2.ScrollBar.vertical.room
                     checked: root.chosen === modelData.number
-                    text: modelData.number + "   " + (modelData.date || "").slice(0, 16) + "   " + (modelData.description || "(no description)")
+                    // "<" + U+2060: this control would take text that looks like HTML as HTML.
+                    text: modelData.number + "   " + (modelData.date || "").slice(0, 16) + "   " + (modelData.description || "(no description)").replace(/</g, "<\u2060")
                         + (modelData.type === "pre" ? "  (before)" : modelData.type === "post" ? "  (after)" : "")
                     onClicked: root.chosen = modelData.number
                 }
@@ -235,6 +238,7 @@ ThemedWindow {
                     required property string modelData
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: "• " + modelData
                     color: Theme.text
                 }
@@ -268,11 +272,12 @@ ThemedWindow {
                     required property string modelData
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: "• " + modelData
                     color: Theme.text
                 }
             }
-            QQC2.Label { text: "Type ERASE to go on:"; color: Theme.text }
+            QQC2.Label { textFormat: Text.PlainText; text: "Type ERASE to go on:"; color: Theme.text }
             QQC2.TextField {
                 id: erase
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 12
@@ -289,6 +294,7 @@ ThemedWindow {
                 wrapMode: Text.Wrap
                 font.weight: Font.DemiBold
                 color: root.run.state === "failed" ? Theme.error : Theme.text
+                textFormat: Text.PlainText
                 text: root.running ? "Working… keep the computer on."
                     : root.run.state === "failed" ? "It didn't finish: what it printed is below. Nothing after the failed step ran."
                     : root.run.restart ? "Done. Restart to start " + (root.run.kind === "restore" ? "the installer." : "the rolled-back system.")
@@ -315,6 +321,7 @@ ThemedWindow {
         }
         QQC2.Label {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: backend.notice !== "" ? backend.notice
                 : root.confirming !== "" ? "Click again to confirm."
                 : ""

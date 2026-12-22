@@ -27,6 +27,7 @@ QQC2.ItemDelegate {
             tint: Theme.textMuted
         }
         QQC2.Label {
+            textFormat: Text.PlainText
             text: toggle.text
             color: Theme.textMuted
         }

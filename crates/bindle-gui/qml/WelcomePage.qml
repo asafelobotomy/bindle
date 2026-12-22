@@ -60,6 +60,7 @@ UqScrollView {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
+                textFormat: Text.PlainText
                 text: page.machine + ". Here is what already works, and what Bindle suggests adding."
             }
         }
@@ -94,6 +95,7 @@ UqScrollView {
                     QQC2.Label {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: page.working.length > 0 ? "Set up by the installer. Bindle won't redo these."
                             : "Bindle couldn't tell what the installer set up, so it suggests everything that fits."
                         color: Theme.textMuted
@@ -115,12 +117,14 @@ UqScrollView {
                                 spacing: 0
                                 QQC2.Label {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: modelData.name
                                     color: Theme.text
                                     wrapMode: Text.Wrap
                                 }
                                 QQC2.Label {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: modelData.how
                                     color: Theme.textMuted
                                     font.pointSize: Theme.smallSize
@@ -157,6 +161,7 @@ UqScrollView {
                     QQC2.Label {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
                         text: page.suggestions.length === 0
                             ? "Everything Bindle would pick here is already set up. Get started to add more."
                             : "Picked for this computer to start with"
@@ -188,12 +193,14 @@ UqScrollView {
                                     Layout.fillWidth: true
                                     spacing: 0
                                     QQC2.Label {
+                                        textFormat: Text.PlainText
                                         text: sug.modelData.name + " · " + sug.modelData.count
                                         color: Theme.text
                                         font.weight: Font.Medium
                                     }
                                     QQC2.Label {
                                         Layout.fillWidth: true
+                                        textFormat: Text.PlainText
                                         text: sug.modelData.names
                                         color: Theme.textMuted
                                         font.pointSize: Theme.smallSize
@@ -241,12 +248,14 @@ UqScrollView {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                     spacing: 0
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: modelData[0]
                         color: Theme.textMuted
                         font.pointSize: Theme.smallSize
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: modelData[1]
                         color: Theme.text
                         wrapMode: Text.Wrap

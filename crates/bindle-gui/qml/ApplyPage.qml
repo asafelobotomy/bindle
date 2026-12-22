@@ -50,6 +50,7 @@ ColumnLayout {
                 font.pointSize: Theme.headingSize
                 font.weight: Font.DemiBold
                 color: page.done ? Theme.success : page.state === "running" ? Theme.text : Theme.error
+                textFormat: Text.PlainText
                 text: page.done ? "Your system is set up"
                     : page.state === "failed" ? "Stopped at step " + (page.failedAt + 1)
                     : page.state === "error" ? "Nothing was changed"
@@ -59,6 +60,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
+                textFormat: Text.PlainText
                 text: {
                     if (page.state === "running")
                         return "Step " + Math.min(page.finished + 1, page.steps.length) + " of " + page.steps.length
@@ -84,6 +86,7 @@ ColumnLayout {
             width: parent.width - problemCopy.width - Kirigami.Units.smallSpacing
             wrapMode: Text.Wrap
             color: Theme.text
+            textFormat: Text.PlainText
             text: page.apply.noAgent
                 ? "Bindle can't show a password prompt here because no polkit agent is running. Continue in a terminal, where it asks for your password instead."
                 : (page.apply.error || "")
@@ -124,6 +127,7 @@ ColumnLayout {
     QQC2.Label {
         Layout.fillWidth: true
         visible: page.state === "running" && page.current !== null
+        textFormat: Text.PlainText
         text: page.current ? page.current.text : ""
         elide: Text.ElideRight
         color: Theme.text
@@ -162,12 +166,14 @@ ColumnLayout {
                 contentItem: ColumnLayout {
                     spacing: 2
                     QQC2.Label {
+                        textFormat: Text.PlainText
                         text: act.modelData[0]
                         color: Theme.text
                         font.weight: Font.DemiBold
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: act.modelData[1]
                         wrapMode: Text.Wrap
                         color: Theme.textMuted
@@ -194,6 +200,7 @@ ColumnLayout {
             QQC2.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
+                textFormat: Text.PlainText
                 text: {
                     const n = page.apps.length;
                     const names = n > 6 ? page.apps.slice(0, 6).join(", ") + " and " + (n - 6) + " more"
@@ -242,6 +249,7 @@ ColumnLayout {
                 QQC2.Label {
                     Layout.preferredWidth: Kirigami.Units.gridUnit
                     horizontalAlignment: Text.AlignHCenter
+                    textFormat: Text.PlainText
                     text: stepRow.modelData.status === "done" ? "✓"
                         : stepRow.modelData.status === "failed" ? "✗"
                         : stepRow.modelData.status === "running" ? "●" : "○"
@@ -252,11 +260,13 @@ ColumnLayout {
                 QQC2.Label {
                     id: stepText
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: stepRow.modelData.text
                     elide: Text.ElideRight
                     color: stepRow.modelData.status === "pending" ? Theme.textMuted : Theme.text
                     QQC2.ToolTip.visible: stepHover.hovered && stepText.truncated
-                    QQC2.ToolTip.text: stepRow.modelData.text
+                    // "<" + U+2060: this control would take text that looks like HTML as HTML.
+                    QQC2.ToolTip.text: (stepRow.modelData.text || "").replace(/</g, "<\u2060")
                     HoverHandler {
                         id: stepHover
                     }
@@ -289,6 +299,7 @@ ColumnLayout {
         visible: page.ended && !page.done && page.state !== "error"
         wrapMode: Text.Wrap
         color: Theme.textMuted
+        textFormat: Text.PlainText
         text: page.apply.logPath ? "Log: " + page.apply.logPath : ""
     }
 }

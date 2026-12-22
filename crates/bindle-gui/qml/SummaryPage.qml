@@ -58,6 +58,7 @@ UqScrollView {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Theme.textMuted
+                    textFormat: Text.PlainText
                     text: page.total === 0 ? "Nothing is selected yet."
                         : "Remove anything with ×, or change a category. Nothing is applied until you confirm the final review."
                 }
@@ -74,11 +75,13 @@ UqScrollView {
                         id: stat
                         spacing: 0
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: modelData[0]
                             color: Theme.textMuted
                             font.pointSize: Theme.smallSize
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: modelData[1]
                             color: Theme.text
                             font.pointSize: Theme.headingSize
@@ -116,11 +119,13 @@ UqScrollView {
                             tint: Theme.accent
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: sec.modelData.name
                             color: Theme.text
                             font.weight: Font.DemiBold
                         }
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             text: sec.modelData.picked.length
                             color: Theme.textMuted
                             font.pointSize: Theme.smallSize
@@ -149,6 +154,7 @@ UqScrollView {
                                     spacing: 2
                                     QQC2.Label {
                                         anchors.verticalCenter: parent.verticalCenter
+                                        textFormat: Text.PlainText
                                         text: chip.modelData.name
                                         color: Theme.text
                                         font.pointSize: Theme.smallSize
