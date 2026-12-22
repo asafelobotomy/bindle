@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Every problem this app can report has a way out in uQ's Settings › Problems (uQ 0.3.110): a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+
 ## 0.1.115 — 2026-12-21
 
 - **Bindle rests when nothing happens.** An open Bindle window kept most of a processor core busy on uQ, even idle on a page: KDE's theme code swapped Bindle's control style for its own, whose progress bars animate while hidden. Bindle now keeps the style it was made for, and an idle window uses no processor time.
