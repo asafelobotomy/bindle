@@ -3,6 +3,7 @@
 ## 0.1.116 — 2026-12-22
 
 - **Changed preferences stand out.** On Bindle's page in uQ Settings, a preference that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+- Every problem this app can report has a way out in uQ's Settings › Problems: a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
 
 ## 0.1.115 — 2026-12-21
 

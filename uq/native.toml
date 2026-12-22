@@ -9,7 +9,7 @@ version = "1.3.0"
 files = ["crates/bindle-gui/src/uq_theme.rs"]
 
 [uq-diag]
-version = "1.0.1"
+version = "1.1.2"
 files = ["crates/bindle-core/src/uq_diag.rs"]
 codes = "uq/diag/bindle.toml"
 sources = ["crates"]
