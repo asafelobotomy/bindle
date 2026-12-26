@@ -1,0 +1,111 @@
+# Checks for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/ci.yml: each job there is a step here, run one
+# after another. Steps marked root install packages, so the server needs BUILD_ROOT=yes.
+#
+# Left out, because a build step can't do it or it has no counterpart:
+#  - bench: the step "Build the base and compare" is for pull requests only; left out
+timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
+cache: true
+git: full
+artifacts:
+  - bench-results.json
+  - base-*.json
+  - head-*.json
+steps:
+  - name: check
+    image: archlinux:base-devel
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+    commands:
+      - |
+        grep -q '^\[multilib\]' /etc/pacman.conf ||
+          printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+        pacman -Syu --noconfirm --needed rust rust-musl git python cargo-deny
+      - scripts/check-uq-native.sh
+      - scripts/check-loc.sh
+      - cargo fmt --check
+      - cargo deny --locked check
+      - cargo clippy --all-targets --locked -- -D warnings
+      - cargo test --locked
+      - cargo build --release --locked -p bindle-cli --target x86_64-unknown-linux-musl
+      - bash -n install.sh && python -m py_compile packaging/archinstall/bindle_plugin.py
+      - pacman -Fy --noconfirm && python scripts/check-packages.py --aur
+      - |
+        # Pinned releases are stable and CI-green
+        (
+        # GitHub gave this a token; without one it asks GitHub's public API, which allows fewer requests
+        python scripts/check-pins.py
+        )
+  - name: bench
+    image: archlinux:base-devel
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+    commands:
+      - pacman -Syu --noconfirm --needed rust git python hyperfine
+      - |
+        # Build this change
+        (
+        git config --global --add safe.directory '*' && cd head && cargo build --release --locked -p bindle-cli
+        )
+      - |
+        # Record the numbers
+        (
+        cd head && python3 bench/run.py --out ../bench-results.json
+        )
+  - name: gui
+    image: archlinux:base-devel
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+    commands:
+      - |
+        pacman -Syu --noconfirm --needed rust git qt6-base qt6-declarative kirigami ttf-dejavu python xorg-server-xvfb dbus
+      - cargo clippy -p bindle-gui --all-targets --locked -- -D warnings
+      - cargo test -p bindle-gui --locked
+      - |
+        # Opens fast, rests, quits
+        cargo build -p bindle-gui --locked
+        python3 scripts/check-uq-speed.py -- target/debug/bindle-gui
+      - make gui-shots
+      - |
+        # Every screenshot was written
+        ref=$(ls dist/shots/none | sort)
+        test -n "$ref"
+        for d in dist/shots/*/; do
+          [ "$d" = dist/shots/applied/ ] && continue
+          [ "$(ls "$d" | sort)" = "$ref" ] || { echo "$d differs from dist/shots/none"; exit 1; }
+        done
+        test -f dist/shots/applied/6-applied.png
+        test -f dist/shots/applied/6b-applied-details.png
+  # uQ Settings page (uQ's shared app-page-check workflow, written out)
+  - name: uq-page
+    image: archlinux:latest
+    root: true
+    env:
+      UQ_TAG: v0.3.85
+      CARGO_HOME: /cache/cargo
+    commands:
+      - pacman -Syu --noconfirm --needed base-devel git rust nodejs libxkbcommon qt6-declarative
+      - node --test 'tests/uq/*.test.mjs'
+      - |
+        QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/uq/stub -input tests/uq
+      - |
+        # uqctl of that uQ release, built once and kept in the cache
+        [ -x "/cache/uq-$UQ_TAG/bin/uqctl" ] || cargo install --locked --git https://github.com/asafelobotomy/uq --tag "$UQ_TAG" uqctl --root "/cache/uq-$UQ_TAG"
+      - |
+        out=$("/cache/uq-$UQ_TAG/bin/uqctl" integrations check --no-programs uq/)
+        echo "$out"
+        case "$out" in ok:*) ;; *) echo "uqctl did not say ok"; exit 1 ;; esac
+  - name: msrv
+    image: archlinux:base-devel
+    root: true
+    env:
+      CARGO_HOME: /cache/cargo
+    commands:
+      - pacman -Syu --noconfirm --needed rustup git
+      - |
+        msrv=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+        rustup toolchain install "$msrv" --profile minimal
+        cargo +"$msrv" check --all-targets --locked
