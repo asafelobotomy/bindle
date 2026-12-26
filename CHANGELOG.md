@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.120 — 2026-12-26
+
+- Updated the D-Bus library (zbus 6.7.0).
+
 ## 0.1.119 — 2026-12-22
 
 - **Text from outside, such as a program's message, is shown as plain text.** Before, text written like a web page could make the app load a picture from the internet.
