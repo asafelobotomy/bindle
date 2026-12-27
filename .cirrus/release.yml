@@ -1,0 +1,158 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/release.yml. Run it by hand on a tag (it uses secrets); when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+# Copies must be "once all builds pass" or "whatever the builds say", so the tag reaches GitHub in time.
+# aur/ and aur-bin/ are kept for you to push to the AUR by hand; they are not release files.
+#
+# To check before relying on it:
+#  - sign: downloaded an artifact into `dist`; here the files are where the earlier step left them
+#  - publish: downloaded an artifact into `dist`; here the files are where the earlier step left them
+#  - sign: uses the secret BINDLE_GPG_KEY: set it on the Settings tab. A build a push or tag starts gets no secrets, so start this one by hand: Run build on the tag
+timeout: 60m   # the jobs' own limits add up to more; raise BUILD_MAX_MINUTES on the server to go higher
+cache: true
+git: true
+sources:
+  - repo: uq
+    path: deps/uq
+artifacts:
+  - dist
+  - aur
+  - aur-bin
+release:
+  files:
+    - dist
+steps:
+  - name: build
+    image: archlinux:base-devel@sha256:fa2d4ce3310ddd90a4208e5168be8ad367da5129af1245f38fd2d803bcbe3239
+    root: true
+    env:
+      RUST_VERSION: "1.99.1"
+      SIGNING_FPRS: CCFF34EE4CC0AE7CC6865E927C230DE2DE41DF9C
+      TAG: $CIRRUS_REF
+      CARGO_HOME: /cache/cargo
+    commands:
+      - |
+        # A step below takes the checksum of GitHub's own archive of the tag, so wait for the tag there
+        n=0; until curl -fsL -o /dev/null "https://github.com/asafelobotomy/bindle/archive/refs/tags/$CIRRUS_REF.tar.gz"; do n=$((n+1)); [ "$n" -lt 80 ] || { echo "the tag $CIRRUS_REF did not reach GitHub in 20 minutes: is Copies to GitHub on for this repository?"; exit 1; }; sleep 15; done
+      - |
+        pacman -Syu --noconfirm --needed rustup git curl python file desktop-file-utils  qt6-base qt6-declarative kirigami
+        rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-unknown-linux-musl
+        rustup default "$RUST_VERSION"
+      - |
+        # Release tag
+        [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+        git config --global --add safe.directory "/workspace"
+        release=false
+        # A real tag, and the commit checked out is the one it names (not a
+        # branch that happens to share its name).
+        if commit=$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}")  && [ "$commit" = "$(git rev-parse HEAD)" ]; then
+          release=true
+        else
+          echo "::warning::$TAG is not a tag here; building only (no signature, no release)"
+        fi
+        echo "tag=$TAG" >> /workspace/.cirrus-out
+        echo "release=$release" >> /workspace/.cirrus-out
+      - |
+        # Versions agree (tag, VERSION, Cargo)
+        v=$(cat VERSION)
+        cargo metadata --no-deps --format-version 1 | python -c "import json,sys; v=sys.argv[1]; assert all(p['version']==v for p in json.load(sys.stdin)['packages']), 'Cargo version != VERSION'" "$v"
+        [ "${TAG#v}" = "$v" ] || { echo "tag $TAG != VERSION $v"; exit 1; }
+      - cargo test --workspace --locked
+      - |
+        # Static binary for the live ISO
+        cargo build --release --locked -p bindle-cli --target x86_64-unknown-linux-musl
+        mkdir -p dist
+        cp target/x86_64-unknown-linux-musl/release/bindle dist/bindle-x86_64
+        file dist/bindle-x86_64 | grep -q 'static' || { echo "binary is not static"; exit 1; }
+        (cd dist && sha256sum bindle-x86_64 > bindle-x86_64.sha256)
+        cp install.sh dist/install.sh
+      - |
+        # Desktop window (links the system's Qt 6 and Kirigami)
+        cargo build --release --locked -p bindle-gui
+        cp target/release/bindle-gui dist/bindle-gui-x86_64
+  - name: sign
+    secrets:
+      - BINDLE_GPG_KEY
+    image: ubuntu:24.04
+    root: true
+    env:
+      RUST_VERSION: "1.99.1"
+      SIGNING_FPRS: CCFF34EE4CC0AE7CC6865E927C230DE2DE41DF9C
+      TAG: $(grep -m1 ^tag= /workspace/.cirrus-out | cut -d= -f2-)
+    commands:
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates
+      - |
+        # VERSION, SHA256SUMS and the signature
+        (
+        export BINDLE_GPG_KEY="$BINDLE_GPG_KEY"
+        bash -eo pipefail <<'CIRRUS_SH'
+        set -euo pipefail
+        [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+        [ -n "$BINDLE_GPG_KEY" ] || { echo "BINDLE_GPG_KEY secret is missing"; exit 1; }
+        cd dist
+        v="${TAG#v}"
+        for f in bindle-x86_64 bindle-x86_64.sha256 bindle-gui-x86_64 install.sh; do
+          [ -f "$f" ] || { echo "the build left out $f"; exit 1; }
+        done
+        sha256sum -c --quiet bindle-x86_64.sha256
+        # The tag, signed with the files: an old release can't pass for a newer one.
+        printf '%s\n' "$TAG" > VERSION
+        sha256sum bindle-x86_64 bindle-gui-x86_64 install.sh VERSION > SHA256SUMS
+        export GNUPGHOME="$(mktemp -d)"
+        trap 'rm -rf "$GNUPGHOME"' EXIT
+        printf '%s\n' "$BINDLE_GPG_KEY" | gpg --batch --quiet --import
+        fpr="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')"
+        # The secret must be a key users verify against: the fingerprint
+        # is a hash of the public key, so this checks it is that key.
+        [[ " $SIGNING_FPRS " == *" $fpr "* ]] || { echo "BINDLE_GPG_KEY ($fpr) isn't in SIGNING_FPRS"; exit 1; }
+        # install.sh must trust the key that signs.
+        grep -q "$fpr" install.sh || { echo "install.sh doesn't trust $fpr"; exit 1; }
+        echo "Signing with $fpr"
+        gpg --batch --yes --local-user "$fpr" --output SHA256SUMS.sig --detach-sign SHA256SUMS
+        gpg --batch --export "$fpr" > "/tmp/release.gpg"
+        gpgv --status-fd 1 --keyring "/tmp/release.gpg" SHA256SUMS.sig SHA256SUMS | grep -q "VALIDSIG $fpr "
+        rm -f "/tmp/release.gpg"
+        cat SHA256SUMS
+        CIRRUS_SH
+        )
+  - name: publish
+    image: ubuntu:24.04
+    root: true
+    env:
+      RUST_VERSION: "1.99.1"
+      SIGNING_FPRS: CCFF34EE4CC0AE7CC6865E927C230DE2DE41DF9C
+      TAG: $CIRRUS_REF
+    commands:
+      - |
+        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates
+      - |
+        # Files match the signed SHA256SUMS
+        (
+        cd dist
+        sha256sum -c --strict SHA256SUMS
+        )
+      - mkdir -p dist
+  - name: aur
+    image: archlinux:base-devel
+    root: true
+    env:
+      RUST_VERSION: "1.99.1"
+      SIGNING_FPRS: CCFF34EE4CC0AE7CC6865E927C230DE2DE41DF9C
+      TAG: $CIRRUS_REF
+    commands:
+      - |
+        # Write the AUR files
+        (
+        export TAG="$(grep -m1 ^tag= /workspace/.cirrus-out | cut -d= -f2-)"
+        GITHUB_REPOSITORY=asafelobotomy/bindle scripts/aur-files.sh "$TAG"
+        )
+  # bindle-bin, the prebuilt AUR package (uQ's shared aur-bin workflow, as a script)
+  - name: bin
+    image: archlinux:base-devel
+    root: true
+    env:
+      GITHUB_REPOSITORY: asafelobotomy/bindle
+    commands:
+      - bash deps/uq/packaging/aur-bin/cirrus-bin.sh bindle "$CIRRUS_REF"
