@@ -43,6 +43,23 @@ fn legacy_branch_is_maxwell_to_volta() {
     assert!(run(&f, false).notes.iter().any(|n| n.contains("NVIDIA driver for older cards")));
 }
 
+/// CUDA 13 runs on Turing and newer; a second, newer card is enough.
+#[test]
+fn cuda_starts_at_turing() {
+    for (ids, holds) in [
+        (&[0x1c20][..], false), // GTX 1060 Mobile
+        (&[0x1184], false),     // GTX 770 (Kepler)
+        (&[0x1f08], true),      // RTX 2060
+        (&[0x1c20, 0x2684], true),
+        (&[], true), // unknown card
+    ] {
+        let f = nvidia(ids);
+        assert_eq!(nvidia_cuda(&f), holds, "{ids:x?}");
+        assert_eq!(f.tags().contains("nvidia-cuda"), holds, "{ids:x?}");
+    }
+    assert!(!nvidia_cuda(&Facts { gpus: vec!["amd".into()], ..Default::default() }));
+}
+
 #[test]
 fn intel_video_decoding_follows_the_generation() {
     let intel = |ids: &[u16]| {

@@ -113,6 +113,7 @@ pub struct Facts {
 /// Boolean tags `Facts::tags` can emit (validated against the catalog).
 pub const FLAG_TAGS: &[&str] = &[
     "nvidia-legacy",
+    "nvidia-cuda",
     "ssd",
     "laptop",
     "bluetooth",
@@ -293,6 +294,7 @@ impl Facts {
             (self.snapshots_mount, "snapshots-mount"),
             (self.hybrid_gpu(), "hybrid-gpu"),
             (crate::builtins::nvidia_legacy(self), "nvidia-legacy"),
+            (crate::builtins::nvidia_cuda(self), "nvidia-cuda"),
             (self.extras.wifi, "wifi"),
             (self.ram_mib >= 7_600, "ram-8g"),
         ] {

@@ -236,3 +236,8 @@ why = "New in Bindle 0.1.114: uQ's boot splash. Starting up and shutting down sh
 version = "0.1.117"
 modules = ["home-versions"]
 why = "New in Bindle 0.1.117: earlier versions of your own files. With it on, the home folder gets a snapshot every hour (kept a day) and one a day (kept a month), and in uQportal a right click on a file or folder shows what it was, to look at, copy out or put back. It takes space for what you delete or rewrite, so it is your choice."
+
+[[added]]
+version = "0.1.121"
+modules = ["ollama-vulkan"]
+why = "New in Bindle 0.1.121: Ollama on Vulkan, for graphics cards that CUDA and ROCm leave out: older NVIDIA cards (before the RTX 20 and GTX 16 series), Intel, and most AMD. Pick it if your card isn't one the other two are for."

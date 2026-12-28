@@ -7,7 +7,7 @@ mod hardware;
 mod initramfs;
 mod locale;
 
-pub use gpu::{nvidia_legacy, nvidia_open_supported};
+pub use gpu::{nvidia_cuda, nvidia_legacy, nvidia_open_supported};
 
 use std::collections::BTreeSet;
 

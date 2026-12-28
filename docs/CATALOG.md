@@ -178,7 +178,8 @@ file and check paths.
 `kdeconnect` (installed, or in a detected desktop's essentials),
 `snapshots-mount` (`/.snapshots` is its own mount, e.g. archinstall's
 `@.snapshots`), `hybrid-gpu` (NVIDIA plus Intel/AMD), `nvidia-legacy` (a Maxwell,
-Pascal or Volta NVIDIA card: NVIDIA's own driver for it is the 580 branch),
+Pascal or Volta NVIDIA card: NVIDIA's own driver for it is the 580 branch), `nvidia-cuda`
+(a Turing or newer NVIDIA card, which is what CUDA 13 runs on),
 `bare-desktop` (a detected desktop sets `everyday` in `desktops.toml`: it ships no
 file manager, viewers or calculator of its own, e.g. uQ or a tiling window manager) with `everyday:<qt|gtk>` naming which set it gets,
 plus `desktop:<id>`, `toolkit:<qt|gtk|other>`, `display:<wayland|xorg>` and
@@ -269,6 +270,6 @@ their own, recommended or not.
 | Internet | firefox, chromium, brave, brave-origin, vivaldi, zen-browser, google-chrome, thunderbird, signal, telegram, element, proton-mail, proton-mail-bridge, proton-pass, proton-pass-cli, proton-vpn, proton-authenticator, proton-drive-cli, syncthing, nextcloud-client, tailscale, scale_tail, qbittorrent, qbittorrent-enhanced, uqbit, qbit-plugin-dl, hauler, av-morning-star |
 | Creative | gimp, krita, inkscape, darktable, rawtherapee, digikam, kdenlive, handbrake, obs-studio, audacity, blender, realtime-audio |
 | Development | rustup, python, nodejs, js-runtimes, go, c-cpp, java, dotnet, zig, mise, git-tools, jujutsu, cli-tools, neovim, helix, code-oss, vscodium, vscode, zed, ghostty, kitty, alacritty, fish, zsh, docker, podman, distrobox, virt-manager |
-| AI tools | claude-code, codex, gemini-cli, grok-build, copilot-cli, opencode, claude-desktop, cursor, ollama, ollama-cuda, ollama-rocm, lmstudio |
+| AI tools | claude-code, codex, gemini-cli, grok-build, copilot-cli, opencode, claude-desktop, cursor, ollama, ollama-cuda, ollama-vulkan, ollama-rocm, lmstudio |
 | Gaming | steam, gamemode, mangohud, goverlay, gamescope, wine, protontricks, protonup-qt, lutris, heroic, bottles, discord, vesktop, lact, emulators, pcsx2, azahar, moonlight, prismlauncher, romforge, reshadelinux, ntsync, shader-cache |
 | Security | ufw, firewalld, opensnitch, snapper, snapshot-boot, home-versions, timeshift, btrfs-maintenance, secure-boot-tools, oysterav, keepassxc, bitwarden, backup-gtk, backup-deja-dup, kernel-hardening, gentle-lockout, wifi-mac-privacy, firejail, auditd |
