@@ -81,11 +81,22 @@ enable = ["ollama.service"]
 id = "ollama-cuda"
 group = "Local models"
 name = "Ollama on NVIDIA (CUDA)"
-description = "CUDA backend for Ollama."
-when = ["gpu:nvidia"]
+description = "CUDA backend for Ollama, for GTX 16 and RTX 20 series cards and newer."
+when = ["nvidia-cuda"]
 requires = ["ollama"]
 packages = ["ollama-cuda"]
 notes = ["Needs the proprietary NVIDIA driver; CUDA is a large download."]
+
+# For what CUDA 13 (cards before Turing) and ROCm (many Radeons, Intel) leave out. Ollama uses it
+# by itself once it is installed.
+[[module]]
+id = "ollama-vulkan"
+group = "Local models"
+name = "Ollama on any graphics card (Vulkan)"
+description = "Vulkan backend for Ollama: older NVIDIA cards (GTX 10 series and before), Intel, and Radeons that ROCm leaves out."
+when = ["!virt"]
+requires = ["ollama"]
+packages = ["ollama-vulkan"]
 
 [[module]]
 id = "ollama-rocm"
@@ -95,7 +106,7 @@ description = "ROCm backend for Ollama."
 when = ["gpu:amd"]
 requires = ["ollama"]
 packages = ["ollama-rocm"]
-notes = ["ROCm supports recent Radeon cards; others can use the Vulkan backend (ollama-vulkan)."]
+notes = ["ROCm supports recent Radeon cards; others can use the Vulkan module."]
 
 [[module]]
 id = "lmstudio"

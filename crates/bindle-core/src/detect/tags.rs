@@ -17,6 +17,8 @@ pub fn label(tag: &str) -> String {
             "nm" => "NetworkManager",
             "kdeconnect" => "KDE Connect",
             "snapshots-mount" => "a separate /.snapshots mount",
+            "nvidia-legacy" => "an NVIDIA GTX 750, 900 or 10 series card",
+            "nvidia-cuda" => "an NVIDIA GTX 16 or RTX 20 series card or newer",
             "hybrid-gpu" => "hybrid graphics",
             "bare-desktop" => "a desktop without its own everyday apps (uQ, a tiling window manager)",
             "wifi" => "Wi-Fi",

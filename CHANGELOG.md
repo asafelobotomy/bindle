@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.121 — 2026-12-28
+
+- **CUDA is offered only where the card can run it.** Ollama for NVIDIA was offered on every NVIDIA card, but the CUDA that Arch ships no longer runs on cards from before the RTX 20 and GTX 16 series, so Ollama quietly used the processor. Those cards are now offered Ollama on Vulkan instead.
+- **Ollama on Vulkan.** New in the AI section, for graphics cards that CUDA and ROCm leave out: older NVIDIA cards, Intel, and most AMD.
+
 ## 0.1.120 — 2026-12-26
 
 - Updated the D-Bus library (zbus 6.7.0).

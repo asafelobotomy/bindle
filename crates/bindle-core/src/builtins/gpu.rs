@@ -38,6 +38,12 @@ pub fn nvidia_open_supported(f: &Facts) -> bool {
     f.nvidia_devices.is_empty() || f.nvidia_devices.iter().any(|&d| d >= TURING_FIRST_DEVICE)
 }
 
+/// An NVIDIA GPU today's CUDA still runs on: CUDA 13 dropped every card before
+/// Turing, the same line nvidia-open draws.
+pub fn nvidia_cuda(f: &Facts) -> bool {
+    f.gpus.iter().any(|g| g == "nvidia") && nvidia_open_supported(f)
+}
+
 /// First PCI device id of the Maxwell generation (GM107). From here up to
 /// Turing (Maxwell, Pascal, Volta) NVIDIA's own driver is the 580 branch,
 /// on the AUR as nvidia-580xx-dkms. Older cards (Kepler, Fermi) share id
