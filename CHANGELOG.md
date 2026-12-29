@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.122 — 2026-12-29
+
+- A malformed message from another program can no longer cut Bindle off from D-Bus (security update of the zbus library).
+
 ## 0.1.121 — 2026-12-28
 
 - **CUDA is offered only where the card can run it.** Ollama for NVIDIA was offered on every NVIDIA card, but the CUDA that Arch ships no longer runs on cards from before the RTX 20 and GTX 16 series, so Ollama quietly used the processor. Those cards are now offered Ollama on Vulkan instead.
